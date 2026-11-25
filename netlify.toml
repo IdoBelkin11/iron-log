@@ -1,3 +1,9 @@
-# Iron Log: a static site. No build step, no functions, no server-side data. Headers are in _headers.
+# Iron Log v8 — TEST site build (ironn-logg-push-test). Branch: test.
+# publish/ = the app; netlify/functions = the 19:00 reminder service (+ push-test-send, test site only).
 [build]
-  publish = "."
+  publish = "public"
+  functions = "netlify/functions"
+[build.environment]
+  NODE_VERSION = "22"
+[functions]
+  node_bundler = "esbuild"

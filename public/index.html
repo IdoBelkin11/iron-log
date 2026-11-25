@@ -514,9 +514,100 @@ details.more[open] summary::after { content: "−"; }
 .wchip { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border-radius: 12px; background: var(--surface-2); font-size: 14px; text-align: start; }
 .wchip .wck { margin-inline-start: auto; color: var(--faint); display: inline-flex; } .wchip .wck svg { inline-size: 16px; block-size: 16px; }
 .wchip.done { background: color-mix(in srgb, var(--ok) 14%, var(--surface-2)); } .wchip.done .wck { color: var(--ok); } .linkbtn.inl { display: inline; min-height: 0; font-size: 14px; padding: 0; }
+
+/* ===== v3: weekly completion tracker ===== */
+.wtrack { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; }
+.wt-head { display: flex; align-items: center; gap: 4px; margin-inline: -6px; }
+.wt-head .grow { min-width: 0; padding-inline: 2px; }
+.wt-title { font-size: 17px; font-weight: 700; line-height: 1.2; }
+.wt-head .sub { font-size: 13px; }
+.wt-count { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; padding-inline: 4px; }
+.wt-count b { font-size: 22px; color: var(--text); font-weight: 750; }
+.wt-count.full b { color: var(--ok); }
+.wt-nav { width: 40px; height: var(--tap); border-radius: 12px; }
+.wt-nav:disabled { opacity: .3; }
+.wt-bar { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.wt-bar i { display: block; height: 100%; background: var(--ok); border-radius: 3px; transition: inline-size .25s; }
+.wt-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.wt-list.n3 > :last-child { grid-column: 1 / -1; }
+.wt-list.n5 { grid-template-columns: repeat(6, minmax(0, 1fr)); } .wt-list.n5 > * { grid-column: span 2; } .wt-list.n5 > :nth-child(-n+2) { grid-column: span 3; }
+.wt-item { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: var(--tap); padding: 0 10px 0 9px; border-radius: 12px; background: var(--surface-2); font-size: 14.5px; font-weight: 600; color: var(--muted); text-align: start; }
+.wt-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.wt-txt > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wt-box { inline-size: 22px; block-size: 22px; border-radius: 50%; border: 2px solid var(--faint); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.wt-box svg { inline-size: 14px; block-size: 14px; opacity: 0; }
+.wt-item.on { background: color-mix(in srgb, var(--ok) 14%, var(--surface-2)); color: var(--text); }
+.wt-item.on .wt-box { background: var(--ok); border-color: var(--ok); color: #052410; } .wt-item.on .wt-box svg { opacity: 1; }
+.wt-tag { font-size: 11.5px; font-weight: 600; color: color-mix(in srgb, var(--ok) 70%, var(--muted)); }
+.wt-item:disabled { cursor: default; }
+.wtrack .note { margin-top: -2px; }
+
+/* ===== v3: launch screen (shown once, while the app starts) ===== */
+#splash { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; transition: opacity .3s ease; }
+#splash img { inline-size: 132px; block-size: 132px; object-fit: contain; display: block; }
+#splash .sp-name { font-family: var(--font-d, var(--font)); font-size: 19px; font-weight: 800; letter-spacing: .16em; color: var(--text); margin-top: -18px; }
+#splash .sp-bar { inline-size: 88px; block-size: 3px; border-radius: 2px; background: var(--surface-3); overflow: hidden; margin-top: 6px; }
+#splash .sp-bar i { display: block; inline-size: 40%; block-size: 100%; border-radius: 2px; background: var(--accent); animation: spbar 1s ease-in-out infinite; }
+@keyframes spbar { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+#splash.out { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { #splash { transition: none; } #splash .sp-bar i { animation: none; inline-size: 100%; opacity: .5; } }
+
+/* ===== v3: compact pass (spacing and type only; every control keeps its 44 px tap size) ===== */
+.screen { gap: 14px; }
+.hdr { padding-top: 4px; }
+.title { font-size: 28px; }
+.hero { padding: 16px; gap: 10px; border-radius: 22px; }
+.next-name { font-size: 30px; }
+.exlist li { padding: 7px 0; }
+.row { padding: 10px 16px; min-height: 50px; }
+.card { padding: 14px; }
+.session-head { padding: 12px 16px; min-height: 56px; }
+.pr { padding: 10px 16px; }
+.hrow { padding: 10px 16px; min-height: 56px; }
+.wk-col { padding-top: 12px; gap: 10px; }
+.ex-head { gap: 8px; }
+.exname { font-size: 24px; }
+.hint.cmp { padding: 8px 14px; }
+details.warm { margin-block: 2px 4px; }
+.hint.cmp .lastl .k { display: inline; margin-inline-end: 6px; }
+.hero.restday { border-color: color-mix(in srgb, var(--ok) 30%, var(--line2)); }
+.hero.restday .next-name { color: var(--ok); }
+.rest-why { font-size: 15px; color: var(--text); }
+.ret { font-size: 13.5px; font-weight: 650; color: var(--accent); margin-top: -4px; }
+.wtime { display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
+.wtime svg { inline-size: 14px; block-size: 14px; color: var(--accent); }
+.wtime b { font-weight: 750; font-size: 14px; font-variant-numeric: tabular-nums; }
+/* v6: stopwatch, motivation line, celebration */
+.wk-clock { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 12px 6px; margin-inline: 4px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line2); }
+.wk-clock b { font-family: var(--font-d); font-size: clamp(44px, 13.5vw, 58px); font-weight: 800; line-height: 1.02; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--text); }
+.wk-clock b i { font-style: normal; color: var(--accent); padding-inline: 1px; }
+.wk-clock .lbl { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); max-inline-size: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-clock .dot { inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--accent); flex: none; animation: clockdot 2s ease-in-out infinite; }
+@keyframes clockdot { 50% { opacity: .35; } }
+.motive { margin: 0; padding: 2px 4px 0; font-size: 19px; line-height: 1.3; font-weight: 750; letter-spacing: -0.01em; color: var(--text); text-wrap: balance; }
+.motive::before { content: ""; display: block; inline-size: 28px; block-size: 3px; border-radius: 2px; background: var(--accent); margin-block-end: 8px; }
+.motive.rest::before, .motive.done::before { background: var(--ok); }
+.summary-hero.celebrate { padding-top: 34px; gap: 8px; }
+.summary-hero.celebrate .check-circle { animation: popin .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+.summary-hero .win { font-family: var(--font-d); font-size: clamp(34px, 10vw, 44px); font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; color: var(--accent); animation: popin .5s .08s cubic-bezier(.2, 1.3, .4, 1) both; }
+.summary-hero .cheer { font-size: 16.5px; line-height: 1.4; color: var(--text); max-inline-size: 32ch; animation: fadeup .5s .2s ease-out both; }
+@keyframes popin { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: none; } }
+@keyframes fadeup { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+#confetti { position: fixed; inset: 0; inline-size: 100%; block-size: 100%; z-index: 300; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .wk-clock .dot, .summary-hero.celebrate .check-circle, .summary-hero .win, .summary-hero .cheer { animation: none; } }
+.stat b[data-k="dur"] { white-space: nowrap; font-size: clamp(17px, 5vw, 22px); }
+.focus { display: flex; flex-wrap: wrap; gap: 6px; }
+.focus .chip { font-size: 12.5px; }
+.wt-tag.day { color: var(--muted); }
+.daypick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+details.dnote summary { min-height: 32px; display: inline-flex; align-items: center; font-size: 13px; color: var(--muted); cursor: pointer; list-style: none; font-weight: 600; }
+details.dnote summary::-webkit-details-marker { display: none; }
+details.dnote summary::after { content: "+"; margin-inline-start: 6px; }
+details.dnote[open] summary::after { content: "−"; }
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAAAJbUlEQVR4Xu3dS25bNwBA0bjIRNpK1tBBtpJRV5VJF5JB15CtZFwUBgIXsCU5Ifk+95yxTEoi+e6DBUhPl8v1AwA9f/ReMgD/EQCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAICoj9HXvYUfXz4Nmfb69fuQcWAsO/xwni6X6+Ge9OGMOhgvyQD7YYcflADMNeNgyAD7YYcfms8AJpp9Nj58WDEFvMUOPzoBmGXB2Xi2bCJ4adnGWzZRkABMsXjLLp4OFm+5xdN1CABAlACMt8ndyiaT0rTJZttk0tMTAIAoARhsw/uUDaemY8NttuHUZyUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUX4Uvujx71Txy8NHZ625QQBaHr8cPHt+vAwckbXmLgGoeO/l4CUZOBZrzYN8BpDwO1eEn4YMwmxDlmnIIOyfAJzfwMM8cChmGLhAA4ditwTg5IYf4+EDMsrwpRk+IHsjAABRAnBmk+7gJg3L75i0KJOGZScEACBKAE5r6r3b1MF5r6nLMXVwtiUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRH6Ov+/2+ffvnoT/6+6+HHjbH/57k5Gfy6BvCAivXevJctz246z5//nPBu34CAnDfg3sO2InnMysDd/kX0Jg7DmBv3LrdJQC32EBwaI7wbQLwJlsHTsBBvkEAXmfTwGk4zm8RAIAoAXiF+wU4GYf6VQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFEC8ArfIgsn41C/SgAAogTgde4X4DQc57cIwJtsGjgBB/kGAbjF1oFDc4RvE4A7bCA4KIf3Lj8Kf9/zNvJ1snAULv0Perpcrg8+lEf8+PLpkYdNcv36/efIs5/Jy7nY1sq1nj3XbXbdWP4FBBAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQCndf36fd5rmzo47zV1OaYOzrYEACBKAM5s0r3bpGH5HZMWZdKw7IQAAEQJwMkNv4MbPiCjDF+a4QOyNwJwfgOP8cChmGHgAg0cit0SgIQhh3nIIMw2ZJmGDML+fdz/U2SI5yP948unXxjN5eBYrDUPEoCW914aXPqPy1pzlwAUuax3WGtu8BkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAMtuFXr2w4NR0bbrMNpz4rAQCIEoDxNrlP2WRSmjbZbJtMenoCABAlAFMsvltZPB0s3nKLp+sQgFmWbdllE8FLyzbesomCBGCiBRt3wRTwlgXbb8EUZU+Xy7X8+tf4tZ9iv83BYD/s8IMSgHVGHRKXfvbJDj8cAQCI8hkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBA1L/i4AsLNBVIGgAAAABJRU5ErkJggg==" alt="" width="132" height="132"><div class="sp-name">IRON LOG</div><div class="sp-bar"><i></i></div></div>
 <div id="app" class="app"></div>
 <div id="layer"></div>
 <script>
@@ -3007,6 +3098,13 @@ const fromU = (v) => (S.unit === 'kg' ? v : v / KG_LB);
 const dispW = (kg) => (S.unit === 'kg' ? Math.round(kg * 100) / 100 : Math.round(kg * KG_LB * 2) / 2);
 const fmtE = (kg) => nf(Math.round(toU(kg) * 2) / 2, 1) + ' ' + unitL();
 const fmtW = (kg, id) => { const e = X[id]; if (e && e.inc === 'none') return S.lang === 'he' ? 'משקל גוף' : 'Bodyweight'; if (kg == null) return '—'; return (e && e.added ? '+' : '') + nf(dispW(kg)) + ' ' + unitL(); };
+/* workout clock: h:mm:ss from one hour on */
+const clockHTML = (sec) => hmss(sec).split(':').join('<i>:</i>');   /* the big stopwatch: accent colons */
+const hmss = (sec) => { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+/* a finished workout's length: its exact duration when it has one, else its whole minutes (workouts saved before durations existed) */
+const recDurSec = (r) => (r && typeof r.durSec === 'number' && isFinite(r.durSec) && r.durSec >= 0 && r.durSec <= 172800 ? r.durSec : r && r.minutes > 0 ? r.minutes * 60 : 0);
+const fmtDur = (sec) => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  return h ? t('durHM', { h, m }) : m ? t('durM', { m }) : t('durS', { s: sec }); };
 const mmss = (sec) => { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
 const rirStr = (r) => (r.lo === r.hi ? String(r.lo) : r.lo + '⁠–⁠' + r.hi); /* word joiners keep a range on one line */
 const parseNum = (v) => parseFloat(String(v).replace(',', '.'));
@@ -3024,13 +3122,49 @@ const safeLS = () => { try { const k = '__il_probe'; localStorage.setItem(k, '1'
 const LOCAL_ONLY = true;
 const Store = createStore({ storage: safeLS(), claude: null, onMerged: (res) => onStoreMerged(res) });
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* best effort: ask the browser to keep this site's data */ }
-const STATE_KEYS = ['prog', 'queue', 'week', 'blockId', 'passLeft', 'earlyDeload', 'unit', 'machStep', 'incKg', 'incLb', 'rest', 'equip', 'pending', 'slotSwap', 'resetDue', 'keep', 'comfort', 'dropped', 'libView', 'lang', 'logRir', 'spacing', 'progLift', 'warmups', 'bodyWeight', 'onboarded', 'progRange', 'migNote', 'notes', 'phase', 'histView', 'plateBar'];
+Object.assign(T.en, {
+  wtThisWeek: 'This week', wtRange: '{a} – {b}', wtPastRO: 'Past week · view only', wtPrev: 'Previous week', wtNext: 'Next week',
+  wtList: 'Workouts this week', wtLoggedTag: 'logged', wtLoggedToast: 'Logged in Iron Log. To remove it, delete the workout in History.',
+  wtOther: '{p} program this week: {n}',
+  remSection: 'Reminders', remTitle: 'Workout reminder at 19:00', remBusy: 'One moment…',
+  remOff: 'One notification at 19:00 on training days, only if you haven’t trained yet that day and only until the weekly target is done. Only the notification subscription and a yes/no list of days go to the server: no workout data.',
+  remOn: 'On. Next reminder: {d}, 19:00.', remNone: 'On. No training day in the next 7 days.',
+  remInstall: 'To get reminders on iPhone, add Iron Log to the Home Screen (Share → Add to Home Screen) and open it from there.',
+  remNo: 'This browser or device doesn’t support reminders.', remDenied: 'Notifications are blocked. Allow them in Settings → Notifications → Iron Log.',
+  remDismissed: 'Notifications weren’t allowed. You can try again.', remServer: 'Couldn’t reach the reminder service. Check the connection and try again.',
+  remGone: 'The reminder was switched off because its registration is no longer valid. You can turn it on again.', remOnToast: 'Reminder on', remOffToast: 'Reminder off',
+  contBtn: 'Continue', retLabel: 'Back to {x}', elapsedL: 'Workout time', durHM: '{h}h {m}m', durM: '{m} min', durS: '{s}s',
+  restDay: 'Rest day', restToday: 'Today', restTomorrow: 'Tomorrow', nextTomorrow: 'Next workout · tomorrow',
+  restWhy: 'Still recovering: {g}.', restNext: 'Next: {x} · {d}', restAnyway: 'Train anyway: {x}', focusL: 'Focus',
+  gWho_chest: 'chest', gWho_back: 'back', gWho_shoulders: 'shoulders', gWho_arms: 'arms', gWho_legs: 'legs', gWho_core: 'core', gAnd: ' and ',
+  wtMarked: 'Checked for today', wtMarkedDay: 'Checked for {d}', wtChangeDay: 'Change day', wtDayQ: 'Which day did you do {x}?', wtDaySub: 'Only the day is kept, not the time. It sets when these muscles count as recovered.',
+ wtProgress: '{n} of {p} workouts done', d3About: 'About this demonstration',
+});
+Object.assign(T.he, {
+  wtThisWeek: 'השבוע', wtRange: '{a} – {b}', wtPastRO: 'שבוע קודם · לצפייה בלבד', wtPrev: 'שבוע קודם', wtNext: 'שבוע הבא',
+  wtList: 'האימונים של השבוע', wtLoggedTag: 'נרשם', wtLoggedToast: 'האימון נרשם ב־Iron Log. כדי להסיר אותו, מוחקים את האימון בהיסטוריה.',
+  wtOther: 'בתוכנית {p}: {n} השבוע',
+  remSection: 'תזכורות', remTitle: 'תזכורת לאימון ב־19:00', remBusy: 'רגע…',
+  remOff: 'התראה אחת ב־19:00 בימי אימון, רק אם עוד לא התאמנת באותו יום ורק עד שמשלימים את היעד השבועי. לשרת נשלחים רק המינוי להתראות ורשימת ימים של כן/לא, בלי נתוני אימון.',
+  remOn: 'פועלת. התזכורת הבאה: {d}, 19:00.', remNone: 'פועלת. אין יום אימון בשבוע הקרוב.',
+  remInstall: 'כדי לקבל תזכורות באייפון, מוסיפים את Iron Log למסך הבית (שיתוף ← הוספה למסך הבית) ופותחים אותו משם.',
+  remNo: 'הדפדפן או המכשיר הזה לא תומכים בתזכורות.', remDenied: 'ההתראות חסומות. אפשר לאשר אותן בהגדרות ← עדכונים ← Iron Log.',
+  remDismissed: 'לא אושרו התראות. אפשר לנסות שוב.', remServer: 'אין חיבור לשירות התזכורות. בדוק את החיבור ונסה שוב.',
+  remGone: 'התזכורת כובתה כי הרישום שלה כבר לא תקף. אפשר להפעיל אותה מחדש.', remOnToast: 'התזכורת הופעלה', remOffToast: 'התזכורת כובתה',
+  contBtn: 'המשך', retLabel: 'חוזרים ל{x}', elapsedL: 'זמן אימון', durHM: '{h} ש׳ {m} דק׳', durM: '{m} דק׳', durS: '{s} שנ׳',
+  restDay: 'יום מנוחה', restToday: 'היום', restTomorrow: 'מחר', nextTomorrow: 'האימון הבא · מחר',
+  restWhy: 'שרירי {g} עדיין בהתאוששות.', restNext: 'הבא: {x} · {d}', restAnyway: 'להתאמן בכל זאת: {x}', focusL: 'מיקוד',
+  gWho_chest: 'החזה', gWho_back: 'הגב', gWho_shoulders: 'הכתפיים', gWho_arms: 'הידיים', gWho_legs: 'הרגליים', gWho_core: 'הבטן', gAnd: ' ו',
+  wtMarked: 'סומן כבוצע היום', wtMarkedDay: 'סומן כבוצע ב{d}', wtChangeDay: 'שינוי יום', wtDayQ: 'באיזה יום עשית {x}?', wtDaySub: 'נשמר רק היום, בלי שעה. לפיו נקבע מתי השרירים האלה נחשבים מוכנים שוב.',
+ wtProgress: '{n} מתוך {p} אימונים בוצעו', d3About: 'על ההדגמה',
+});
+const STATE_KEYS = ['prog', 'queue', 'week', 'blockId', 'passLeft', 'earlyDeload', 'unit', 'machStep', 'incKg', 'incLb', 'rest', 'equip', 'pending', 'slotSwap', 'resetDue', 'keep', 'comfort', 'dropped', 'libView', 'lang', 'logRir', 'spacing', 'progLift', 'warmups', 'bodyWeight', 'onboarded', 'progRange', 'migNote', 'notes', 'phase', 'histView', 'plateBar', 'weekly'];
 const cloneJ = (o) => JSON.parse(JSON.stringify(o));
 function syncFromStore() { S.history = cloneJ(Store.live()); S.trash = Store.trash(30).map((r) => ({ w: cloneJ(r), deletedAt: r.deletedAt })); }
 function persist() { const d = {}; STATE_KEYS.forEach((k) => { if (S[k] !== undefined) d[k] = S[k]; }); Store.setState(d); Store.setDraft(S.workout || null); }
 function applyStored() {
   const st = Store.state; if (st) STATE_KEYS.forEach((k) => { if (st[k] !== undefined) S[k] = cloneJ(st[k]); });
-  S.comfort = S.comfort || {}; S.dropped = S.dropped || {}; S.equip = S.equip || {};
+  S.comfort = S.comfort || {}; S.dropped = S.dropped || {}; S.equip = S.equip || {}; S.weekly = wtClean(S.weekly);
   const d = Store.draft; if (d && d.items && !S.workout) { S.workout = cloneJ(d); S.workoutOpen = false; S.restoredNote = true; }
   syncFromStore();
 }
@@ -3079,8 +3213,8 @@ const groupOf = (id) => { const m = X[id].mus[0][0]; return Object.keys(GROUPS).
 const musName = (k) => { const m = MUSCLES.find((x) => x[0] === k); return m ? (isHe() ? m[1] : m[2]) : k; };
 
 /* ---------- workout logic (UI side) ---------- */
-function startWorkout() {
-  const si = S.queue % PROGRAMS[S.prog].sessions.length; const sess = sessionInfo(S.prog, si);
+function startWorkout(pick) {
+  const n = PROGRAMS[S.prog].sessions.length; const si = Number.isInteger(pick) && pick >= 0 && pick < n ? pick : nextPlan().si; const sess = sessionInfo(S.prog, si);
   const rd = reentryDays(); const reentry = isFinite(rd) && rd > 10; /* no history = first workout, not a re-entry */ const deload = S.week === 5;
   S.workout = { id: Store.newId(), prog: S.prog, si, startedAt: Date.now(), cur: 0, rest: null, week: S.week, blockId: S.blockId, deload, reentry, rd: isFinite(rd) ? rd : 0, items: [] };
   sess.items.forEach((it) => {
@@ -3128,21 +3262,23 @@ function finishWorkout() {
   const w = S.workout; const sess = sessionInfo(w.prog, w.si);
   const items = w.items.filter((it) => it.id && it.sets.some((s) => s.done)).map((it) => ({ id: it.id, slot: it.slot, presc: it.presc, reps: it.reps, planned: PLANNED.includes(it.sug && it.sug.code), ...(it.intro ? { intro: true, comfort: it.comfort || null } : {}),
     sets: it.sets.filter((s) => s.done).map((s) => ({ w: s.w, r: s.r, rir: s.rir, drop: s.drop && s.drop.done ? { w: s.drop.w, r: s.drop.r } : null })), ...((it.warmDone || []).some(Boolean) ? { warm: it.warmDone.filter(Boolean).length } : {}) }));
-  const rec = { id: w.id || Store.newId(), date: Date.now(), unit: S.unit, prog: w.prog, si: w.si, name: { he: sess.he, en: sess.en }, week: w.week, blockId: w.blockId, deload: w.deload, reentry: w.reentry, demo: false,
-    minutes: Math.max(1, Math.round((Date.now() - w.startedAt) / 60000)), items, v: 1 };
+  const end = Date.now(); const durSec = Math.max(0, Math.round((end - w.startedAt) / 1000));   /* real elapsed time, from the two timestamps */
+  const rec = { id: w.id || Store.newId(), date: end, unit: S.unit, prog: w.prog, si: w.si, name: { he: sess.he, en: sess.en }, week: w.week, blockId: w.blockId, deload: w.deload, reentry: w.reentry, demo: false,
+    minutes: Math.max(1, Math.round(durSec / 60)), durSec, startedAt: w.startedAt, items, v: 1 };
   const beforeRecs = repRecords(S.history).length; const prevRec = S.history[0];
   const bestBefore = {}; items.forEach((it) => (bestBefore[it.id] = bestE1(it.id)));
   items.forEach((it) => { if (it.intro && !(S.comfort[it.id] && S.comfort[it.id].since)) S.comfort[it.id] = { st: 'intro', since: rec.date - 1 }; });
   S.history.unshift(rec);
   rec.regressed = regressions(S, rec) >= 2;
-  Store.put(rec);   /* the draft is cleared on the next render, and only once this record is safe */
+  const saved = Store.put(rec) !== false;   /* the draft is cleared on the next render, and only once this record is safe */
   const recs = repRecords(S.history).slice(beforeRecs).filter((r) => r.date === rec.date);
   const e1 = []; if (!rec.deload) items.forEach((it) => { const b = Math.max(0, ...it.sets.filter((s) => s.r <= 10 && s.w > 0).map((s) => e1rm(s.w, s.r))); if (bestBefore[it.id] > 0 && b > bestBefore[it.id] + 0.01) e1.push({ id: it.id, v: b }); });
   advanceQueue(S);
   const offerDeload = rec.regressed && prevRec && prevRec.regressed && S.week !== 5 && !rec.deload;
   const vol = items.reduce((a, it) => a + it.sets.reduce((b, s) => b + s.w * s.r, 0), 0);
-  S.summary = { name: rec.name, minutes: rec.minutes, sets: items.reduce((a, i) => a + i.sets.length, 0), vol, recs, e1, offerDeload, next: sessionInfo(S.prog, S.queue) };
+  S.summary = { saved, id: rec.id, win: strHash(rec.id) % motiveList('win').length, cheer: strHash(rec.id + '·') % motiveList('cheer').length, name: rec.name, minutes: rec.minutes, durSec: rec.durSec, sets: items.reduce((a, i) => a + i.sets.length, 0), vol, recs, e1, offerDeload, next: sessionInfo(S.prog, nextPlan().si) };
   S.workout = null; S.workoutOpen = false; S.sheet = null; syncFromStore();
+  if (saved) setTimeout(confetti, 60);
 }
 
 /* ---------- v1 -> v2 migration (Stage 1) ----------
@@ -3235,6 +3371,384 @@ function noteLine(it) {
   return `<div class="machnote"><span class="grow">${n ? `<span class="k">${t('machNote')}</span> ${esc(n)}` : `<span class="sub">${t('machNoteAdd')}</span>`}</span><button class="linkbtn" data-a="note-edit" data-v="${it.id}">${n ? t('edit') : t('add')}</button></div>`;
 }
 
+/* ---------- weekly completion tracker ----------
+   Weeks run Sunday to Saturday in the device's local time; each week is kept under the date of its Sunday ("2026-11-22").
+   S.weekly = { "<sunday>": { "<3|4|5>": { "<session id>": <time it was checked> } } }: one record per week and per program,
+   so a new week or another program never touches an older record.
+   A check only says the planned session was done: it never creates a workout, sets, weights or anything in History or Progress.
+   A session logged in Iron Log counts by itself when its record names this program and this session (program and session index,
+   and the session name agrees). Each session counts once, whether it was checked, logged, or both. */
+const wtKey = (ts) => { const d = new Date(wkStart(ts)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const wtStart = (key) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+/* A check is { d: "<local day it was done>", at: <when it was checked> }. Only the day is used for scheduling: the time of the
+   workout is not known, so none is assumed. The day must fall inside its week and not after the day it was checked.
+   (A bare number, from the first development preview, is read as "done on the day it was checked".) */
+function wtVal(v, wk) {
+  const lo = Date.UTC(2000, 0, 1), hi = Date.UTC(2100, 0, 1); const ws = wtStart(wk); const we = ws + 7 * DAY + 2 * 3600000;
+  if (finiteIn(v, lo, hi)) { const d = wtDayKey(v); return wtStart(d) >= ws && wtStart(d) < we ? { d, at: v } : null; }
+  if (!v || typeof v !== 'object' || !finiteIn(v.at, lo, hi) || typeof v.d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v.d)) return null;
+  if (wtKey(wtStart(v.d)) !== wk || wtStart(v.d) > v.at) return null;
+  return { d: v.d, at: v.at };
+}
+/* sets actually done in a logged workout; a logged workout with none is not a completed session (the record itself is kept as it is) */
+const setCount = (r) => (r && Array.isArray(r.items) ? r.items.reduce((a, it) => a + (it && Array.isArray(it.sets) ? it.sets.length : 0), 0) : 0);
+const wtDayKey = (ts) => { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const wtShift = (key, n) => { const d = new Date(wtStart(key)); d.setDate(d.getDate() + 7 * n); return wtKey(d.getTime()); };
+function wtClean(o) {
+  const out = {}; if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
+  for (const k of Object.keys(o)) { const wk = o[k]; if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !wk || typeof wk !== 'object') continue;
+    for (const p of ['3', '4', '5']) { const m = wk[p]; if (!m || typeof m !== 'object') continue; const ids = PROGRAMS[p].sessions.map((x) => x.id);
+      for (const id of Object.keys(m)) { if (!ids.includes(id)) continue; const v = wtVal(m[id], k); if (v) { out[k] = out[k] || {}; out[k][p] = out[k][p] || {}; out[k][p][id] = v; } } } }
+  return out;
+}
+function wtMerge(src) {   /* a restore adds checks it does not have yet; it never removes or changes one */
+  const c = wtClean(src); let n = 0; S.weekly = wtClean(S.weekly);
+  for (const k of Object.keys(c)) for (const p of Object.keys(c[k])) for (const id of Object.keys(c[k][p])) {
+    S.weekly[k] = S.weekly[k] || {}; S.weekly[k][p] = S.weekly[k][p] || {}; if (!S.weekly[k][p][id]) { S.weekly[k][p][id] = c[k][p][id]; n++; } }
+  return n;
+}
+function wtLogged(key, prog) {
+  const out = {}; const P = PROGRAMS[prog];
+  for (const r of S.history) { if (!r || r.demo || r.prog !== +prog || !finiteIn(r.date, 0, Infinity) || wtKey(r.date) !== key) continue;
+    const sx = P.sessions[r.si]; if (sx && r.name && r.name.en === sx.en && setCount(r) > 0) out[sx.id] = true; }
+  return out;
+}
+function wtStatus(key, prog) {
+  const m = (S.weekly && S.weekly[key] && S.weekly[key][prog]) || {}; const l = wtLogged(key, prog);
+  const items = PROGRAMS[prog].sessions.map((x) => ({ id: x.id, x, manual: !!m[x.id], d: m[x.id] && m[x.id].d, logged: !!l[x.id] }));
+  return { items, done: items.filter((i) => i.manual || i.logged).length, n: items.length };
+}
+function wtFirstKey() {
+  let k = wtKey(Date.now());
+  for (const r of S.history) if (r && finiteIn(r.date, 0, Infinity)) { const q = wtKey(r.date); if (q < k) k = q; }
+  for (const q of Object.keys(S.weekly || {})) if (q < k) k = q;
+  return k;
+}
+function weekTracker() {
+  const cur = wtKey(Date.now()); const off = Math.min(0, S.wtOff || 0); const key = wtShift(cur, off); const ro = off < 0;
+  const st = wtStatus(key, S.prog); const d0 = new Date(wtStart(key)); const d6 = new Date(wtStart(key)); d6.setDate(d6.getDate() + 6);
+  const fmt = (d) => d.toLocaleDateString(loc(), { day: 'numeric', month: 'short' });
+  const range = t('wtRange', { a: fmt(d0), b: fmt(d6) }); const canPrev = key > wtFirstKey();
+  const other = [3, 4, 5].filter((p) => p !== S.prog).map((p) => ({ p, s: wtStatus(key, p) })).filter((o) => o.s.done > 0)
+    .map((o) => t('wtOther', { p: PROGRAMS[o.p][S.lang], n: `<bdi dir="ltr">${o.s.done}/${o.s.n}</bdi>` })).join(' · ');
+  return `<section class="card wtrack" data-k="weekly" aria-labelledby="wt-h">
+    <div class="wt-head"><button class="iconbtn ghosty wt-nav" data-a="wt-week" data-v="-1" aria-label="${t('wtPrev')}" ${canPrev ? '' : 'disabled'}><span class="chev back" aria-hidden="true"></span></button>
+      <div class="grow"><h2 class="wt-title" id="wt-h">${ro ? esc(range) : t('wtThisWeek')}</h2><div class="sub">${ro ? t('wtPastRO') : esc(range)}</div></div>
+      <div class="wt-count ${st.done === st.n ? 'full' : ''}" aria-label="${esc(t('wtProgress', { n: st.done, p: st.n }))}"><bdi dir="ltr"><b>${st.done}</b>/${st.n}</bdi></div>
+      <button class="iconbtn ghosty wt-nav" data-a="wt-week" data-v="1" aria-label="${t('wtNext')}" ${ro ? '' : 'disabled'}><span class="chev" aria-hidden="true"></span></button></div>
+    <div class="wt-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${st.n}" aria-valuenow="${st.done}" aria-label="${esc(t('wtProgress', { n: st.done, p: st.n }))}"><i style="inline-size:${(st.done / st.n) * 100}%"></i></div>
+    <div class="wt-list n${st.n}" role="group" aria-label="${t('wtList')}">${st.items.map((i) => { const on = i.manual || i.logged;
+      return `<button class="wt-item ${on ? 'on' : ''}" data-a="wt-tick" data-v="${i.id}" aria-pressed="${on}" ${ro ? 'disabled' : ''}><span class="wt-box" aria-hidden="true">${IC.check}</span><span class="wt-txt"><span>${esc(nm(i.x))}</span>${i.logged ? `<span class="wt-tag">${t('wtLoggedTag')}</span>` : i.manual && i.d ? `<span class="wt-tag day">${esc(new Date(wtStart(i.d)).toLocaleDateString(loc(), { weekday: 'short' }))}</span>` : ''}</span></button>`; }).join('')}</div>
+    ${other ? `<div class="note">${other}</div>` : ''}</section>`;
+}
+
+
+/* ===== Motivation lines. Rotation is by calendar day (and by session), so a line stays put all day and changes the next day:
+   index = (day × 7 + salt) mod length, and no list length is a multiple of 7, so two days in a row never get the same line. ===== */
+const MOTIVE = {
+  he: {
+    go: ['יאללה, צא להתאמן. הסוני יחכה.', 'די לשבת. הברזל לא ירים את עצמו.', 'מה אתה עושה פה? קדימה למכון.', 'עוד יום של תירוצים, או שהיום באמת מתאמנים?',
+      'קום מהספה, יא פדלאה. יש עבודה לעשות.', 'אין לך כוח? תגיע בכל זאת. המוטיבציה כבר תגיע.', 'תפנה לעצמך שעה. אתה תודה לעצמך אחר כך.', 'היום לא מוותרים לעצמנו.',
+      'המשקולות לא מתגעגעות אליך. הן פשוט מחכות.', 'נטפליקס לא בורח. האימון כן.', 'השרירים לא קוראים את התירוצים שלך.', 'עוד גלילה אחת באינסטגרם? לא. נעליים ויוצאים.',
+      'תקום, תתלבש, תגיע. השאר כבר יסתדר.', 'אף אחד עוד לא התחרט על אימון שהוא עשה.', 'הספה מנצחת אותך כבר מספיק זמן. היום תורך.', 'מכון. לא מחר. היום.',
+      'יש לך בדיוק מספיק זמן. תפסיק לחשב ותתחיל לזוז.', 'הגרסה החזקה שלך לא תיבנה מהמיטה.', 'קפה, נעליים, מכון. בסדר הזה.', 'תגיד לעייפות שתחכה בחוץ.',
+      'לא צריך מצב רוח. צריך להגיע.', 'החימום הכי טוב הוא ללכת לדלת.', 'בוא נראה אם אתה מדבר או מרים.', 'התוכנית מוכנה. חסר רק אתה.'],
+    rest: ['היום יום מנוחה. השרירים גדלים עכשיו, לא במכון.', 'מנוחה היא חלק מהתוכנית, לא הפסקה ממנה.', 'תאכל טוב, תישן טוב. מחר חוזרים חזקים יותר.',
+      'גם אלופים נחים. במיוחד אלופים.', 'היום לא מרימים. היום נותנים לגוף לבנות.', 'יום מנוחה הוא לא חופש מהמטרה. מים, אוכל, ושינה בזמן.',
+      'העבודה נעשתה. עכשיו תן לה להשתלם.', 'הליכה קלה, מתיחות ושינה טובה. זה כל מה שצריך היום.', 'מי שנח נכון, מרים יותר.',
+      'עקביות זה גם לדעת מתי לעצור. נתראה באימון הבא.', 'תן לשרירים יום לסגור חשבון. אתה בכיוון הנכון.', 'היום מטעינים. מחר מפרקים.'],
+    pre: ['שעה אחת. בלי משא ומתן.', 'הטלפון בכיס, הראש באימון.', 'הסט הראשון הכי קשה. אחריו זה זורם.', 'טכניקה קודם, משקל אחר כך.', 'תתחיל. הגוף כבר יבין.',
+      'אוזניות, מים, יאללה.', 'היום מוסיפים עוד לבנה.', 'אין קיצורי דרך. יש סטים.', 'עובדים חכם, עובדים קשה.', 'נכנסים, עושים, יוצאים חזקים יותר.'],
+    done: ['כבר השלמת את האימון היום, יא תותח!', 'מה שנקרא, נתת עבודה. אפשר להיות גאה בעצמך.', 'היום הזה כבר רשום לזכותך. כל הכבוד!', 'הספה לא ניצחה אותך היום.',
+      'האימון של היום בכיס. עכשיו לאכול ולנוח.', 'עשית את שלך היום. השאר זה מים ושינה.', 'עוד יום שבו בחרת בעצמך. יפה.', 'סגרת את היום כמו שצריך. נתראה באימון הבא.',
+      'הברזל קיבל את שלו היום. מגיע לך לנוח.', 'עוד יום עם אימון. ככה בונים הרגל.', 'היום אין תירוצים, יש וי. כל הכבוד.', 'אימון בוצע. עכשיו תן לגוף לעשות את שלו.'],
+    win: ['איזה תותח!', 'אימון הושלם!', 'נתת עבודה היום!', 'עוד אימון בדרך למטרה.', 'פירקת!', 'ככה עושים את זה!', 'סגרת עוד אחד!', 'הברזל קיבל את שלו!', 'בום. נגמר.'],
+    cheer: ['כל הכבוד, פירקת היום.', 'עוד אימון אחד מאחוריך. אתה בונה פה משהו.', 'אמרת שתתאמן, ובאת. זה מה שחשוב.', 'עבודה יפה. עכשיו מותר להיות גאה בעצמך.',
+      'הספה הפסידה היום.', 'זה בדיוק ההבדל בין לרצות לבין לעשות.', 'מחר תודה לעצמך על היום.', 'הגוף שלך זוכר כל סט. וגם אנחנו.', 'עוד לבנה בקיר. ממשיכים לבנות.',
+      'הגעת, עשית, ניצחת. פשוט ככה.', 'עקביות מנצחת כישרון. והיום היית עקבי.', 'אין תירוצים היום. רק תוצאות.', 'עכשיו מים, אוכל ומנוחה. הרווחת.',
+      'זה לא היה קל, וזה בדיוק העניין.', 'התירוצים יצאו להפסקה. אתה לא.'],
+  },
+  en: {
+    go: ['Get up and train. The PlayStation will wait.', 'Enough sitting. The iron won’t lift itself.', 'What are you doing here? Off to the gym.', 'Another day of excuses, or are we training today?',
+      'Off the couch, lazybones. There’s work to do.', 'No energy? Show up anyway. Motivation catches up.', 'Give yourself one hour. You’ll thank yourself later.', 'No going easy on ourselves today.',
+      'The weights don’t miss you. They’re just waiting.', 'Netflix isn’t going anywhere. Your workout is.', 'Your muscles don’t read your excuses.', 'One more scroll? No. Shoes on, out the door.',
+      'Get up, get dressed, get there. The rest sorts itself out.', 'Nobody ever regretted a workout they did.', 'The couch has been winning long enough. Your turn.', 'Gym. Not tomorrow. Today.',
+      'You have exactly enough time. Stop counting and start moving.', 'The stronger you won’t be built in bed.', 'Coffee, shoes, gym. In that order.', 'Tell the tiredness to wait outside.',
+      'You don’t need the mood. You need to show up.', 'The best warm-up is walking to the door.', 'Let’s see if you talk or lift.', 'The plan is ready. All that’s missing is you.'],
+    rest: ['Rest day. Your muscles grow now, not at the gym.', 'Rest is part of the plan, not a break from it.', 'Eat well, sleep well. Tomorrow you come back stronger.',
+      'Champions rest too. Especially champions.', 'No lifting today. Today your body builds.', 'A rest day isn’t a day off the goal. Water, food, sleep on time.',
+      'The work is done. Now let it pay off.', 'An easy walk, some stretching, good sleep. That’s all today needs.', 'Rest right, lift more.',
+      'Consistency also means knowing when to stop. See you next session.', 'Give your muscles a day to settle the bill. You’re on track.', 'Today we recharge. Tomorrow we go hard.'],
+    pre: ['One hour. No negotiating.', 'Phone away, head in the workout.', 'The first set is the hardest. Then it flows.', 'Technique first, weight second.', 'Just start. Your body will get it.',
+      'Headphones, water, let’s go.', 'Another brick today.', 'No shortcuts. Just sets.', 'Work smart, work hard.', 'In, done, out stronger.'],
+    done: ['Today’s workout is done, you beast!', 'You put in the work. You can be proud of yourself.', 'Today is already on your record. Well done!', 'The couch didn’t beat you today.',
+      'Today’s workout is in the bag. Now eat and rest.', 'You did your part today. The rest is water and sleep.', 'Another day you chose yourself. Nice.', 'You closed the day right. See you next session.',
+      'The iron got its due today. You’ve earned your rest.', 'Another day with a workout. That’s how habits are built.', 'No excuses today, just a check mark. Well done.', 'Workout done. Now let your body do its part.'],
+    win: ['What a beast!', 'Workout complete!', 'You put in the work!', 'One more step toward the goal.', 'You crushed it!', 'That’s how it’s done!', 'Another one closed!', 'The iron got what it deserved!', 'Boom. Done.'],
+    cheer: ['Well done, you crushed it today.', 'One more workout behind you. You’re building something.', 'You said you’d train, and you showed up. That’s what counts.', 'Nice work. You’re allowed to be proud now.',
+      'The couch lost today.', 'That’s exactly the difference between wanting and doing.', 'Tomorrow you’ll thank yourself for today.', 'Your body remembers every set. So do we.', 'Another brick in the wall. Keep building.',
+      'You came, you did it, you won. Simple as that.', 'Consistency beats talent. Today you were consistent.', 'No excuses today. Just results.', 'Now water, food and rest. You earned it.',
+      'It wasn’t easy, and that’s exactly the point.', 'The excuses took a break. You didn’t.'],
+  },
+};
+const motiveList = (kind) => MOTIVE[S.lang === 'en' ? 'en' : 'he'][kind];
+const pickLine = (kind, salt, now) => { const L = motiveList(kind); const d = dayNo(now == null ? Date.now() : now); return L[(((d * 7 + (salt || 0)) % L.length) + L.length) % L.length]; };
+const strHash = (x) => { let h = 2166136261; for (const c of String(x)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+/* Today: one line above the next workout (or the rest day); none while a workout is open */
+/* workouts SAVED today on this device (local calendar day): real records with at least one set; a tracker check is not one */
+const savedToday = (now) => { const d = dayNo(now == null ? Date.now() : now); return S.history.filter((r) => r && !r.demo && finiteIn(r.date, 0, Infinity) && setCount(r) > 0 && dayNo(r.date) === d).length; };
+/* Today's line, in this order: a workout saved today → a completion line; a rest day today → a recovery line; a workout available
+   today → a "go train" line; anything else (e.g. only a tracker check today, so the plan is for tomorrow) → no line. None while a
+   workout is open. The scheduler is only read, never changed. */
+function motiveLine(plan) {
+  if (S.workout) return '';
+  const n = savedToday(); const line = (kind, text) => `<p class="motive ${kind}" data-k="motive" data-kind="${kind}">${esc(text)}</p>`;
+  if (n > 0) return line('done', pickLine('done', n));
+  if (plan.tomorrow) return '';
+  return plan.rest ? line('rest', pickLine('rest', 0)) : line('go', pickLine('go', plan.si));
+}
+
+/* ===== 19:00 reminder (web push). What leaves the phone: the push subscription (Apple's address and keys for this phone), a random
+   device id, a random secret (the server keeps only its SHA-256), the app language and 7 dates with yes/no. Never: workouts, sets,
+   weights, exercises, session names, history or statistics. The id and secret live in their own key, outside the app's data and
+   outside backups. A day is "yes" when: the scheduler recommends a session ON that day (not a rest day, not "tomorrow" because
+   something was already done that day), no workout has been saved that day, and the week's tracker target is not yet reached. ===== */
+const PUSH = { key: 'ironlog.push', api: '/.netlify/functions/push-register', keyApi: '/.netlify/functions/push-key' };
+const pushLS = { get() { try { return JSON.parse(localStorage.getItem(PUSH.key) || 'null'); } catch (e) { return null; } },
+  set(v) { try { if (v) localStorage.setItem(PUSH.key, JSON.stringify(v)); else localStorage.removeItem(PUSH.key); } catch (e) { /* no storage: the switch stays off */ } } };
+function pushSupport() {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let standalone = false; try { standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; } catch (e) { /* */ }
+  const can = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext;
+  if (ios && !standalone) return 'install';
+  if (!can) return 'no';
+  if (Notification.permission === 'denied') return 'denied';
+  return 'ok';
+}
+const b64u = (buf) => { let x = ''; new Uint8Array(buf).forEach((c) => { x += String.fromCharCode(c); }); return btoa(x).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = (v) => { let x = String(v).replace(/-/g, '+').replace(/_/g, '/'); while (x.length % 4) x += '='; return Uint8Array.from(atob(x), (c) => c.charCodeAt(0)); };
+/* the next 7 local days, today first, each { d: 'YYYY-MM-DD', n: true|false } — read from the existing scheduler, never changing it */
+function pushSchedule(now) {
+  now = now == null ? Date.now() : now; const today = dayNo(now); const target = PROGRAMS[S.prog].sessions.length; const out = [];
+  for (let k = 0; k < 7; k++) { const day = today + k; const noon = dayNoTs(day) + 12 * 3600000;
+    const plan = nextPlan(k === 0 ? now : noon);   /* today: as things stand now; later days: that day, assuming nothing more is done before */
+    let yes = !plan.rest && plan.day === day;
+    if (yes && k === 0 && savedToday(now) > 0) yes = false;
+    if (yes && wtStatus(wtKey(noon), S.prog).done >= target) yes = false;
+    out.push({ d: wtDayKey(noon), n: yes }); }
+  return out;
+}
+async function pushApi(body) {
+  const r = await fetch(PUSH.api, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin', cache: 'no-store' });
+  if (!r.ok) { const e = new Error('reminder service ' + r.status); e.status = r.status; throw e; }
+  return r.json().catch(() => ({}));
+}
+async function pushSub(create, publicKey) {
+  const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' }); await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub && create) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(publicKey) });
+  return sub;
+}
+async function pushEnable() {
+  const sup = pushSupport(); if (sup !== 'ok') { S.pushMsg = sup; render(); return; }
+  S.pushBusy = true; S.pushMsg = null; render();
+  let sub = null;
+  try {
+    const perm = await Notification.requestPermission();   /* asked straight from the tap, as iOS requires */
+    if (perm !== 'granted') { const e = new Error('permission'); e.code = perm === 'denied' ? 'denied' : 'dismissed'; throw e; }
+    const kr = await fetch(PUSH.keyApi, { cache: 'no-store' }); if (!kr.ok) { const e = new Error('key'); e.code = 'server'; throw e; }
+    const { publicKey } = await kr.json(); if (typeof publicKey !== 'string' || publicKey.length < 80) { const e = new Error('key'); e.code = 'server'; throw e; }
+    sub = await pushSub(true, publicKey);
+    const id = b64u(crypto.getRandomValues(new Uint8Array(16))), secret = b64u(crypto.getRandomValues(new Uint8Array(32)));
+    const sched = pushSchedule();
+    await pushApi({ action: 'register', id, secret, subscription: sub.toJSON(), schedule: sched, lang: S.lang === 'en' ? 'en' : 'he' });
+    pushLS.set({ on: true, id, secret, endpoint: sub.endpoint, sig: JSON.stringify(sched) + S.lang, at: Date.now() });
+    toast(t('remOnToast'));
+  } catch (e) {
+    S.pushMsg = e.code || 'server';
+    if (sub && !pushLS.get()) { try { await sub.unsubscribe(); } catch (x) { /* */ } }   /* nothing half-registered is left behind */
+  }
+  S.pushBusy = false; render();
+}
+async function pushDisable() {
+  const r = pushLS.get(); S.pushBusy = true; S.pushMsg = null; render();
+  try { const reg = await navigator.serviceWorker.getRegistration('/'); const sub = reg && (await reg.pushManager.getSubscription()); if (sub) await sub.unsubscribe(); } catch (e) { /* the server record is removed below anyway */ }
+  let pending = null;
+  if (r && r.id) { try { await pushApi({ action: 'unregister', id: r.id, secret: r.secret }); } catch (e) { if (e.status !== 404 && e.status !== 403) pending = { id: r.id, secret: r.secret }; } }
+  pushLS.set(pending ? { on: false, pendingDelete: pending } : null);   /* offline: deleted on the next open (and the server drops it after 30 days anyway) */
+  S.pushBusy = false; toast(t('remOffToast')); render();
+}
+let pushT = null;
+function pushSoon() { const r = pushLS.get(); if (!r || (!r.on && !r.pendingDelete)) return; clearTimeout(pushT); pushT = setTimeout(pushSync, 1200); }
+async function pushSync(force) {
+  const r = pushLS.get(); if (!r) return;
+  if (r.pendingDelete) { try { await pushApi({ action: 'unregister', ...r.pendingDelete }); pushLS.set(null); } catch (e) { if (e.status === 404 || e.status === 403) pushLS.set(null); } return; }
+  if (!r.on || !S.storeReady) return;
+  const sched = pushSchedule(); const sig = JSON.stringify(sched) + S.lang;
+  if (!force && sig === r.sig) return;
+  try { await pushApi({ action: 'update', id: r.id, secret: r.secret, schedule: sched, lang: S.lang === 'en' ? 'en' : 'he' }); const n = pushLS.get(); if (n && n.id === r.id) { n.sig = sig; n.err = null; pushLS.set(n); } }
+  catch (e) { const n = pushLS.get(); if (!n || n.id !== r.id) return;
+    if (e.status === 404 || e.status === 403) { pushLS.set(null); S.pushMsg = 'gone'; try { const reg = await navigator.serviceWorker.getRegistration('/'); const sub = reg && (await reg.pushManager.getSubscription()); if (sub) await sub.unsubscribe(); } catch (x) { /* */ } render(); }
+    else { n.err = 'net'; pushLS.set(n); } }   /* offline or server error: kept, sent again on the next change or open */
+}
+/* on every start: a pending delete is retried; a reminder whose permission or subscription is gone is switched off; a renewed
+   subscription is sent again (same id and secret); the 7-day list is refreshed */
+async function pushBoot() {
+  const r = pushLS.get(); if (!r) return;
+  if (r.pendingDelete) return pushSync();
+  if (!r.on) return;
+  try {
+    if (!('serviceWorker' in navigator) || Notification.permission !== 'granted') throw new Error('permission');
+    const reg = await navigator.serviceWorker.getRegistration('/'); const sub = reg && (await reg.pushManager.getSubscription());
+    if (!sub) throw new Error('subscription');
+    if (sub.endpoint !== r.endpoint) { await pushApi({ action: 'register', id: r.id, secret: r.secret, subscription: sub.toJSON(), schedule: pushSchedule(), lang: S.lang === 'en' ? 'en' : 'he' }); r.endpoint = sub.endpoint; pushLS.set(r); }
+    await pushSync(true);
+  } catch (e) {
+    if (e.status) return;   /* server/network trouble: try again next time */
+    try { await pushApi({ action: 'unregister', id: r.id, secret: r.secret }); } catch (x) { /* expires on the server */ }
+    pushLS.set(null); S.pushMsg = 'gone'; render();
+  }
+}
+function pushRow() {
+  const r = pushLS.get(); const on = !!(r && r.on); const sup = pushSupport(); const busy = !!S.pushBusy;
+  let note;
+  if (busy) note = t('remBusy');
+  else if (S.pushMsg && S.pushMsg !== 'ok') note = t({ install: 'remInstall', no: 'remNo', denied: 'remDenied', dismissed: 'remDismissed', gone: 'remGone', server: 'remServer' }[S.pushMsg] || 'remServer');
+  else if (on) { const nx = pushSchedule().find((x) => x.n); note = nx ? t('remOn', { d: dayWord(dayNoKey(nx.d), dayNo(Date.now())) }) : t('remNone'); }
+  else if (sup !== 'ok') note = t({ install: 'remInstall', no: 'remNo', denied: 'remDenied' }[sup]);
+  else note = t('remOff');
+  const dis = busy || (!on && sup !== 'ok');
+  return `<div class="row" data-k="reminder"><span class="grow"><span class="rowt">${t('remTitle')}</span><div class="note" data-k="rem-note">${esc(note)}</div></span>
+    <button class="toggle" role="switch" aria-checked="${on}" aria-label="${esc(t('remTitle'))}" data-a="push-toggle" ${dis ? 'disabled' : ''}></button></div>`;
+}
+
+/* Celebration, after a SAVED workout only: a short confetti fall over the summary (never takes a tap), reduced-motion respected */
+function confetti() {
+  try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) { /* */ }
+  const old = document.getElementById('confetti'); if (old) old.remove();
+  const cv = document.createElement('canvas'); cv.id = 'confetti'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
+  const dpr = Math.min(2, window.devicePixelRatio || 1); const W = innerWidth, H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); if (!g) { cv.remove(); return; } g.scale(dpr, dpr);
+  const COLORS = ['#ff6b35', '#ff8f5e', '#f4f4f2', '#ffb340', '#8f8f96'];
+  const P = Array.from({ length: 110 }, (_, i) => ({ x: Math.random() * W, y: -20 - Math.random() * H * 0.45, w: 5 + Math.random() * 5, h: 8 + Math.random() * 8,
+    vx: -0.6 + Math.random() * 1.2, vy: 2.2 + Math.random() * 2.6, r: Math.random() * Math.PI, vr: -0.15 + Math.random() * 0.3, c: COLORS[i % COLORS.length] }));
+  const T = 2000; const t0 = performance.now();
+  (function frame(now) { const el = now - t0; if (el > T || !cv.isConnected) { cv.remove(); return; }
+    g.clearRect(0, 0, W, H); g.globalAlpha = el > T - 450 ? Math.max(0, (T - el) / 450) : 1;
+    for (const p of P) { p.x += p.vx + Math.sin((el / 300) + p.r) * 0.4; p.y += p.vy; p.vy += 0.035; p.r += p.vr;
+      g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 1.3))); g.restore(); }
+    requestAnimationFrame(frame); })(t0);
+}
+
+/* ===== Scheduler: the one answer to "what next" (Today, Start, the Program screen and the summary all ask nextPlan()) =====
+   1. Completions. Every workout logged in Iron Log, and every hand check in the weekly tracker. A session counts once per calendar
+      week: when it was both logged and checked, the logged workout is used. Logged workouts keep their real time; a hand check has
+      only its day. Checks never become workouts: they live in S.weekly, never in History.
+   2. Muscle load. From the exercises' own muscle data (X[id].mus: primary, then secondary): each working set counts 1 for a primary
+      muscle and 0.5 for a secondary one. A logged workout uses the sets actually done; a hand check uses the session as planned.
+      A muscle is significantly worked when it gets 3 or more of these set-equivalents (about one exercise's worth).
+   3. Recovery. A muscle significantly worked on a day is ready again two calendar days later (about 48 hours): trained Sunday,
+      ready Tuesday. A session is held back only if one of ITS significantly worked muscles is still recovering; small overlaps do not
+      count. All recent completions count here, whatever program they belong to.
+   4. Order. Within the selected program: sessions never done come first, in program order after the last one done; then the others,
+      the one done longest ago first. So a skipped session moves up rather than being lost, and a new week changes nothing.
+      With no completion at all in this program, the program position kept by the app (S.queue) is the starting point.
+   5. Choice. The plan is for today, or for tomorrow when something was already done today. The first session in that order whose
+      muscles are ready is recommended. If none is ready: a rest day, which muscles are still recovering, and the first day a session
+      will be ready. Same data, same clock: same answer. */
+const SCH = { SIG: 3, SEC: 0.5, REC: 2 };
+const dayNo = (ts) => { const d = new Date(ts); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); };
+const dayNoKey = (k) => { const [y, m, d] = k.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / DAY); };
+const dayNoTs = (n) => { const u = new Date(n * DAY); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()).getTime(); };
+function addLoad(L, id, sets) { const e = X[id]; if (!e || !e.mus || !(sets > 0)) return;
+  (e.mus[0] || []).forEach((m) => { L[m] = (L[m] || 0) + sets; }); (e.mus[1] || []).forEach((m) => { L[m] = (L[m] || 0) + sets * SCH.SEC; }); }
+function plannedLoad(prog, si) { const L = {}; const sx = PROGRAMS[prog] && PROGRAMS[prog].sessions[si]; if (!sx) return L;
+  sx.items.forEach((it) => { const sl = slotExercise(S, it.ex); if (sl.id) addLoad(L, sl.id, it.sets); }); return L; }
+function loggedLoad(r) { const L = {}; (Array.isArray(r.items) ? r.items : []).forEach((it) => { if (it && X[it.id]) addLoad(L, it.id, Array.isArray(it.sets) ? it.sets.length : 0); }); return L; }
+const sessOf = (r) => { const P = PROGRAMS[r.prog]; const sx = P && P.sessions[r.si]; return sx && r.name && r.name.en === sx.en ? sx : null; };
+function schedCompletions() {
+  /* Logged workouts (with at least one set done) and hand checks. A check and a logged workout are the same workout only when
+     they are the same session on the same calendar day; on different days they are two workouts, even in the same week. */
+  const rot = [], rec = [], logged = new Set();
+  for (const r of S.history) { if (!r || r.demo || !finiteIn(r.date, 0, Infinity) || setCount(r) === 0) continue;
+    const c = { prog: r.prog, si: r.si, day: dayNo(r.date), at: r.date, src: 'log', load: loggedLoad(r) }; rec.push(c);
+    const sx = sessOf(r); if (!sx) continue; rot.push(c); logged.add(r.prog + '|' + sx.id + '|' + c.day); }
+  const W = S.weekly || {};
+  for (const wk of Object.keys(W)) for (const p of Object.keys(W[wk])) for (const sid of Object.keys(W[wk][p])) {
+    const v = W[wk][p][sid]; const si = PROGRAMS[p].sessions.findIndex((x) => x.id === sid); if (si < 0 || !v || !v.d) continue;
+    const day = dayNoKey(v.d); if (logged.has(p + '|' + sid + '|' + day)) continue;
+    const c = { prog: +p, si, day, at: v.at, src: 'mark', load: plannedLoad(+p, si) }; rot.push(c); rec.push(c); }
+  rot.sort((a, b) => a.day - b.day || a.at - b.at);
+  return { rot, rec };
+}
+function schedBlockers(L, day, rec) {   /* muscle -> first day it is ready again, for this session's significant muscles */
+  const out = {};
+  for (const c of rec) { const gap = day - c.day; if (gap < 0 || gap >= SCH.REC) continue;
+    for (const m of Object.keys(L)) if (L[m] >= SCH.SIG && (c.load[m] || 0) >= SCH.SIG) out[m] = Math.max(out[m] || 0, c.day + SCH.REC); }
+  return out;
+}
+/* Return priority. Replaying this program's completions in order, each is compared with what the plan recommended at that moment.
+   Doing a session the plan did not recommend (by check or by log) creates a return priority for that session. It is armed once one
+   other session has been completed after it, and it ends with the next completion, whatever that is: used if it is that session,
+   dropped if it is another. While armed, it is recommended first, but only if its muscles are ready; otherwise the normal choice
+   (or a rest day) applies and the priority keeps waiting. A completion that follows the plan never creates one, so it cannot repeat
+   itself. The very first completion in a program is compared with the program's first session. Only one priority exists at a time. */
+function planCore(P, mine, rec, target, startSi, tok, LOAD) {
+  const n = P.sessions.length; let order;
+  if (!mine.length) { const q = ((startSi || 0) % n + n) % n; order = Array.from({ length: n }, (_, k) => (q + k) % n); }
+  else { const last = mine[mine.length - 1]; const lastOf = {}; mine.forEach((c) => { lastOf[c.si] = c; });
+    const cyc = Array.from({ length: n }, (_, k) => (last.si + 1 + k) % n);
+    order = cyc.slice().sort((a, b) => { const A = lastOf[a], B = lastOf[b];
+      if (!A !== !B) return A ? 1 : -1; if (A && B && (A.day !== B.day || A.at !== B.at)) return A.day - B.day || A.at - B.at; return cyc.indexOf(a) - cyc.indexOf(b); }); }
+  const near = rec.filter((r) => r.day <= target && r.day > target - SCH.REC);
+  const cands = order.map((si) => { const b = schedBlockers(LOAD[si], target, near); return { si, b, free: Math.max(target, ...Object.values(b)) }; });
+  const base = { day: target, order: order.slice() };
+  if (tok && tok.armed) { const c = cands.find((x) => x.si === tok.si); if (c && c.free === target) return { ...base, si: c.si, rest: false, viaReturn: true }; }
+  const pick = cands.find((c) => c.free === target);
+  if (pick) return { ...base, si: pick.si, rest: false };
+  const soon = cands.reduce((a, c) => (c.free < a.free ? c : a));
+  return { ...base, si: soon.si, rest: true, freeDay: soon.free, why: Object.keys(cands[0].b), dueSi: cands[0].si };
+}
+function schedReturn(P, mine, rec, LOAD) {
+  let tok = null;
+  for (let i = 0; i < mine.length; i++) {
+    const c = mine[i]; const recB = rec.filter((r) => r.day < c.day || (r.day === c.day && r.at < c.at));
+    const target = recB.some((r) => r.day === c.day) ? c.day + 1 : c.day;
+    const said = planCore(P, mine.slice(0, i), recB, target, 0, tok, LOAD).si;
+    if (tok) { if (tok.armed || c.si === tok.si) tok = null; else tok.armed = true; }
+    if (c.si !== said) tok = { si: c.si, armed: false, from: i };
+  }
+  return tok;
+}
+function nextPlan(now) {
+  now = now == null ? Date.now() : now;
+  const P = PROGRAMS[S.prog]; const today = dayNo(now); const C = schedCompletions();
+  const target = C.rec.some((c) => c.day === today) ? today + 1 : today;
+  const mine = C.rot.filter((c) => c.prog === S.prog); const LOAD = P.sessions.map((_, si) => plannedLoad(S.prog, si));
+  const tok = schedReturn(P, mine, C.rec, LOAD);
+  return { ...planCore(P, mine, C.rec, target, S.queue, tok, LOAD), today, tomorrow: target > today, tok };
+}
+/* the session's significantly worked muscle groups */
+function focusGroups(prog, si) {
+  const L = plannedLoad(prog, si); const g = {};
+  for (const m of Object.keys(L)) if (L[m] >= SCH.SIG) { const k = Object.keys(GROUPS).find((x) => GROUPS[x].includes(m)); if (k) g[k] = (g[k] || 0) + L[m]; }
+  return Object.keys(GROUPS).filter((k) => g[k]);   /* the app's own group order: chest, back, shoulders, arms, legs, core */
+}
+function groupsOf(muscles) { const out = []; for (const k of Object.keys(GROUPS)) if (muscles.some((m) => GROUPS[k].includes(m))) out.push(k); return out; }
+function groupList(keys) { const w = keys.map((k) => t('gWho_' + k)); if (w.length < 2) return w.join(''); return w.slice(0, -1).join(', ') + t('gAnd') + w[w.length - 1]; }
+function dayWord(n, today) { if (n === today) return t('restToday'); if (n === today + 1) return t('restTomorrow'); return new Date(dayNoTs(n)).toLocaleDateString(loc(), { weekday: 'long' }); }
+function restHero(plan) {
+  const nx = PROGRAMS[S.prog].sessions[plan.si]; const g = groupsOf(plan.why);
+  const why = g.length ? t('restWhy', { g: groupList(g) }) : '';
+  return `<section class="next hero restday" aria-labelledby="nx" data-k="rest">
+      <div class="hero-top"><span class="eyebrow">${plan.tomorrow ? t('restTomorrow') : t('restToday')}</span><span class="chip acc">${weekChipTxt(S.week)}</span></div>
+      <h2 class="next-name" id="nx">${t('restDay')}</h2>
+      ${why ? `<div class="rest-why" data-k="rest-why">${why}</div>` : ''}
+      <div class="meta"><span data-k="rest-next">${esc(t('restNext', { x: nm(nx), d: dayWord(plan.freeDay, plan.today) }))}</span></div>
+      <button class="btn big" data-a="start" data-v="${plan.si}">${esc(t('restAnyway', { x: nm(nx) }))}</button>
+    </section>`;
+}
+
 /* ---------- export / restore (schema 2: validated, never duplicates, a deleted workout stays deleted) ---------- */
 function exportPayload() {
   const st = {}; STATE_KEYS.forEach((k) => { if (S[k] !== undefined) st[k] = S[k]; });
@@ -3260,7 +3774,8 @@ function importPayload(o) {
     const r = cloneJ(w); delete r.rev; delete r.updatedAt; delete r.schema; Store.put(r); a++;
   }
   /* a fresh install restoring its backup also gets its program position and settings back */
-  if (!had && a && o.state && typeof o.state === 'object') { STATE_KEYS.forEach((k) => { if (o.state[k] !== undefined && k !== 'lang') S[k] = cloneJ(o.state[k]); }); }
+  if (!had && a && o.state && typeof o.state === 'object') { STATE_KEYS.forEach((k) => { if (o.state[k] !== undefined && k !== 'lang' && k !== 'weekly') S[k] = cloneJ(o.state[k]); }); }
+  if (o.state && typeof o.state === 'object' && o.state.weekly) wtMerge(o.state.weekly);
   syncFromStore();
   return { a, s, d, bad };
 }
@@ -3334,7 +3849,7 @@ function demoPanel(id) {
       <div class="d3-prog" aria-hidden="true"><i data-d3-bar></i></div></div>
       <div class="d3-bar"><div class="seg d3-views" role="group" aria-label="${t('viewL')}">${views.map((v) => `<button data-a="d3-view" data-v="${v}">${t('view_' + v)}</button>`).join('')}</div>
         <button class="chip d3-speed" data-a="d3-speed" aria-label="${t('speed')}"><bdi dir="ltr">${sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×'}</bdi></button></div>
-      <figcaption><div class="d3-legend"><span class="chip acc sm">${t('demoStatus3')}</span><span class="lg"><i class="dot pri"></i>${t('mainMuscles')}</span><span class="lg"><i class="dot sec"></i>${t('alsoWorks')}</span></div><div class="note">${t('demoStatusNote3')}</div></figcaption></figure>`;
+      <figcaption><div class="d3-legend"><span class="chip acc sm">${t('demoStatus3')}</span><span class="lg"><i class="dot pri"></i>${t('mainMuscles')}</span><span class="lg"><i class="dot sec"></i>${t('alsoWorks')}</span></div><details class="dnote"><summary>${t('d3About')}</summary><div class="note">${t('demoStatusNote3')}</div></details></figcaption></figure>`;
   }
   return `<figure class="demo none"><div class="demo-stage">${IC.figure}</div><figcaption><span class="chip">${t('demoNotReady')}</span><div class="note">${t('demoNotReadyNote')}</div></figcaption></figure>`;
 }
@@ -3352,7 +3867,7 @@ function exerciseInfo(id) {
 
 /* ===== Main screens ===== */
 function vToday() {
-  const P = PROGRAMS[S.prog]; const si = S.queue % P.sessions.length; const sess = P.sessions[si]; const dl = S.week === 5;
+  const P = PROGRAMS[S.prog]; const plan = nextPlan(); const si = plan.si; const sess = P.sessions[si]; const dl = S.week === 5;
   const nSets = dl ? sess.items.reduce((a, i) => a + deloadSets(i.sets), 0) : sessSets(sess);
   const wk = S.history.filter((w) => w.date >= weekOf(Date.now())).length; const last = S.history[0];
   const notes = [S.phase === 'lean' ? t('leanNote') : null, S.restoredNote && S.workout ? t('restored') : null, reentryBanner(), spacingWarning(), dl ? t('deloadBanner') : null].filter(Boolean);
@@ -3365,30 +3880,32 @@ function vToday() {
     ${S.workout ? `<button class="resume" data-a="open-workout"><span class="pulse"></span><div class="grow"><div class="eyebrow">${t('inProgress')}</div><b>${esc(nm(sessionInfo(S.workout.prog, S.workout.si)))}</b><div class="sub">${B(t('setsDoneOf', totals(S.workout)))}</div></div><span class="btn primary small">${t('resume')}</span></button>` : ''}
     ${migBanner()}${storageBanner()}${notes.map((n) => `<div class="banner">${n}</div>`).join('')}
     ${nextDayCheck()}
-    <section class="next hero" aria-labelledby="nx">
-      <div class="hero-top"><span class="eyebrow">${t('nextWorkout')}</span><span class="chip acc">${weekChipTxt(S.week)}</span></div>
-      <h2 class="next-name" id="nx">${esc(nm(sess))}</h2>
+    ${motiveLine(plan)}
+    ${plan.rest && !S.workout ? restHero(plan) : `<section class="next hero" aria-labelledby="nx" data-si="${si}">
+      <div class="hero-top"><span class="eyebrow">${plan.tomorrow && !S.workout ? t('nextTomorrow') : t('nextWorkout')}</span><span class="chip acc">${weekChipTxt(S.week)}</span></div>
+      <h2 class="next-name" id="nx">${esc(nm(sess))}</h2>${plan.viaReturn && !S.workout ? `<div class="ret" data-k="return">${esc(t('retLabel', { x: nm(sess) }))}</div>` : ''}
       <div class="meta"><span>${B(sess.items.length)} ${t('exercises')}</span><span>${B(nSetsLive)} ${t('sets')}</span><span>${t('estMin', { n: B(sessMinutes(S, sess)) })}</span></div>
+      <div class="focus" aria-label="${t('focusL')}" data-k="focus">${focusGroups(S.prog, si).map((g) => `<span class="chip">${t('grp_' + g)}</span>`).join('')}</div>
       <ol class="exlist">${exl}</ol>
       ${S.workout ? `<button class="btn big primary" data-a="open-workout">${t('resume')}</button>` : `<button class="btn big primary" data-a="start">${t('start')}</button>`}
-    </section>
+    </section>`}
+    ${weekTracker()}
     <div class="group">
       <button class="row" data-a="sheet" data-v="week"><div class="grow"><div class="blockbar">${[1, 2, 3, 4, 5].map((k) => `<i class="${k < S.week ? 'past' : k === S.week ? 'now' : ''}${k === 5 ? ' dl' : ''}"></i>`).join('')}</div>
         <div class="rowt">${dl ? t('blockDeload', { b: B(S.blockId) }) : t('blockLine', { b: B(S.blockId), w: B(S.week) })}</div><div class="sub">${t('rirWeek' + S.week)}</div></div>${chev}</button>
-      ${last ? `<button class="row" data-a="hist" data-id="${last.id}"><div class="grow"><div class="eyebrow">${t('lastWorkout')}</div><div class="rowt">${esc(nm(last.name))} <span class="sub">· ${relDay(last.date)} · ${t('workoutTime', { n: B(last.minutes) })}</span></div></div>${last.demo ? `<span class="chip warn">${t('demoChip')}</span>` : ''}${chev}</button>` : ''}
-      <div class="row"><div class="grow"><div class="rowt">${t('weekCount', { n: B(wk), p: B(P.sessions.length) })}</div></div><div class="dots">${P.sessions.map((_, k) => `<i class="${k < wk ? 'on' : ''}"></i>`).join('')}</div></div>
+      ${last ? `<button class="row" data-a="hist" data-id="${last.id}"><div class="grow"><div class="eyebrow">${t('lastWorkout')}</div><div class="rowt">${esc(nm(last.name))} <span class="sub">· ${relDay(last.date)} · ${fmtDur(recDurSec(last))}</span></div></div>${last.demo ? `<span class="chip warn">${t('demoChip')}</span>` : ''}${chev}</button>` : ''}
     </div>
   </div>`;
 }
 
 function vProgram() {
-  const P = PROGRAMS[S.prog]; const mins = P.sessions.map((s) => sessMinutes(S, s));
+  const P = PROGRAMS[S.prog]; const mins = P.sessions.map((s) => sessMinutes(S, s)); const NX = nextPlan().si;
   return `<div class="screen">${hdr(t('progTitle'), esc(nm(P)))}
     <div class="seg big" role="group" aria-label="${t('selProgram')}">${[3, 4, 5].map((k) => `<button data-a="switch" data-v="${k}" aria-pressed="${S.prog === k}">${PROGRAMS[k][S.lang]}</button>`).join('')}</div>
     <section class="card summary"><div class="sumrow"><div><b>${B(P.sessions.length)}</b><span>${t('sessionsTitle')}</span></div><div><b>${B(P.total)}</b><span>${t('sets')} / ${isHe() ? 'שבוע' : 'week'}</span></div><div><b>${B(Math.min(...mins) + '–' + Math.max(...mins))}</b><span>${t('min')}</span></div></div>
       <div class="sub">${esc(nm(P.week))}</div><div class="linkrow"><button class="linkbtn" data-a="sheet" data-v="howworks">${t('howWorks')} ${chev}</button><button class="linkbtn" data-a="sheet" data-v="knee">${t('kneeGuide')} ${chev}</button></div></section>
     <div class="section-label">${t('sessionsTitle')}</div>
-    ${P.sessions.map((s, i) => { const open = S.progOpen === i; const isNext = S.queue % P.sessions.length === i;
+    ${P.sessions.map((s, i) => { const open = S.progOpen === i; const isNext = NX === i;
       return `<section class="session ${open ? 'open' : ''}"><button class="session-head" data-a="prog-open" data-i="${i}" aria-expanded="${open}"><div class="grow"><h3>${esc(nm(s))}${isNext ? ` <span class="chip acc sm">${t('nextUp')}</span>` : ''}</h3><div class="sub">${B(sessSets(s))} ${t('sets')} · ${t('estMin', { n: B(sessMinutes(S, s)) })}</div></div><span class="chev ${open ? 'down' : ''}" aria-hidden="true"></span></button>
         ${open ? `<div class="prog-list">${s.items.map((it, k) => progRow(s, it, k)).join('')}</div>` : ''}</section>`; }).join('')}
   </div>`;
@@ -3551,7 +4068,7 @@ function e1rmAxis(ys, frac = 0.2) {
 function histRow(w) {
   const p = dParts(w.date); const n = w.items.reduce((a, i) => a + i.sets.length, 0);
   return `<button class="hrow" data-a="hist" data-id="${w.id}"><div class="hdate"><b>${B(p.day)}</b><span>${esc(p.mon)}</span></div>
-    <div class="grow"><b>${esc(nm(w.name))}</b><div class="sub">${relDay(w.date)} · ${t('workoutTime', { n: B(w.minutes) })} · ${t('setsN', { n: B(n) })}</div></div>
+    <div class="grow"><b>${esc(nm(w.name))}</b><div class="sub">${relDay(w.date)} · ${fmtDur(recDurSec(w))} · ${t('setsN', { n: B(n) })}</div></div>
     ${w.deload ? `<span class="chip sm">${t('deloadChip')}</span>` : ''}${w.edited ? `<span class="chip sm">${t('edited')}</span>` : ''}${w.demo ? `<span class="chip warn sm">${t('demoChip')}</span>` : ''}${chev}</button>`;
 }
 function vHistory() {
@@ -3590,7 +4107,7 @@ function vHistDetail() {
   return `<div class="screen">
     <div class="topbar">${ed ? `<button class="btn ghost" data-a="hist-cancel">${t('cancel')}</button><button class="btn primary small" data-a="hist-save">${t('save')}</button>` : `<button class="btn ghost" data-a="hist-back"><span class="chev back" aria-hidden="true"></span> ${t('histTitle')}</button><button class="btn small" data-a="hist-edit">${t('editWorkout')}</button>`}</div>
     <div><div class="eyebrow">${esc(p.wd)} ${B(p.day)} ${esc(p.mon)} · ${relDay(w.date)}${w.demo ? ' · ' + t('demoChip') : ''}${w.deload ? ' · ' + t('deloadChip') : ''}${w.edited ? ' · ' + t('edited') : ''}</div><h1 class="title">${esc(nm(w.name))}</h1></div>
-    ${ed ? `<div class="banner soft">${t('editHint')}</div>` : `<div class="stats"><div class="stat"><b>${B(w.minutes)}</b><span>${t('durationL')} (${t('min')})</span></div><div class="stat"><b>${B(n)}</b><span>${t('sets')}</span></div><div class="stat"><b>${B(nf(Math.round(toU(vol))))}</b><span>${t('volumeL')} (${unitL()})</span></div></div>`}
+    ${ed ? `<div class="banner soft">${t('editHint')}</div>` : `<div class="stats"><div class="stat"><b data-k="dur">${fmtDur(recDurSec(w))}</b><span>${t('durationL')}</span></div><div class="stat"><b>${B(n)}</b><span>${t('sets')}</span></div><div class="stat"><b>${B(nf(Math.round(toU(vol))))}</b><span>${t('volumeL')} (${unitL()})</span></div></div>`}
     <div class="group">${w.items.map((it, x) => `<div class="detail-ex"><div class="dx"><b>${esc(nm(X[it.id]))}</b>${it.id !== it.slot ? `<span class="chip sm">${t('swapped')}</span>` : ''}${it.intro ? `<span class="chip acc sm">${t('introChip')}</span>${cChip(it.comfort, 'cDuring')}${cChip(it.comfortNext, 'cNext')}` : ''}</div>
       ${ed ? `<div class="esets">${editSets(it, x)}</div>` : `<div class="detail-sets">${it.sets.map((s) => `<span>${B(setTxt(it, s))}</span>`).join('')}</div>`}</div>`).join('')}</div>
     ${ed ? '' : `<div class="note">${unitL()}${w.items.some((it) => it.sets.some((s) => s.rir != null)) ? ' · @ = RIR' : ''}</div><button class="btn big danger-t" data-a="hist-delete">${IC.trash} ${t('deleteWorkout')}</button>`}
@@ -3609,6 +4126,8 @@ function vSettings() {
     <div class="section-label">${t('training')}</div>
     <div class="group">${row(t('selProgram'), esc(nm(PROGRAMS[S.prog])), 'tab', 'program')}${row(t('equipment'), t('eqShort', { c: B(eqc.conf), u: B(eqc.unch) }), 'sheet', 'equip')}${row(t('plateTitle'), '', 'sheet', 'plates')}
       ${segRow(t('phase'), 'phase', [['build', t('phaseBuild')], ['lean', t('phaseLean')]], S.phase || 'build')}${tog(t('warmups'), 'warmups', t('warmupsNote'))}${tog(t('logRir'), 'logRir', t('logRirNote'))}${tog(t('spacing'), 'spacing', t('spacingNote'))}${row(t('advanced'), '', 'sheet', 'advanced')}</div>
+    <div class="section-label">${t('remSection')}</div>
+    <div class="group">${pushRow()}</div>
     <div class="section-label">${t('data')}</div>
     <div class="group">${row(t('dataStatus'), esc(statusText()), 'sheet', 'data')}
       ${row(t('exportData'), '', 'sheet', 'export')}${row(t('restoreData'), '', 'sheet', 'restore')}${row(t('trash'), B(S.trash.length), 'sheet', 'trash')}</div>
@@ -3638,8 +4157,9 @@ function vWorkout() {
   const banners = [w.deload ? t('deloadBanner') : null, w.reentry ? (w.rd >= 21 ? t('reentry21', { n: B(Math.floor(w.rd)) }) : t('reentry10', { n: B(Math.floor(w.rd)) })) : null].filter(Boolean);
   return `<div class="wk" role="dialog" aria-label="${esc(nm(sess))}">
     <div class="wk-top"><div class="wk-bar"><button class="iconbtn" data-a="close-workout" aria-label="${t('minimise')}">${IC.down}</button>
-      <div class="wk-title"><b>${esc(nm(sess))}</b><div class="sub"><span id="elapsed">${B(mmss((Date.now() - w.startedAt) / 1000))}</span> · ${B(d + '/' + n)} ${t('sets')}</div></div>
+      <div class="wk-title"><b>${esc(nm(sess))}</b><div class="sub">${B(d + '/' + n)} ${t('sets')}</div></div>
       <button class="btn primary small" data-a="finish">${t('finish')}</button></div>
+      <div class="wk-clock" role="timer" aria-label="${t('elapsedL')}"><b id="elapsed" dir="ltr">${clockHTML((Date.now() - w.startedAt) / 1000)}</b><span class="lbl" data-k="clock-label"><i class="dot" aria-hidden="true"></i>${d === 0 ? esc(pickLine('pre', w.si)) : t('elapsedL')}</span></div>
       <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${d}"><i style="inline-size:${n ? (d / n) * 100 : 0}%"></i></div>
       <div class="exnav">${exnav(w)}</div></div>
     <div class="wk-body"><nav class="wk-side" aria-label="${t('exercises')}">${side}</nav>
@@ -3692,7 +4212,7 @@ function exerciseCard(w, it) {
     GATED_EX.includes(it.id) && !it.intro ? `<p>${t('gateWatch')} <button class="linkbtn inl" data-a="comfort" data-v="${it.id}">${t('comfortGuide')}</button></p>` : '',
     noteable ? `<div class="machnote"><span class="grow">${n ? `<span class="k">${t('machNote')}</span> ${esc(n)}` : `<span class="sub">${t('machNoteAdd')}</span>`}</span><button class="linkbtn" data-a="note-edit" data-v="${it.id}">${n ? t('edit') : t('add')}</button></div>` : ''
   ].join('');
-  return `<section class="ex-head"><div class="eyebrow exrow"><span>${t('exOf', { i: B(w.cur + 1), n: B(w.items.length) })}</span>${chips}</div><h2 class="exname">${esc(nm(e))}</h2>
+  return `<section class="ex-head">${chips ? `<div class="eyebrow exrow">${chips}</div>` : ''}<h2 class="exname">${esc(nm(e))}</h2>
       <div class="tline" role="list"><span role="listitem" aria-label="${t('setsReps')}"><b>${B(it.sets.length + '×' + it.reps)}</b>${perLeg}</span>
         <span role="listitem">${t('rest')} <b>${B(mmss(restS))}</b>${e.perLeg ? ' · ' + t('betweenLegsShort') : ''}</span>
         <span role="listitem" aria-label="${t('rirTarget')}">RIR <b>${it.intro ? t('introRirShort') : B(rirLine(rule, it.sets.length, w.week, w.reentry, it.id))}</b></span></div>
@@ -3748,13 +4268,15 @@ function restBar() {
 function vSummary() {
   const s = S.summary;
   return `<div class="wk"><div class="wk-col sumcol">
-    <div class="summary-hero"><div class="check-circle">${IC.check}</div><div class="eyebrow">${t('great')}</div><div class="big">${esc(nm(s.name))}</div></div>
-    <div class="stats"><div class="stat"><b>${B(s.minutes)}</b><span>${t('duration')} (${t('min')})</span></div><div class="stat"><b>${B(s.sets)}</b><span>${t('sets')}</span></div><div class="stat"><b>${B(nf(Math.round(toU(s.vol))))}</b><span>${t('totalVol')} (${unitL()})</span></div></div>
+    ${s.saved ? `<div class="summary-hero celebrate" data-k="celebrate"><div class="check-circle">${IC.check}</div><div class="eyebrow">${t('great')} · ${esc(nm(s.name))}</div>
+      <div class="win" data-k="win">${esc(motiveList('win')[s.win] || '')}</div><div class="cheer" data-k="cheer">${esc(motiveList('cheer')[s.cheer] || '')}</div></div>`
+      : `<div class="summary-hero"><div class="check-circle">${IC.check}</div><div class="eyebrow">${t('great')}</div><div class="big">${esc(nm(s.name))}</div></div>`}
+    <div class="stats"><div class="stat"><b data-k="dur">${fmtDur(s.durSec != null ? s.durSec : s.minutes * 60)}</b><span>${t('duration')}</span></div><div class="stat"><b>${B(s.sets)}</b><span>${t('sets')}</span></div><div class="stat"><b>${B(nf(Math.round(toU(s.vol))))}</b><span>${t('totalVol')} (${unitL()})</span></div></div>
     ${s.deloadStarted ? `<div class="banner" data-k="deloadstarted">${t('deloadStarted')}</div>` : ''}${s.offerDeload ? `<div class="card warnbox"><b>${t('earlyDeload')}</b><div class="btnrow"><button class="btn primary" data-a="early-deload">${t('startDeload')}</button><button class="btn" data-a="dismiss-deload">${t('notNow')}</button></div></div>` : ''}
     <div class="section-label">${t('records')}</div>
     <div class="group">${[...s.e1.map((p) => `<div class="pr"><span class="grow">${esc(nm(X[p.id]))}</span><span class="chip ok">${t('e1rmPr')} ${B(fmtE(p.v))}</span></div>`), ...s.recs.map((r) => `<div class="pr"><span class="grow">${esc(nm(X[r.id]))}</span><span class="chip ok">${t('repPr')} ${B(fmtW(r.w, r.id) + ' × ' + r.r)}</span></div>`)].join('') || `<div class="pr sub">${t('noRecords')}</div>`}</div>
     <div class="card"><div class="eyebrow">${t('nextInQueue')}</div><b class="big2">${esc(nm(s.next))}</b><div class="sub">${B(sessSets(s.next))} ${t('sets')} · ${t('estMin', { n: B(s.next.min) })}</div></div>
-    <button class="btn big primary" data-a="summary-done">${t('done')}</button></div></div>`;
+    <button class="btn big primary" data-a="summary-done">${s.saved ? t('contBtn') : t('done')}</button></div></div>`;
 }
 
 /* ---------- sheets ---------- */
@@ -3762,7 +4284,13 @@ function vSheet() {
   const sh = S.sheet; if (!sh) return ''; let body = '';
   const opt = (label, a, v, pressed, extra = '', dis = false) => `<button class="opt" data-a="${a}" data-v="${v}" aria-pressed="${!!pressed}" ${dis ? 'disabled' : ''}><div class="grow">${label}</div>${extra}</button>`;
   const close = `<button class="btn big" data-a="sheet-close">${t('close')}</button>`;
-  if (sh.kind === 'swap') {
+  if (sh.kind === 'wtday') {
+    const key = wtKey(Date.now()); const p = String(S.prog); const cur = S.weekly[key] && S.weekly[key][p] && S.weekly[key][p][sh.id]; const sx = PROGRAMS[S.prog].sessions.find((x) => x.id === sh.id);
+    if (!cur || !sx) { S.sheet = null; return ''; }
+    const days = []; for (let d = wtStart(key); d <= Date.now(); d = dayNoTs(dayNo(d) + 1)) days.push(wtDayKey(d));
+    body = `<h2>${esc(t('wtDayQ', { x: nm(sx) }))}</h2><div class="sub">${t('wtDaySub')}</div>
+      <div class="daypick">${days.map((k) => `<button class="opt" data-a="wt-setday" data-v="${k}" aria-pressed="${cur.d === k}"><div class="grow">${esc(new Date(wtStart(k)).toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'short' }))}</div></button>`).join('')}</div>${close}`;
+  } else if (sh.kind === 'swap') {
     const it = S.workout.items[S.workout.cur]; const sx = X[it.slot];
     const listed = [it.slot, ...sx.alts];
     const o = (id) => opt(`<span class="eyebrow">${id === it.slot ? t('primary') : t('alternative')}${it.id === id ? ' · ' + t('current') : ''}</span><b>${esc(nm(X[id]))}</b>${diffLine(id, it.slot)}`,
@@ -3936,15 +4464,15 @@ function renderNow() {
   const view = { today: vToday, program: vProgram, library: vLibrary, progress: vProgress, history: vHistory, settings: vSettings }[S.tab]();
   const nav = () => TABS.map((k) => `<button class="tab" data-a="tab" data-v="${k}" aria-current="${S.tab === k ? 'page' : 'false'}">${IC[k]}<span>${t(k)}</span></button>`).join('');
   document.getElementById('app').innerHTML = `<nav class="rail" aria-label="Iron Log"><div class="brand"><span class="logo">IL</span>Iron Log</div>${nav()}<div style="flex:1"></div><button class="tab" data-a="tab" data-v="settings" aria-current="${S.tab === 'settings' ? 'page' : 'false'}">${IC.settings}<span>${t('settings')}</span></button></nav><main class="main ${S.workout && !S.workoutOpen ? 'hasmini' : ''}">${view}</main><nav class="tabbar" aria-label="Iron Log">${nav()}</nav>
-    ${S.workout && !S.workoutOpen ? `<button class="minibar" data-a="open-workout"><span class="pulse"></span><span class="grow"><span class="eyebrow">${t('inProgress')}</span><b>${esc(nm(sessionInfo(S.workout.prog, S.workout.si)))}</b></span>${S.workout.rest ? `<span class="chip acc" id="minirest">${B(mmss(Math.abs((S.workout.rest.end - Date.now()) / 1000)))}</span>` : ''}<span class="btn primary small">${t('resume')}</span></button>` : ''}`;
-  document.getElementById('layer').innerHTML = (needOnboard() ? vOnboard() : '') + (S.summary ? vSummary() : S.workout && S.workoutOpen ? vWorkout() : '') + vSheet() + (S.toast ? `<div class="toast" role="status"><div>${S.toast.msg}${S.toast.act ? `<button class="toast-act" data-a="${S.toast.act}">${t('undo')}</button>` : ''}</div></div>` : '');
+    ${S.workout && !S.workoutOpen ? `<button class="minibar" data-a="open-workout"><span class="pulse"></span><span class="grow"><span class="eyebrow">${t('inProgress')} · <span id="minielapsed">${B(hmss((Date.now() - S.workout.startedAt) / 1000))}</span></span><b>${esc(nm(sessionInfo(S.workout.prog, S.workout.si)))}</b></span>${S.workout.rest ? `<span class="chip acc" id="minirest">${B(mmss(Math.abs((S.workout.rest.end - Date.now()) / 1000)))}</span>` : ''}<span class="btn primary small">${t('resume')}</span></button>` : ''}`;
+  document.getElementById('layer').innerHTML = (needOnboard() ? vOnboard() : '') + (S.summary ? vSummary() : S.workout && S.workoutOpen ? vWorkout() : '') + vSheet() + (S.toast ? `<div class="toast" role="status"><div>${S.toast.msg}${S.toast.act ? `<button class="toast-act" data-a="${S.toast.act}">${S.toast.actL || t('undo')}</button>` : ''}</div></div>` : '');
   document.body.style.overflow = (S.workout && S.workoutOpen) || S.summary || S.sheet || S.demoFull || needOnboard() ? 'hidden' : '';
   if (S.keepScroll) window.scrollTo(0, y); S.keepScroll = false;
   const body = document.querySelector('.wk-body');
   if (body) { body.scrollTop = S.resetWkScroll ? 0 : wkTop; S.resetWkScroll = false; if (S.scrollToCur) revealCurrentSet(body); }
   S.scrollToCur = false; fixRanges(document.body);
   if (focusLib) { const q = document.querySelector('[data-a=lib-q]'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
-  persist(); mount3D();
+  persist(); mount3D(); pushSoon();
 }
 /* Keep the set to log next fully visible above the rest timer. */
 function revealCurrentSet(body) {
@@ -3986,8 +4514,22 @@ document.addEventListener('click', (ev) => {
   if (a === 'restore-file' || a === 'lib-q') return;
   const w = S.workout; const it = w ? w.items[w.cur] : null;
   switch (a) {
-    case 'tab': S.demoFull = false; if (v === 'settings' && S.tab !== 'settings') S.prevTab = S.tab; S.tab = v; S.detail = null; if (v !== 'library') S.libId = null; S.toast = null; S.restoredNote = false; window.scrollTo(0, 0); break;
-    case 'start': if (!S.workout) startWorkout(); else S.workoutOpen = true; S.restoredNote = false; break;
+    case 'tab': S.wtOff = 0; S.demoFull = false; if (v === 'settings' && S.tab !== 'settings') S.prevTab = S.tab; S.tab = v; S.detail = null; if (v !== 'library') S.libId = null; S.toast = null; S.restoredNote = false; window.scrollTo(0, 0); break;
+    case 'push-toggle': { if (S.pushBusy) return; const r = pushLS.get(); if (r && r.on) pushDisable(); else pushEnable(); return; }
+    case 'start': if (!S.workout) startWorkout(v != null && v !== '' ? +v : null); else S.workoutOpen = true; S.restoredNote = false; break;
+    case 'wt-tick': { if ((S.wtOff || 0) < 0) return; const key = wtKey(Date.now()); const p = String(S.prog);
+      if (!PROGRAMS[p].sessions.some((x) => x.id === v)) return;
+      if (wtLogged(key, p)[v]) { toast(t('wtLoggedToast')); break; }
+      S.weekly = wtClean(S.weekly); S.weekly[key] = S.weekly[key] || {}; S.weekly[key][p] = S.weekly[key][p] || {};
+      if (S.weekly[key][p][v]) { delete S.weekly[key][p][v]; break; }
+      S.weekly[key][p][v] = { d: wtDayKey(Date.now()), at: Date.now() }; S.wtLast = v;
+      if (new Date().getDay() > 0) { toast(t('wtMarked'), 'wt-day'); S.toast.actL = t('wtChangeDay'); } else toast(t('wtMarked'));
+      break; }
+    case 'wt-day': { const key = wtKey(Date.now()); const p = String(S.prog); if (!(S.weekly[key] && S.weekly[key][p] && S.weekly[key][p][S.wtLast])) return; S.toast = null; S.sheet = { kind: 'wtday', id: S.wtLast }; break; }
+    case 'wt-setday': { const key = wtKey(Date.now()); const p = String(S.prog); const id = S.sheet && S.sheet.id; const cur = id && S.weekly[key] && S.weekly[key][p] && S.weekly[key][p][id];
+      if (!cur || wtKey(wtStart(v)) !== key || wtStart(v) > Date.now()) return; cur.d = v; S.sheet = null;
+      toast(t('wtMarkedDay', { d: new Date(wtStart(v)).toLocaleDateString(loc(), { weekday: 'long' }) })); break; }
+    case 'wt-week': { const cur = wtKey(Date.now()); const n = Math.min(0, (S.wtOff || 0) + (+v)); if (n < 0 && wtShift(cur, n) < wtFirstKey()) return; S.wtOff = n; break; }
     case 'open-workout': S.workoutOpen = true; S.restoredNote = false; S.resetWkScroll = false; break;
     case 'close-workout': S.workoutOpen = false; S.toast = null; break;
     case 'ex': w.cur = i; S.cueOpen = false; S.resetWkScroll = true; break;
@@ -4127,9 +4669,15 @@ document.addEventListener('keydown', (ev) => { if (ev.key !== 'Escape') return; 
 const reduceMotion = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 if (reduceMotion) S.demoPlay = false;
 
+/* The clock only shows Date.now() − startedAt; nothing counts. After the phone is locked or the app was in the background it is right
+   at once (redrawn on return), and after a reload the open workout comes back from its saved draft with its own start time. */
+function tickClock() { const w = S.workout; if (!w) return; const v = B(hmss((Date.now() - w.startedAt) / 1000));
+  const el = document.getElementById('elapsed'); if (el) el.innerHTML = clockHTML((Date.now() - w.startedAt) / 1000); const me = document.getElementById('minielapsed'); if (me) me.innerHTML = v; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tickClock(); pushSoon(); } });
+window.addEventListener('pageshow', () => tickClock());
 setInterval(() => {
   const w = S.workout; if (!w) return;
-  const el = document.getElementById('elapsed'); if (el) el.innerHTML = B(mmss((Date.now() - w.startedAt) / 1000));
+  tickClock();
   const r = w.rest; if (!r) return; const left = (r.end - Date.now()) / 1000;
   const mr = document.getElementById('minirest'); if (mr) mr.innerHTML = B(mmss(Math.abs(left)));
   const bar = document.getElementById('restbar'); if (!bar) return; const C = 2 * Math.PI * 22; const fg = document.getElementById('ringfg');
@@ -4145,7 +4693,15 @@ Store.onStatus(() => { clearTimeout(Store._rt); Store._rt = setTimeout(() => {
   document.querySelectorAll('.demo-pill.sync').forEach((el) => { el.outerHTML = statusPill(); });
   const b = storageBanner(); const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   if (b !== lastBanner && !typing) { lastBanner = b; render(); } }, 200); });
-Store.connect().then((cloud) => { if (!cloud) migrateV1(null).then(() => { applyStored(); S.storeReady = true; render(); }); });
+/* Launch screen: on screen from the first paint until the saved data is loaded and drawn. No waiting is added beyond a short
+   floor (about half a second from launch) so it does not just flicker; the app underneath is already usable while it fades. */
+function hideSplash() {
+  const el = document.getElementById('splash'); if (!el || el.dataset.out) return; el.dataset.out = '1';
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), reduce ? 0 : 320); }, Math.max(0, 450 - performance.now()));
+}
+setTimeout(hideSplash, 6000);   /* never left covering the app */
+Store.connect().then((cloud) => { if (!cloud) return migrateV1(null).then(() => { applyStored(); S.storeReady = true; render(); }); }).finally(() => { hideSplash(); pushBoot(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) Store.flush(); });
 window.addEventListener('pagehide', () => Store.flush());
 window.addEventListener('online', () => Store.flush());
