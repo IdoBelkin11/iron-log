@@ -3126,9 +3126,9 @@ Object.assign(T.en, {
   wtThisWeek: 'This week', wtRange: '{a} – {b}', wtPastRO: 'Past week · view only', wtPrev: 'Previous week', wtNext: 'Next week',
   wtList: 'Workouts this week', wtLoggedTag: 'logged', wtLoggedToast: 'Logged in Iron Log. To remove it, delete the workout in History.',
   wtOther: '{p} program this week: {n}',
-  remSection: 'Reminders', remTitle: 'Workout reminder at 19:00', remBusy: 'One moment…',
-  remOff: 'One notification at 19:00 on training days, only if you haven’t trained yet that day and only until the weekly target is done. Only the notification subscription and a yes/no list of days go to the server: no workout data.',
-  remOn: 'On. Next reminder: {d}, 19:00.', remNone: 'On. No training day in the next 7 days.',
+  remSection: 'Reminders', remTitle: 'Workout reminders', remBusy: 'One moment…',
+  remOff: 'Up to three notifications on training days, at 18:00, 19:00 and 20:00. They stop for the day as soon as you save a workout, the day becomes a rest day, or the weekly target is done. Only the notification subscription and a yes/no list of days go to the server: no workout data.',
+  remOn: 'On. Next reminder: {d}, {h}.', remNone: 'On. No training day in the next 7 days.',
   remInstall: 'To get reminders on iPhone, add Iron Log to the Home Screen (Share → Add to Home Screen) and open it from there.',
   remNo: 'This browser or device doesn’t support reminders.', remDenied: 'Notifications are blocked. Allow them in Settings → Notifications → Iron Log.',
   remDismissed: 'Notifications weren’t allowed. You can try again.', remServer: 'Couldn’t reach the reminder service. Check the connection and try again.',
@@ -3144,9 +3144,9 @@ Object.assign(T.he, {
   wtThisWeek: 'השבוע', wtRange: '{a} – {b}', wtPastRO: 'שבוע קודם · לצפייה בלבד', wtPrev: 'שבוע קודם', wtNext: 'שבוע הבא',
   wtList: 'האימונים של השבוע', wtLoggedTag: 'נרשם', wtLoggedToast: 'האימון נרשם ב־Iron Log. כדי להסיר אותו, מוחקים את האימון בהיסטוריה.',
   wtOther: 'בתוכנית {p}: {n} השבוע',
-  remSection: 'תזכורות', remTitle: 'תזכורת לאימון ב־19:00', remBusy: 'רגע…',
-  remOff: 'התראה אחת ב־19:00 בימי אימון, רק אם עוד לא התאמנת באותו יום ורק עד שמשלימים את היעד השבועי. לשרת נשלחים רק המינוי להתראות ורשימת ימים של כן/לא, בלי נתוני אימון.',
-  remOn: 'פועלת. התזכורת הבאה: {d}, 19:00.', remNone: 'פועלת. אין יום אימון בשבוע הקרוב.',
+  remSection: 'תזכורות', remTitle: 'תזכורות לאימון', remBusy: 'רגע…',
+  remOff: 'עד שלוש התראות בימי אימון: ב־18:00, ב־19:00 וב־20:00. הן נפסקות לאותו יום ברגע ששומרים אימון, כשהיום הופך ליום מנוחה או כשמשלימים את היעד השבועי. לשרת נשלחים רק המינוי להתראות ורשימת ימים של כן/לא, בלי נתוני אימון.',
+  remOn: 'פועלת. התזכורת הבאה: {d}, {h}.', remNone: 'פועלת. אין יום אימון בשבוע הקרוב.',
   remInstall: 'כדי לקבל תזכורות באייפון, מוסיפים את Iron Log למסך הבית (שיתוף ← הוספה למסך הבית) ופותחים אותו משם.',
   remNo: 'הדפדפן או המכשיר הזה לא תומכים בתזכורות.', remDenied: 'ההתראות חסומות. אפשר לאשר אותן בהגדרות ← עדכונים ← Iron Log.',
   remDismissed: 'לא אושרו התראות. אפשר לנסות שוב.', remServer: 'אין חיבור לשירות התזכורות. בדוק את החיבור ונסה שוב.',
@@ -3508,11 +3508,14 @@ function motiveLine(plan) {
   return plan.rest ? line('rest', pickLine('rest', 0)) : line('go', pickLine('go', plan.si));
 }
 
-/* ===== 19:00 reminder (web push). What leaves the phone: the push subscription (Apple's address and keys for this phone), a random
+/* ===== Workout reminders at 18:00, 19:00 and 20:00 (web push). What leaves the phone: the push subscription (Apple's address and keys for this phone), a random
    device id, a random secret (the server keeps only its SHA-256), the app language and 7 dates with yes/no. Never: workouts, sets,
    weights, exercises, session names, history or statistics. The id and secret live in their own key, outside the app's data and
    outside backups. A day is "yes" when: the scheduler recommends a session ON that day (not a rest day, not "tomorrow" because
    something was already done that day), no workout has been saved that day, and the week's tracker target is not yet reached. ===== */
+const REM_HOURS = [18, 19, 20];   /* Israel local time; the server sends at these hours only, at most once each per day */
+/* once the phone has told the server "no" for today, the server keeps that day off; the phone remembers the same so Settings shows the truth */
+const pushOff = (r, sched) => { if (r && sched && sched[0] && sched[0].n === false) r.off = sched[0].d; return r; };
 const PUSH = { key: 'ironlog.push', api: '/.netlify/functions/push-register', keyApi: '/.netlify/functions/push-key' };
 const pushLS = { get() { try { return JSON.parse(localStorage.getItem(PUSH.key) || 'null'); } catch (e) { return null; } },
   set(v) { try { if (v) localStorage.setItem(PUSH.key, JSON.stringify(v)); else localStorage.removeItem(PUSH.key); } catch (e) { /* no storage: the switch stays off */ } } };
@@ -3562,7 +3565,7 @@ async function pushEnable() {
     const id = b64u(crypto.getRandomValues(new Uint8Array(16))), secret = b64u(crypto.getRandomValues(new Uint8Array(32)));
     const sched = pushSchedule();
     await pushApi({ action: 'register', id, secret, subscription: sub.toJSON(), schedule: sched, lang: S.lang === 'en' ? 'en' : 'he' });
-    pushLS.set({ on: true, id, secret, endpoint: sub.endpoint, sig: JSON.stringify(sched) + S.lang, at: Date.now() });
+    pushLS.set(pushOff({ on: true, id, secret, endpoint: sub.endpoint, sig: JSON.stringify(sched) + S.lang, at: Date.now() }, sched));
     toast(t('remOnToast'));
   } catch (e) {
     S.pushMsg = e.code || 'server';
@@ -3586,7 +3589,7 @@ async function pushSync(force) {
   if (!r.on || !S.storeReady) return;
   const sched = pushSchedule(); const sig = JSON.stringify(sched) + S.lang;
   if (!force && sig === r.sig) return;
-  try { await pushApi({ action: 'update', id: r.id, secret: r.secret, schedule: sched, lang: S.lang === 'en' ? 'en' : 'he' }); const n = pushLS.get(); if (n && n.id === r.id) { n.sig = sig; n.err = null; pushLS.set(n); } }
+  try { await pushApi({ action: 'update', id: r.id, secret: r.secret, schedule: sched, lang: S.lang === 'en' ? 'en' : 'he' }); const n = pushLS.get(); if (n && n.id === r.id) { n.sig = sig; n.err = null; pushLS.set(pushOff(n, sched)); } }
   catch (e) { const n = pushLS.get(); if (!n || n.id !== r.id) return;
     if (e.status === 404 || e.status === 403) { pushLS.set(null); S.pushMsg = 'gone'; try { const reg = await navigator.serviceWorker.getRegistration('/'); const sub = reg && (await reg.pushManager.getSubscription()); if (sub) await sub.unsubscribe(); } catch (x) { /* */ } render(); }
     else { n.err = 'net'; pushLS.set(n); } }   /* offline or server error: kept, sent again on the next change or open */
@@ -3609,12 +3612,20 @@ async function pushBoot() {
     pushLS.set(null); S.pushMsg = 'gone'; render();
   }
 }
+/* the next reminder the server will send: today's next hour if today is a yes day (and not switched off earlier today), else 18:00 of the next yes day */
+function pushNext(r, now) {
+  now = now == null ? Date.now() : now; const today = dayNo(now); const d = new Date(now); const mins = d.getHours() * 60 + d.getMinutes();
+  for (const x of pushSchedule(now)) { if (!x.n) continue; const day = dayNoKey(x.d);
+    if (day === today) { if (r && r.off === x.d) continue; const h = REM_HOURS.find((hh) => hh * 60 > mins); if (h == null) continue; return { day, h }; }
+    return { day, h: REM_HOURS[0] }; }
+  return null;
+}
 function pushRow() {
   const r = pushLS.get(); const on = !!(r && r.on); const sup = pushSupport(); const busy = !!S.pushBusy;
   let note;
   if (busy) note = t('remBusy');
   else if (S.pushMsg && S.pushMsg !== 'ok') note = t({ install: 'remInstall', no: 'remNo', denied: 'remDenied', dismissed: 'remDismissed', gone: 'remGone', server: 'remServer' }[S.pushMsg] || 'remServer');
-  else if (on) { const nx = pushSchedule().find((x) => x.n); note = nx ? t('remOn', { d: dayWord(dayNoKey(nx.d), dayNo(Date.now())) }) : t('remNone'); }
+  else if (on) { const nx = pushNext(r); note = nx ? t('remOn', { d: dayWord(nx.day, dayNo(Date.now())), h: nx.h + ':00' }) : t('remNone'); }
   else if (sup !== 'ok') note = t({ install: 'remInstall', no: 'remNo', denied: 'remDenied' }[sup]);
   else note = t('remOff');
   const dis = busy || (!on && sup !== 'ok');

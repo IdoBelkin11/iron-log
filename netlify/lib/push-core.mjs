@@ -2,13 +2,15 @@
    so the same code runs in the functions and in the tests.
 
    What is stored per phone (and nothing else):
-     { v, secretHash, sub: { endpoint, keys: { p256dh, auth } }, schedule: [{ d: 'YYYY-MM-DD', n: true|false }], lang, created, updated, lastSent }
+     { v, secretHash, sub: { endpoint, keys: { p256dh, auth } }, schedule: [{ d: 'YYYY-MM-DD', n: true|false }], lang, created, updated,
+       sentSlots: ['YYYY-MM-DD@HH', …] (today's sends only), offDate: 'YYYY-MM-DD' | null (today was reported "no": no more reminders today) }
    secretHash is SHA-256 of a random 256-bit secret that only the phone knows. No workouts, sets, weights, exercises, session names
    or statistics are ever received: the phone sends only dates with yes/no. */
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 export const TZ = 'Asia/Jerusalem';
-export const HOUR = 19;
+export const HOURS = [18, 19, 20];   /* Israel local time */
+export const MAX_PER_DAY = HOURS.length;
 export const STALE_DAYS = 30;          /* a phone that has not been heard from in 30 days is forgotten */
 export const MAX_BODY = 4096;
 export const DEFAULT_MAX_DEVICES = 20;
@@ -54,6 +56,13 @@ export function checkSchedule(list, now) {
   return out.sort((a, b) => (a.d < b.d ? -1 : 1));
 }
 const res = (status, body) => ({ status, body });
+/* once the phone reports "no" for today (workout saved, rest day, weekly target reached), today stays off even if a later list says yes */
+function offFor(schedule, now, rec) {
+  const today = localParts(now).date; const t = schedule.find((x) => x.d === today);
+  if (t && t.n === false) return today;
+  return rec && rec.offDate === today ? today : null;
+}
+const todaySlots = (r, now) => (Array.isArray(r.sentSlots) ? r.sentSlots : []).filter((x) => typeof x === 'string' && x.startsWith(localParts(now).date + '@'));
 
 /* ---------- POST /.netlify/functions/push-register ---------- */
 /* req: { method, headers (lower-case keys), text }   deps: { store, now, maxDevices, allowedOrigins, hosts } */
@@ -81,10 +90,11 @@ export async function handleRegister(req, deps) {
   const lang = b.lang === 'en' ? 'en' : 'he';
   const schedule = checkSchedule(b.schedule, now); if (!schedule) return res(400, { error: 'schedule' });
 
+  const offDate = offFor(schedule, now, rec);
   if (action === 'update') {
     if (!rec) return res(404, { error: 'unknown' });
     if (!owns) return res(403, { error: 'secret' });
-    await store.set(key, { ...rec, schedule, lang, updated: now }); return res(200, { ok: true });
+    await store.set(key, { ...rec, schedule, lang, offDate, updated: now }); return res(200, { ok: true });
   }
   /* register: a new phone, or the same phone (same id AND secret) with a renewed subscription */
   const sub = checkSubscription(b.subscription, deps.hosts || PUSH_HOSTS); if (!sub) return res(400, { error: 'subscription' });
@@ -99,37 +109,41 @@ export async function handleRegister(req, deps) {
       count++; }
     if (count >= (deps.maxDevices || DEFAULT_MAX_DEVICES)) return res(503, { error: 'full' });
   }
-  await store.set(key, { v: 1, secretHash: hash, sub, schedule, lang, created: rec ? rec.created : now, updated: now, lastSent: rec ? rec.lastSent || null : null });
+  await store.set(key, { v: 2, secretHash: hash, sub, schedule, lang, created: rec ? rec.created : now, updated: now, sentSlots: rec ? todaySlots(rec, now) : [], offDate });
   return res(200, { ok: true });
 }
 
-/* ---------- the scheduled run (16:00 and 17:00 UTC; only the one that is 19:00 in Israel does anything) ---------- */
+/* ---------- the scheduled run (15:00–18:00 UTC every hour; only runs that are 18:00, 19:00 or 20:00 in Israel send) ---------- */
 export const LINES = {
   he: ['הגיע הזמן להתאמן. המשקולות לא ירימו את עצמן.', 'היום יום אימון. 19:00 זו שעה מצוינת להתחיל.', 'האימון של היום מחכה לך.', 'עוד לא התאמנת היום. יאללה, קום ותזוז.', 'קצת ברזל לפני הערב? האימון מוכן.', 'לא צריך מוטיבציה, צריך להתחיל. האימון מחכה.'],
   en: ['Time to train. The weights won’t lift themselves.', 'Today is a training day. 19:00 is a fine time to start.', 'Today’s workout is waiting for you.', 'You haven’t trained yet today. Up you get.', 'A little iron before dinner? Your workout is ready.', 'You don’t need motivation, just a start. Your workout is waiting.'],
 };
-export function payloadFor(lang, date, prefix = '') {
-  const L = LINES[lang === 'en' ? 'en' : 'he']; const i = dayNum(date) % L.length;
+export function payloadFor(lang, date, prefix = '', hour = 0) {
+  const L = LINES[lang === 'en' ? 'en' : 'he']; const i = (dayNum(date) + hour) % L.length;   /* a different line at each hour */
   return JSON.stringify({ title: 'Iron Log', body: prefix + L[i], lang: lang === 'en' ? 'en' : 'he', tag: 'ironlog-reminder' });
 }
-/* deps: { store, now, send(sub, payload) -> resolves or throws { statusCode }, log, hour?, force?, mark? }
-   mark (test site only): { field, value, prefix } — record "sent" under another field and slot, with a visible prefix */
+/* deps: { store, now, send(sub, payload) -> resolves or throws { statusCode }, log, hours?, force?, mark? }
+   Real run: one send per phone per (date, hour), at most MAX_PER_DAY a day, recorded in sentSlots.
+   mark (test site only): { field, value, prefix } — its own single field and slot, with a visible prefix; never touches sentSlots. */
 export async function runSend(deps) {
   const now = deps.now(); const { date, hour } = localParts(now); const log = deps.log || (() => {});
   const out = { date, hour, sent: 0, skipped: 0, removed: 0, expired: 0, failed: 0, ran: false };
-  if (hour !== (deps.hour ?? HOUR) && !deps.force) return out;
-  out.ran = true; const mark = deps.mark || { field: 'lastSent', value: date, prefix: '' };
+  const hours = deps.hours || HOURS;
+  if (!hours.includes(hour) && !deps.force) return out;
+  out.ran = true; const mark = deps.mark; const slot = date + '@' + String(hour).padStart(2, '0');
   const keys = await deps.store.list(PREFIX); const due = [];
   for (const k of keys) {
     const r = await deps.store.get(k); if (!r) continue;
     if (!(r.updated > now - STALE_DAYS * 864e5)) { await deps.store.delete(k); out.expired++; continue; }
     const today = (r.schedule || []).find((x) => x.d === date);
-    if (!today || today.n !== true || r[mark.field] === mark.value) { out.skipped++; continue; }
+    if (!today || today.n !== true || r.offDate === date) { out.skipped++; continue; }
+    if (mark ? r[mark.field] === mark.value : (todaySlots(r, now).includes(slot) || todaySlots(r, now).length >= MAX_PER_DAY)) { out.skipped++; continue; }
     due.push([k, r]);
   }
   for (let i = 0; i < due.length; i += 10) {   /* a few at a time, well inside the function's time limit */
     await Promise.all(due.slice(i, i + 10).map(async ([k, r]) => {
-      try { await deps.send(r.sub, payloadFor(r.lang, date, mark.prefix)); const cur = await deps.store.get(k); if (cur) await deps.store.set(k, { ...cur, [mark.field]: mark.value }); out.sent++; }
+      try { await deps.send(r.sub, payloadFor(r.lang, date, mark ? mark.prefix : '', hour)); const cur = await deps.store.get(k);
+        if (cur) await deps.store.set(k, mark ? { ...cur, [mark.field]: mark.value } : { ...cur, sentSlots: [...todaySlots(cur, now), slot] }); out.sent++; }
       catch (e) { const c = e && e.statusCode;
         if (c === 404 || c === 410) { await deps.store.delete(k); out.removed++; }   /* the phone unsubscribed or the subscription expired */
         else { out.failed++; log('push failed', c || (e && e.message)); } }   /* temporary: kept, and tried again on the next training day */

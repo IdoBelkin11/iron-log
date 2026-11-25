@@ -34,7 +34,7 @@ test('a reminder is encrypted for the phone, signed with VAPID, and decrypts to 
   const { srv, got, base } = await pushServer(201); const p = phone();
   webpush.setVapidDetails('mailto:dev@example.com', vapid.publicKey, vapid.privateKey);
   const s = memoryStore(); const sub = { endpoint: `${base}/push/abc`, keys: p.keys };
-  await s.set(PREFIX + 'A'.repeat(22), { v: 1, secretHash: '0'.repeat(64), sub, schedule: [{ d: '2026-11-25', n: true }], lang: 'he', created: 1, updated: Date.parse('2026-11-25T10:00:00Z'), lastSent: null });
+  await s.set(PREFIX + 'A'.repeat(22), { v: 1, secretHash: '0'.repeat(64), sub, schedule: [{ d: '2026-11-25', n: true }], lang: 'he', created: 1, updated: Date.parse('2026-11-25T10:00:00Z'), sentSlots: [] });
   const out = await runSend({ store: s, now: () => Date.parse('2026-11-25T17:00:00Z'), send: (x, payload) => webpush.sendNotification(x, payload, { TTL: 3600, urgency: 'normal', timeout: 10000, agent }) });
   srv.close();
   assert.equal(out.sent, 1); assert.equal(got.length, 1);
@@ -49,12 +49,12 @@ test('a reminder is encrypted for the phone, signed with VAPID, and decrypts to 
   const pub = Buffer.from(vapid.publicKey, 'base64url');
   const key = createPublicKey({ key: { kty: 'EC', crv: 'P-256', x: pub.subarray(1, 33).toString('base64url'), y: pub.subarray(33).toString('base64url') }, format: 'jwk' });
   assert.ok(verify('sha256', Buffer.from(h + '.' + b), { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(sig, 'base64url')), 'VAPID signature verifies');
-  assert.equal(JSON.stringify(Object.values(await s.get(PREFIX + 'A'.repeat(22)))).includes('2026-11-25'), true);
+  assert.deepEqual((await s.get(PREFIX + 'A'.repeat(22))).sentSlots, ['2026-11-25@19'], 'recorded as the 19:00 send');
 });
 test('a 410 from the push service removes the phone; a 500 keeps it', async () => {
   let code = 410; const { srv, base } = await pushServer(() => code); const p = phone();
   webpush.setVapidDetails('mailto:dev@example.com', vapid.publicKey, vapid.privateKey);
-  const s = memoryStore(); const rec = (path) => ({ v: 1, secretHash: '0'.repeat(64), sub: { endpoint: `${base}/${path}`, keys: p.keys }, schedule: [{ d: '2026-11-25', n: true }], lang: 'en', created: 1, updated: Date.parse('2026-11-25T10:00:00Z'), lastSent: null });
+  const s = memoryStore(); const rec = (path) => ({ v: 1, secretHash: '0'.repeat(64), sub: { endpoint: `${base}/${path}`, keys: p.keys }, schedule: [{ d: '2026-11-25', n: true }], lang: 'en', created: 1, updated: Date.parse('2026-11-25T10:00:00Z'), sentSlots: [] });
   await s.set(PREFIX + 'B'.repeat(22), rec('gone'));
   const send = (x, payload) => webpush.sendNotification(x, payload, { TTL: 3600, timeout: 10000, agent });
   let o = await runSend({ store: s, now: () => Date.parse('2026-11-25T17:00:00Z'), send }); assert.equal(o.removed, 1); assert.equal(s.m.size, 0);

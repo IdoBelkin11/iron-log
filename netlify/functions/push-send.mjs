@@ -1,5 +1,5 @@
-/* Scheduled: 16:00 and 17:00 UTC every day. Exactly one of the two is 19:00 in Israel (17:00 UTC in winter, 16:00 UTC in summer);
-   push-core checks the Israel hour and the other run does nothing. */
+/* Scheduled every hour from 15:00 to 18:00 UTC. In Israel winter (UTC+2) that is 17,18,19,20 local; in summer (UTC+3) 18,19,20,21.
+   push-core sends only on the runs that are 18:00, 19:00 or 20:00 in Israel (Intl, Asia/Jerusalem), so daylight saving needs no change here. */
 import webpush from 'web-push';
 import { runSend } from '../lib/push-core.mjs';
 import { blobStore } from '../lib/blob-store.mjs';
@@ -8,10 +8,8 @@ export default async () => {
   const subj = vapidSubject(); if (!subj) { console.error('VAPID subject not configured'); return; }
   const { publicKey, privateKey } = await getVapid();
   webpush.setVapidDetails(subj, publicKey, privateKey);
-  /* SEND_HOUR: for a TEST site only, so "Run now" in the Netlify UI can be tried at another hour. Not set = 19. */
-  const hour = /^\d{1,2}$/.test(process.env.SEND_HOUR || '') ? Number(process.env.SEND_HOUR) : 19;
-  const out = await runSend({ store: blobStore(), now: Date.now, hour, log: (...a) => console.warn(...a),
-    send: (sub, payload) => webpush.sendNotification(sub, payload, { TTL: 3600, urgency: 'normal', timeout: 10000 }) });
+  const out = await runSend({ store: blobStore(), now: Date.now, log: (...a) => console.warn(...a),
+    send: (sub, payload) => webpush.sendNotification(sub, payload, { TTL: 1800, urgency: 'normal', timeout: 10000 }) });
   console.log('reminders', JSON.stringify(out));   /* counts only, no device data */
 };
-export const config = { schedule: '0 16,17 * * *' };
+export const config = { schedule: '0 15,16,17,18 * * *' };
