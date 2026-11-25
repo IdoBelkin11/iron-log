@@ -1,5 +1,5 @@
-# Iron Log v8 — TEST site build (ironn-logg-push-test). Branch: test.
-# publish/ = the app; netlify/functions = the 19:00 reminder service (+ push-test-send, test site only).
+# Iron Log v8 — PRODUCTION build (ironn-logg.netlify.app). Branch: production.
+# public/ = the app; netlify/functions = the reminder service (18:00/19:00/20:00 Israel time). No test sender here.
 [build]
   publish = "public"
   functions = "netlify/functions"
