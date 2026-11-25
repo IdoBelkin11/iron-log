@@ -1,0 +1,3 @@
+# Iron Log: a static site. No build step, no functions, no server-side data. Headers are in _headers.
+[build]
+  publish = "."
