@@ -594,10 +594,12 @@ details.warm { margin-block: 2px 4px; }
 .summary-hero.celebrate .check-circle { animation: popin .45s cubic-bezier(.2, 1.4, .4, 1) both; }
 .summary-hero .win { font-family: var(--font-d); font-size: clamp(34px, 10vw, 44px); font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; color: var(--accent); animation: popin .5s .08s cubic-bezier(.2, 1.3, .4, 1) both; }
 .summary-hero .cheer { font-size: 16.5px; line-height: 1.4; color: var(--text); max-inline-size: 32ch; animation: fadeup .5s .2s ease-out both; }
+.dayend { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; padding: 2px 0 4px; animation: fadeup .5s .3s ease-out both; }
+.dayend b { font-size: 17px; font-weight: 750; line-height: 1.3; color: var(--text); } .dayend span { font-size: 15px; line-height: 1.35; color: var(--muted); }
 @keyframes popin { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: none; } }
 @keyframes fadeup { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 #confetti { position: fixed; inset: 0; inline-size: 100%; block-size: 100%; z-index: 300; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .wk-clock .dot, .summary-hero.celebrate .check-circle, .summary-hero .win, .summary-hero .cheer { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wk-clock .dot, .summary-hero.celebrate .check-circle, .summary-hero .win, .summary-hero .cheer, .dayend { animation: none; } }
 .stat b[data-k="dur"] { white-space: nowrap; font-size: clamp(17px, 5vw, 22px); }
 .focus { display: flex; flex-wrap: wrap; gap: 6px; }
 .focus .chip { font-size: 12.5px; }
@@ -828,7 +830,7 @@ ex('stchest', { he: 'לחיצת חזה בעמידה GYM80', en: 'GYM80 Standing 
 ex('plshpress', { he: 'לחיצת כתפיים במכונת פלטות GYM80', en: 'GYM80 Plate Loaded Shoulder Press', cls: 'mach', zero: true, inc: 'plate5', rc: 'mach', rir: '1–2', eq: ['g80shpress'], mus: [['fdelt'], ['triceps', 'sdelt']], alts: [],
   cue: { en: 'Seated against the inclined back pad, handles at ear level → both arms press up together to near lockout', he: 'בישיבה צמוד לכרית הגב המשופעת, ידיות בגובה האוזניים ← שתי הידיים לוחצות למעלה יחד עד כמעט נעילה' },
   avoid: { en: 'Lower back arching off the pad, half reps', he: 'קשת בגב התחתון מהכרית, חצאי חזרות' } });
-ex('highrow', { he: 'חתירה גבוהה GYM80', en: 'GYM80 High Row', cls: 'mach', zero: true, inc: 'mach', rc: 'mach', rir: '1–2', eq: ['g80highrow'], mus: [['back'], ['rdelt', 'biceps']], alts: [],
+ex('highrow', { he: 'חתירה גבוהה (High Row) – GYM80', en: 'GYM80 High Row', cls: 'mach', zero: true, inc: 'mach', rc: 'mach', rir: '1–2', eq: ['g80highrow'], mus: [['back'], ['rdelt', 'biceps']], alts: [],
   cue: { en: 'Seated, chest on the pad, arms reaching up and forward → pull the handles down and back to the sides of the chest', he: 'בישיבה, חזה על הכרית, ידיים מושטות למעלה וקדימה ← משיכת הידיות למטה ולאחור אל צידי החזה' },
   avoid: { en: 'Leaning back to move the weight, shrugging', he: 'הישענות לאחור כדי להזיז את המשקל, הרמת כתפיים' } });
 /* Alternatives per slot, in fallback order (the first available one also fills the slot when the primary's equipment is missing).
@@ -839,7 +841,7 @@ const ALTS = {
   pecdeck: ['crossover', 'lowcablefly', 'dbfly'],
   pullup: ['pulldown', 'npulldown'], npulldown: ['pulldown', 'pullup'], sapulldown: ['pullover', 'dbpullover'],
   tbarrow: ['csrow', 'cablerow', 'dbrow', 'row'], cablerow: ['tbarrow', 'csrow', 'dbrow', 'row'],
-  revpec: ['cablerdf', 'dbrdf', 'facepull'], shrug: ['bbshrug', 'smithshrug'],
+  revpec: ['cablerdf', 'dbrdf', 'facepull'], cablerdf: ['revpec', 'dbrdf', 'facepull'], inclmpress: ['incline', 'inclsmith', 'inclbb'], shrug: ['bbshrug', 'smithshrug'],
   dbpress: ['smithohp', 'military'], latraise: ['mlatraise', 'dblatraise'], dblatraise: ['latraise', 'mlatraise'],
   ohtri: ['saohtri', 'dbohtri', 'skull'], saohtri: ['ohtri', 'dbohtri', 'skull'], pushdown: ['vbarpush', 'sapushdown', 'skull'],
   baycurl: ['inccurl', 'mpreacher', 'ezcurl'], mpreacher: ['preacher', 'baycurl', 'ezcurl'], hammer: ['ropehammer', 'revcurl'], wristcurl: ['cablewrist', 'bbwrist'],
@@ -850,6 +852,12 @@ const ALTS = {
   mlatraise: ['latraise', 'dblatraise'], vbarpush: ['skull', 'ohtri'], skull: ['ohtri'], crunch: ['declcrunch', 'hlr'], hlr: ['captain', 'revcrunch']
 };
 Object.entries(ALTS).forEach(([id, l]) => (X[id].alts = l));
+/* Primary/alternative swaps (approved 26 Nov 2026): in Upper B the incline machine press is the primary and the incline DB press its
+   alternative; the reverse-delt slot has the cable rear-delt fly as primary and the reverse pec deck machine as its alternative. Each new
+   primary takes over the old slot's prescription unchanged (rest class and RIR; sets and reps stay in the sessions). */
+Object.assign(X.inclmpress, { alt: false, rc: X.incline.rc, rir: X.incline.rir });
+Object.assign(X.cablerdf, { alt: false, rc: X.revpec.rc, rir: X.revpec.rir, mus: X.revpec.mus });
+X.revpec.alt = true;
 X.squat.altsKnee = X.squat.altsKnee.filter((a) => a !== 'hack' && a !== 'bss');
 X.hack.excluded = true; X.bss.excluded = true;
 Object.assign(X.skull, { alt: false, rc: 'iso', rir: '1 (last 0)' });   /* the second triceps exercise in Push (slot of the single-arm overhead extension) */
@@ -955,18 +963,18 @@ const PROGRAMS = {
     { id: 'U', he: 'פלג גוף עליון', en: 'Upper', min: 74, items: SESS_U(false) },
     { id: 'L', he: 'פלג גוף תחתון', en: 'Lower', min: 66, minIf: MIF_L, items: SESS_L() },
     { id: 'Pu', he: 'דחיפה', en: 'Push', min: 53, items: [I('incline',3,'6–10',{n:'fullStretch'}), I('stchest',3,'6–10'), I('mlatraise',4,'10–15',{drop:true}), I('vbarpush',2,'8–12'), I('pecdeck',3,'8–12'), I('skull',2,'8–12')] },
-    { id: 'Pl', he: 'משיכה', en: 'Pull', min: 56, items: [I('npulldown',3,'6–10',{n:'closeGrip'}), I('highrow',3,'8–12'), I('sapulldown',2,'10–12',{n:'latIso'}), I('mpreacher',2,'8–12'), I('revpec',3,'10–15'), I('hammer',2,'8–12'), I('shrug',2,'10–15'), I('wristcurl',2,'12–20')] },
+    { id: 'Pl', he: 'משיכה', en: 'Pull', min: 56, items: [I('npulldown',3,'6–10',{n:'closeGrip'}), I('highrow',3,'8–12'), I('sapulldown',2,'10–12',{n:'latIso'}), I('mpreacher',2,'8–12'), I('cablerdf',3,'10–15'), I('hammer',2,'8–12'), I('shrug',2,'10–15'), I('wristcurl',2,'12–20')] },
     { id: 'Lg', he: 'רגליים', en: 'Legs', min: 51, minIf: MIF_LG, items: SESS_LG() }
   ] },
   4: { he: '4 ימים', en: '4 days', week: { he: 'א׳ עליון A · ב׳ תחתון A · ד׳ עליון B · ה׳ תחתון B', en: 'Sun Upper A · Mon Lower A · Wed Upper B · Thu Lower B' }, total: 84, sessions: [
     { id: 'UA', he: 'עליון A', en: 'Upper A', min: 79, items: SESS_U(true) },
     { id: 'LA', he: 'תחתון A', en: 'Lower A', min: 66, minIf: MIF_L, items: SESS_L() },
-    { id: 'UB', he: 'עליון B', en: 'Upper B', min: 68, items: [I('incline',3,'6–10'), I('npulldown',3,'6–10'), I('stchest',3,'8–12'), I('highrow',3,'8–12'), I('mlatraise',4,'10–15',{drop:true}), I('revpec',2,'10–15'), I('mpreacher',2,'8–12'), I('vbarpush',2,'8–12')] },
+    { id: 'UB', he: 'עליון B', en: 'Upper B', min: 68, items: [I('inclmpress',3,'6–10'), I('npulldown',3,'6–10'), I('stchest',3,'8–12'), I('highrow',3,'8–12'), I('mlatraise',4,'10–15',{drop:true}), I('cablerdf',2,'10–15'), I('mpreacher',2,'8–12'), I('vbarpush',2,'8–12')] },
     { id: 'LB', he: 'תחתון B', en: 'Lower B', min: 51, minIf: MIF_LG, items: SESS_LG() }
   ] },
   3: { he: '3 ימים', en: '3 days', week: { he: 'א׳ A · ג׳ B · ה׳ C · לפחות יום מנוחה בין אימונים', en: 'Sun A · Tue B · Thu C · at least one rest day between sessions' }, total: 68, sessions: [
     { id: 'A', he: 'גוף מלא A', en: 'Full Body A', min: 80, minIf: { squat: { legext: 70, drop: 60 } }, items: [I('squat',4,'5–8',{gated:true,swapAs:{legext:{reps:'8–12'}},n:'depth'}), I('lyingchest',4,'5–8'), I('tbarrow',4,'6–10'), I('seatcurl',3,'8–12'), I('mlatraise',3,'10–15',{drop:true}), I('vbarpush',2,'8–12',{n:'lockout'}), I('baycurl',2,'8–12')] },
-    { id: 'B', he: 'גוף מלא B', en: 'Full Body B', min: 75, minIf: { legext: { drop: 68 } }, items: [I('rdl',3,'6–10',{straps:true,n:'rdl'}), I('incline',4,'6–10'), I('pullup',4,'5–8'), I('legext',3,'8–12',{gated:true,n:'pauseTop'}), I('mlatraise',3,'10–15',{drop:true}), I('revpec',2,'10–15'), I('calf',3,'8–12',{n:'calfPause'})] },
+    { id: 'B', he: 'גוף מלא B', en: 'Full Body B', min: 75, minIf: { legext: { drop: 68 } }, items: [I('rdl',3,'6–10',{straps:true,n:'rdl'}), I('incline',4,'6–10'), I('pullup',4,'5–8'), I('legext',3,'8–12',{gated:true,n:'pauseTop'}), I('mlatraise',3,'10–15',{drop:true}), I('cablerdf',2,'10–15'), I('calf',3,'8–12',{n:'calfPause'})] },
     { id: 'C', he: 'גוף מלא C', en: 'Full Body C', min: 66, minIf: { hipabd: { drop: 59 } }, items: [I('stchest',3,'6–10'), I('npulldown',3,'6–10'), I('lyingcurl',3,'8–12'), I('hipabd',3,'10–15'), I('mlatraise',2,'10–15'), I('mpreacher',2,'8–12'), I('vbarpush',2,'8–12'), I('seatcalf',3,'10–15'), I('crunch',3,'10–15')] }
   ] }
 };
@@ -3163,6 +3171,7 @@ Object.assign(T.en, {
   remGone: 'The reminder was switched off because its registration is no longer valid. You can turn it on again.', remOnToast: 'Reminder on', remOffToast: 'Reminder off',
   contBtn: 'Continue', retLabel: 'Back to {x}', elapsedL: 'Workout time', durHM: '{h}h {m}m', durM: '{m} min', durS: '{s}s',
   restDay: 'Rest day', restToday: 'Today', restTomorrow: 'Tomorrow', nextTomorrow: 'Next workout · tomorrow',
+  dayEndTitle: 'You’re done training for today', dayEndTmr: 'Your next workout is tomorrow', dayEndOn: 'Your next workout is on {d}',
   restWhy: 'Still recovering: {g}.', restNext: 'Next: {x} · {d}', restAnyway: 'Train anyway: {x}', focusL: 'Focus',
   gWho_chest: 'chest', gWho_back: 'back', gWho_shoulders: 'shoulders', gWho_arms: 'arms', gWho_legs: 'legs', gWho_core: 'core', gAnd: ' and ',
   wtMarked: 'Checked for today', wtMarkedDay: 'Checked for {d}', wtChangeDay: 'Change day', wtDayQ: 'Which day did you do {x}?', wtDaySub: 'Only the day is kept, not the time. It sets when these muscles count as recovered.',
@@ -3181,6 +3190,7 @@ Object.assign(T.he, {
   remGone: 'התזכורת כובתה כי הרישום שלה כבר לא תקף. אפשר להפעיל אותה מחדש.', remOnToast: 'התזכורת הופעלה', remOffToast: 'התזכורת כובתה',
   contBtn: 'המשך', retLabel: 'חוזרים ל{x}', elapsedL: 'זמן אימון', durHM: '{h} ש׳ {m} דק׳', durM: '{m} דק׳', durS: '{s} שנ׳',
   restDay: 'יום מנוחה', restToday: 'היום', restTomorrow: 'מחר', nextTomorrow: 'האימון הבא · מחר',
+  dayEndTitle: 'סיימת את האימון להיום', dayEndTmr: 'האימון הבא שלך מחר', dayEndOn: 'האימון הבא שלך ב{d}',
   restWhy: 'שרירי {g} עדיין בהתאוששות.', restNext: 'הבא: {x} · {d}', restAnyway: 'להתאמן בכל זאת: {x}', focusL: 'מיקוד',
   gWho_chest: 'החזה', gWho_back: 'הגב', gWho_shoulders: 'הכתפיים', gWho_arms: 'הידיים', gWho_legs: 'הרגליים', gWho_core: 'הבטן', gAnd: ' ו',
   wtMarked: 'סומן כבוצע היום', wtMarkedDay: 'סומן כבוצע ב{d}', wtChangeDay: 'שינוי יום', wtDayQ: 'באיזה יום עשית {x}?', wtDaySub: 'נשמר רק היום, בלי שעה. לפיו נקבע מתי השרירים האלה נחשבים מוכנים שוב.',
@@ -3303,7 +3313,8 @@ function finishWorkout() {
   advanceQueue(S);
   const offerDeload = rec.regressed && prevRec && prevRec.regressed && S.week !== 5 && !rec.deload;
   const vol = items.reduce((a, it) => a + it.sets.reduce((b, s) => b + s.w * s.r, 0), 0);
-  S.summary = { saved, id: rec.id, win: strHash(rec.id) % motiveList('win').length, cheer: strHash(rec.id + '·') % motiveList('cheer').length, name: rec.name, minutes: rec.minutes, durSec: rec.durSec, sets: items.reduce((a, i) => a + i.sets.length, 0), vol, recs, e1, offerDeload, next: sessionInfo(S.prog, nextPlan().si) };
+  const np = nextPlan();
+  S.summary = { saved, id: rec.id, win: strHash(rec.id) % motiveList('win').length, cheer: strHash(rec.id + '·') % motiveList('cheer').length, name: rec.name, minutes: rec.minutes, durSec: rec.durSec, sets: items.reduce((a, i) => a + i.sets.length, 0), vol, recs, e1, offerDeload, next: sessionInfo(S.prog, np.si), nextDay: np.rest ? np.freeDay : np.day, today: np.today };
   S.workout = null; S.workoutOpen = false; S.sheet = null; syncFromStore();
   if (saved) setTimeout(confetti, 60);
 }
@@ -3852,6 +3863,7 @@ function storageBanner(inSheet) {
   return `<div class="banner bad" data-k="storage">${msg}${inSheet ? '' : ` <button class="linkbtn" data-a="sheet" data-v="export">${t('exportNow')}</button>`}</div>`;
 }
 const statusPill = () => { const st = Store.status; const k = storageBanner(true) ? 'bad' : st.cloud === 'ok' && !st.pending ? 'ok' : st.cloud === 'none' || st.cloud === 'off' ? 'local' : 'wait';
+  if (k === 'local') return '';   /* the local-only state shows no badge (visual only: storage is unchanged; warnings still show) */
   return `<button class="demo-pill sync ${k}" data-a="sheet" data-v="data" aria-label="${esc(t('dataTitle'))}: ${esc(statusText())}"><i></i>${esc(statusText())}</button>`; };
 
 /* ---------- icons ---------- */
@@ -4315,12 +4327,20 @@ function restBar() {
     <div class="grow"><div class="eyebrow" id="restlabel">${over ? t('restDone') : r.next ? `<span class="restnext">${esc(t('restNext', { x: r.next }))}</span>` : t('restTimer')}</div><div class="rest-time" id="resttime">${B(mmss(Math.abs(left)))}</div></div>
     <button class="btn round" data-a="rest-adj" data-v="-15" aria-label="−15 s" dir="ltr">−15</button><button class="btn round" data-a="rest-adj" data-v="15" aria-label="+15 s" dir="ltr">+15</button><button class="btn primary" data-a="rest-skip">${t('skip')}</button></div>`;
 }
+/* Completion screen: today's training is over, and when the next workout is (the scheduler's real next day, as on Today). */
+function dayEnd(s) {
+  const d = s.nextDay != null && s.today != null ? s.nextDay - s.today : 0;
+  const day = (o) => new Date(dayNoTs(s.nextDay)).toLocaleDateString(loc(), o);
+  const when = d === 1 ? t('dayEndTmr') : d > 1 ? t('dayEndOn', { d: d < 7 ? day({ weekday: 'long' }) : day({ weekday: 'long', day: 'numeric', month: 'short' }) }) : '';
+  return `<div class="dayend" data-k="dayend"><b>${t('dayEndTitle')}</b>${when ? `<span data-k="dayend-next">${esc(when)}</span>` : ''}</div>`;
+}
 function vSummary() {
   const s = S.summary;
   return `<div class="wk sumwk"><div class="wk-col sumcol"><button class="iconbtn sum-back" data-a="summary-done" aria-label="${t('backHome')}">${IC.back}</button>
     ${s.saved ? `<div class="summary-hero celebrate" data-k="celebrate"><div class="check-circle">${IC.check}</div><div class="eyebrow">${t('great')} · ${esc(nm(s.name))}</div>
       <div class="win" data-k="win">${esc(motiveList('win')[s.win] || '')}</div><div class="cheer" data-k="cheer">${esc(motiveList('cheer')[s.cheer] || '')}</div></div>`
       : `<div class="summary-hero"><div class="check-circle">${IC.check}</div><div class="eyebrow">${t('great')}</div><div class="big">${esc(nm(s.name))}</div></div>`}
+    ${dayEnd(s)}
     <div class="stats"><div class="stat"><b data-k="dur">${fmtDur(s.durSec != null ? s.durSec : s.minutes * 60)}</b><span>${t('duration')}</span></div><div class="stat"><b>${B(s.sets)}</b><span>${t('sets')}</span></div><div class="stat"><b>${B(nf(Math.round(toU(s.vol))))}</b><span>${t('totalVol')} (${unitL()})</span></div></div>
     ${s.deloadStarted ? `<div class="banner" data-k="deloadstarted">${t('deloadStarted')}</div>` : ''}${s.offerDeload ? `<div class="card warnbox"><b>${t('earlyDeload')}</b><div class="btnrow"><button class="btn primary" data-a="early-deload">${t('startDeload')}</button><button class="btn" data-a="dismiss-deload">${t('notNow')}</button></div></div>` : ''}
     <div class="section-label">${t('records')}</div>
