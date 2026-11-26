@@ -88,6 +88,9 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/build.log" 2>&1
           code=$?
           grep -E "error:|warning: .*(IronLog|Workout|LiveActivity)|BUILD (SUCCEEDED|FAILED)" "$RUNNER_TEMP/build.log"
+          echo "--- Iron Log Swift files compiled:"
+          grep -oE "SwiftCompile [a-z]+ [a-z0-9_]+ .*/(IronLogPlugin|MainViewController|SceneDelegate|WorkoutActivityAttributes|WorkoutActivityBundle|WorkoutLiveActivity)\.swift \(in target '[A-Za-z]+'" "$RUNNER_TEMP/build.log" \
+            | sed -E "s#.*/([A-Za-z]+\.swift) \(in target '([A-Za-z]+)'#\2: \1#" | sort -u
           exit $code
       - name: Check the extension is embedded
         run: |
@@ -107,10 +110,20 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
-          xcrun simctl launch "$UDID" io.github.idobelkin11.ironlog
-          sleep 15
+          # --console-pty keeps the app's stdout, where Capacitor logs every JS → native call
+          xcrun simctl launch --console-pty "$UDID" io.github.idobelkin11.ironlog > "$RUNNER_TEMP/app-console.log" 2>&1 &
+          sleep 25
           xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/first-launch.png"
-          xcrun simctl spawn "$UDID" launchctl list | grep -q io.github.idobelkin11.ironlog && echo "App is still running after 15 s"
+          xcrun simctl spawn "$UDID" launchctl list | grep -q io.github.idobelkin11.ironlog && echo "App is still running after 25 s"
+      - name: The web app reaches the IronLog plugin (JS → Swift bridge in the simulator)
+        run: |
+          LOG="$RUNNER_TEMP/app-console.log"
+          echo "--- Capacitor lines from the app's console:"; grep -E "⚡️" "$LOG" | head -40 || true
+          if grep -E "Error (loading plugin IronLog|calling method .* on plugin IronLog)|does not respond to method call" "$LOG"; then
+            echo "::error::The IronLog plugin is not registered or a method is missing"; exit 1; fi
+          if ! grep -qE "To Native -> +IronLog +(readBackup|liveSync|liveStatus)" "$LOG"; then
+            echo "::error::No call from the web app reached the IronLog plugin"; exit 1; fi
+          echo "IronLog calls received by Swift:"; grep -oE "To Native -> +IronLog +[A-Za-z]+" "$LOG" | sort | uniq -c
       - name: Keep the build log and screenshot
         if: always()
         uses: actions/upload-artifact@v4
@@ -120,6 +133,7 @@ jobs:
             ${{ runner.temp }}/build.log
             ${{ runner.temp }}/xcode.txt
             ${{ runner.temp }}/first-launch.png
+            ${{ runner.temp }}/app-console.log
           if-no-files-found: ignore
           retention-days: 14
 
