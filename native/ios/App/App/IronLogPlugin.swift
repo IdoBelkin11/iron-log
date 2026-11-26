@@ -1,0 +1,367 @@
+import ActivityKit
+import Capacitor
+import Foundation
+import UIKit
+
+/// The bridge between Iron Log's web app and iOS.
+///
+/// JavaScript stays the source of truth for the workout. It calls `liveSync` with the current workout state
+/// (absolute timestamps, never a ticking value) whenever that state changes, and once at every launch.
+/// `liveSync` is idempotent: it starts, updates or ends the single Live Activity so that it matches the state.
+///
+/// JS: `Capacitor.nativePromise('IronLog', '<method>', options)`.
+@objc(IronLogPlugin)
+public class IronLogPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "IronLogPlugin"
+    public let jsName = "IronLog"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "liveSync", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "liveStatus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "saveBackup", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "readBackup", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "shareFile", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc override public func load() {
+        Task { @MainActor in LiveActivityController.shared.watchExisting() }
+    }
+
+    // MARK: Live Activity
+
+    /// options: `{ state: LiveWorkoutState | null }`. `null` (or no state) ends every workout Live Activity.
+    @objc func liveSync(_ call: CAPPluginCall) {
+        let state: LiveWorkoutState?
+        if let obj = call.options["state"] as? [String: Any] {
+            guard let parsed = LiveWorkoutState(json: obj) else {
+                call.reject("Invalid Live Activity state", "INVALID_STATE")
+                return
+            }
+            state = parsed
+        } else {
+            state = nil   // null or missing: no workout
+        }
+        Task { @MainActor in
+            let result = await LiveActivityController.shared.sync(state)
+            call.resolve(result.dictionary)
+        }
+    }
+
+    @objc func liveStatus(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            call.resolve(LiveActivityController.shared.status())
+        }
+    }
+
+    // MARK: Data safety
+
+    /// Keeps a copy of the latest export (the same JSON as "Export data") in the app's own files, outside WebKit storage.
+    /// options: `{ json: string }`. Never replaces a backup that has workouts with one that has none.
+    @objc func saveBackup(_ call: CAPPluginCall) {
+        guard let json = call.getString("json"), let data = json.data(using: .utf8), data.count <= 50_000_000 else {
+            call.reject("Missing backup", "INVALID_BACKUP")
+            return
+        }
+        guard let count = BackupFile.workoutCount(data) else {
+            call.reject("Not an Iron Log export", "INVALID_BACKUP")
+            return
+        }
+        do {
+            let result = try BackupFile.write(data, workouts: count)
+            call.resolve(result)
+        } catch {
+            call.reject("Could not save the backup", "WRITE_FAILED", error)
+        }
+    }
+
+    /// Resolves `{ json, savedAt, workouts }`, or `{}` when no backup exists.
+    @objc func readBackup(_ call: CAPPluginCall) {
+        call.resolve(BackupFile.read())
+    }
+
+    /// Shows the iOS share sheet for a text file (used by "Export data").
+    /// options: `{ name: string, text: string }`. Resolves `{ completed: Bool }`.
+    @objc func shareFile(_ call: CAPPluginCall) {
+        guard let name = call.getString("name"), let text = call.getString("text"), let data = text.data(using: .utf8) else {
+            call.reject("Missing file", "INVALID_FILE")
+            return
+        }
+        let safeName = name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(safeName.isEmpty ? "iron-log-export.json" : safeName)
+        do {
+            try data.write(to: url, options: .atomic)
+        } catch {
+            call.reject("Could not prepare the file", "WRITE_FAILED", error)
+            return
+        }
+        DispatchQueue.main.async { [weak self] in
+            guard let host = self?.bridge?.viewController else {
+                call.reject("No view to present from", "NO_VIEW")
+                return
+            }
+            let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            sheet.completionWithItemsHandler = { _, completed, _, error in
+                if let error = error {
+                    call.reject(error.localizedDescription, "SHARE_FAILED", error)
+                } else {
+                    call.resolve(["completed": completed])
+                }
+            }
+            if let popover = sheet.popoverPresentationController {
+                popover.sourceView = host.view
+                popover.sourceRect = CGRect(x: host.view.bounds.midX, y: host.view.bounds.midY, width: 0, height: 0)
+                popover.permittedArrowDirections = []
+            }
+            host.present(sheet, animated: true)
+        }
+    }
+}
+
+// MARK: - Input
+
+/// The workout state sent by JavaScript. Times are milliseconds since 1970 (JavaScript `Date.now()`).
+struct LiveWorkoutState {
+    let workoutId: String
+    let content: WorkoutActivityAttributes.ContentState
+
+    var isFinished: Bool { content.finishedAt != nil }
+
+    init?(json o: [String: Any]) {
+        func text(_ key: String, max: Int = 120) -> String? {
+            guard let s = o[key] as? String else { return nil }
+            return String(s.prefix(max))
+        }
+        func date(_ key: String) -> Date? {
+            guard let n = o[key] as? NSNumber else { return nil }
+            let ms = n.doubleValue
+            guard ms.isFinite, ms > 946_684_800_000, ms < 4_102_444_800_000 else { return nil } // 2000…2100
+            return Date(timeIntervalSince1970: ms / 1000)
+        }
+        let labels = o["labels"] as? [String: Any] ?? [:]
+        func label(_ key: String, _ fallback: String) -> String {
+            guard let s = labels[key] as? String, !s.isEmpty else { return fallback }
+            return String(s.prefix(40))
+        }
+        guard let id = text("workoutId", max: 64), !id.isEmpty, let started = date("startedAt") else { return nil }
+        let restEnd = date("restEnd")
+        workoutId = id
+        content = WorkoutActivityAttributes.ContentState(
+            session: text("session") ?? "",
+            exercise: text("exercise") ?? "",
+            detail: text("detail") ?? "",
+            startedAt: started,
+            pausedAt: date("pausedAt"),
+            restStart: restEnd == nil ? nil : date("restStart"),
+            restEnd: restEnd,
+            next: text("next"),
+            finishedAt: date("finishedAt"),
+            restLabel: label("rest", "Rest"),
+            workoutLabel: label("workout", "Workout"),
+            pausedLabel: label("paused", "Paused"),
+            doneLabel: label("done", "Workout complete"),
+            rtl: (o["rtl"] as? Bool) ?? false
+        )
+    }
+}
+
+// MARK: - Live Activity controller
+
+struct LiveSyncResult {
+    /// started · updated · ended · finished · none · expired · disabled · dismissedByUser · failed
+    let action: String
+    let activities: Int
+    let enabled: Bool
+    var error: String?
+
+    var dictionary: [String: Any] {
+        var d: [String: Any] = ["action": action, "activities": activities, "enabled": enabled]
+        if let error = error { d["error"] = error }
+        return d
+    }
+}
+
+/// Owns the workout Live Activity. All calls run one after another on the main actor, so two quick updates
+/// can never race and a second activity is never requested while the first is being set up.
+@MainActor
+final class LiveActivityController {
+    static let shared = LiveActivityController()
+
+    /// Apple ends a Live Activity after 8 hours. A workout older than that never gets (or keeps) one.
+    static let maxAge: TimeInterval = 8 * 3600
+    /// How long a finished workout stays on the Lock Screen.
+    static let finishedLinger: TimeInterval = 5 * 60
+
+    private var tail: Task<LiveSyncResult, Never>?
+    private var watched = Set<String>()
+    /// Activities this app ended itself; any other dismissal of a running activity was the user's swipe.
+    private var endedByApp = Set<String>()
+    private let dismissedKey = "ironlog.live.dismissedWorkouts"
+
+    private init() {}
+
+    /// Applies `state` after every earlier call has finished.
+    func sync(_ state: LiveWorkoutState?) async -> LiveSyncResult {
+        let previous = tail
+        let task = Task { @MainActor () -> LiveSyncResult in
+            _ = await previous?.value
+            return await self.apply(state)
+        }
+        tail = task
+        return await task.value
+    }
+
+    func status() -> [String: Any] {
+        let list = Activity<WorkoutActivityAttributes>.activities.map { activity -> [String: Any] in
+            ["workoutId": activity.attributes.workoutId, "state": String(describing: activity.activityState)]
+        }
+        return ["enabled": ActivityAuthorizationInfo().areActivitiesEnabled, "activities": list]
+    }
+
+    /// After a relaunch: keep listening to activities that survived, so a swipe-away by the user is remembered.
+    func watchExisting() {
+        for activity in Activity<WorkoutActivityAttributes>.activities { watch(activity) }
+    }
+
+    /// Ends `activity` now (or with a final content and a later dismissal), remembering that the app did it.
+    private func finish(_ activity: Activity<WorkoutActivityAttributes>, _ content: ActivityContent<WorkoutActivityAttributes.ContentState>? = nil,
+                        policy: ActivityUIDismissalPolicy = .immediate) async {
+        endedByApp.insert(activity.id)
+        await activity.end(content, dismissalPolicy: policy)
+    }
+
+    private func apply(_ state: LiveWorkoutState?) async -> LiveSyncResult {
+        let enabled = ActivityAuthorizationInfo().areActivitiesEnabled
+        // Only running activities matter. An ended one (a finished workout's final card) is already on its way out
+        // and is removed by iOS at its dismissal time.
+        let live = Activity<WorkoutActivityAttributes>.activities.filter { $0.activityState == .active || $0.activityState == .stale }
+
+        // No workout in the app: nothing may keep running.
+        guard let state = state else {
+            for activity in live { await finish(activity) }
+            return LiveSyncResult(action: live.isEmpty ? "none" : "ended", activities: 0, enabled: enabled)
+        }
+
+        // Exactly one activity, for this workout; any other running one is left over and ends now.
+        var current: Activity<WorkoutActivityAttributes>?
+        for activity in live {
+            if current == nil && activity.attributes.workoutId == state.workoutId {
+                current = activity
+            } else {
+                await finish(activity)
+            }
+        }
+
+        // Finished: show the final time briefly, then let the system remove it. Never start one for a finished workout.
+        if state.isFinished {
+            guard let activity = current else {
+                return LiveSyncResult(action: "none", activities: 0, enabled: enabled)
+            }
+            let final = ActivityContent(state: state.content, staleDate: nil)
+            await finish(activity, final, policy: .after(Date().addingTimeInterval(Self.finishedLinger)))
+            return LiveSyncResult(action: "finished", activities: 0, enabled: enabled)
+        }
+
+        // Too old for a Live Activity (Apple's 8-hour limit): end, don't restart.
+        if state.content.pausedAt == nil, Date().timeIntervalSince(state.content.startedAt) > Self.maxAge {
+            if let activity = current { await finish(activity) }
+            return LiveSyncResult(action: "expired", activities: 0, enabled: enabled)
+        }
+
+        // While resting, the rest end is when this content goes out of date: the widget then shows workout mode
+        // even if the app is suspended and cannot send the update itself.
+        let content = ActivityContent(state: state.content, staleDate: state.content.isResting(at: Date()) ? state.content.restEnd : nil)
+
+        if let activity = current {
+            await activity.update(content)
+            return LiveSyncResult(action: "updated", activities: 1, enabled: enabled)
+        }
+        guard enabled else {
+            return LiveSyncResult(action: "disabled", activities: 0, enabled: enabled)
+        }
+        if dismissedWorkouts().contains(state.workoutId) {
+            return LiveSyncResult(action: "dismissedByUser", activities: 0, enabled: enabled)
+        }
+        do {
+            let activity = try Activity.request(
+                attributes: WorkoutActivityAttributes(workoutId: state.workoutId),
+                content: content,
+                pushType: nil
+            )
+            watch(activity)
+            return LiveSyncResult(action: "started", activities: 1, enabled: enabled)
+        } catch {
+            return LiveSyncResult(action: "failed", activities: 0, enabled: enabled, error: error.localizedDescription)
+        }
+    }
+
+    /// Remembers a workout whose activity the user swiped away, so it isn't brought back on the next sync.
+    private func watch(_ activity: Activity<WorkoutActivityAttributes>) {
+        guard !watched.contains(activity.id) else { return }
+        watched.insert(activity.id)
+        let workoutId = activity.attributes.workoutId
+        let activityId = activity.id
+        Task { @MainActor [weak self] in
+            for await state in activity.activityStateUpdates {
+                guard state == .dismissed || state == .ended else { continue }
+                if state == .dismissed, let self = self, !self.endedByApp.contains(activityId) {
+                    self.rememberDismissed(workoutId)   // swiped away by the user while running
+                }
+                if state == .dismissed { break }
+            }
+            self?.watched.remove(activityId)
+            self?.endedByApp.remove(activityId)
+        }
+    }
+
+    private func dismissedWorkouts() -> [String] {
+        UserDefaults.standard.stringArray(forKey: dismissedKey) ?? []
+    }
+
+    private func rememberDismissed(_ workoutId: String) {
+        var list = dismissedWorkouts().filter { $0 != workoutId }
+        list.append(workoutId)
+        UserDefaults.standard.set(Array(list.suffix(10)), forKey: dismissedKey)
+    }
+}
+
+// MARK: - Backup file
+
+/// `Application Support/IronLog/auto-backup.json` (+ the previous copy as `auto-backup.prev.json`).
+enum BackupFile {
+    private static var folder: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("IronLog", isDirectory: true)
+    }
+    private static var current: URL { folder.appendingPathComponent("auto-backup.json") }
+    private static var previous: URL { folder.appendingPathComponent("auto-backup.prev.json") }
+
+    /// Number of workouts in an Iron Log export, or nil if the data isn't one.
+    static func workoutCount(_ data: Data) -> Int? {
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              obj["format"] as? String == "iron-log-export",
+              let workouts = obj["workouts"] as? [Any] else { return nil }
+        return workouts.count
+    }
+
+    static func write(_ data: Data, workouts: Int) throws -> [String: Any] {
+        let fm = FileManager.default
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        if let old = try? Data(contentsOf: current), let oldCount = workoutCount(old) {
+            // An empty export never replaces one with workouts (for example after WebKit storage was cleared).
+            if workouts == 0 && oldCount > 0 {
+                return ["saved": false, "reason": "wouldEmpty", "workouts": oldCount]
+            }
+            try? fm.removeItem(at: previous)
+            try? fm.copyItem(at: current, to: previous)
+        }
+        try data.write(to: current, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        return ["saved": true, "workouts": workouts, "savedAt": Date().timeIntervalSince1970 * 1000]
+    }
+
+    static func read() -> [String: Any] {
+        guard let data = try? Data(contentsOf: current), let count = workoutCount(data),
+              let json = String(data: data, encoding: .utf8) else { return [:] }
+        let attrs = try? FileManager.default.attributesOfItem(atPath: current.path)
+        let saved = (attrs?[.modificationDate] as? Date) ?? Date()
+        return ["json": json, "workouts": count, "savedAt": saved.timeIntervalSince1970 * 1000]
+    }
+}

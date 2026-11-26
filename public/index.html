@@ -3558,6 +3558,7 @@ const PUSH = { key: 'ironlog.push', api: '/.netlify/functions/push-register', ke
 const pushLS = { get() { try { return JSON.parse(localStorage.getItem(PUSH.key) || 'null'); } catch (e) { return null; } },
   set(v) { try { if (v) localStorage.setItem(PUSH.key, JSON.stringify(v)); else localStorage.removeItem(PUSH.key); } catch (e) { /* no storage: the switch stays off */ } } };
 function pushSupport() {
+  if (NATIVE) return 'native';   /* web push is for the Home Screen web app; the iPhone app has none yet */
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let standalone = false; try { standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; } catch (e) { /* */ }
   const can = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext;
@@ -3662,9 +3663,9 @@ function pushRow() {
   const r = pushLS.get(); const on = !!(r && r.on); const sup = pushSupport(); const busy = !!S.pushBusy;
   let note;
   if (busy) note = t('remBusy');
-  else if (S.pushMsg && S.pushMsg !== 'ok') note = t({ install: 'remInstall', no: 'remNo', denied: 'remDenied', dismissed: 'remDismissed', gone: 'remGone', server: 'remServer' }[S.pushMsg] || 'remServer');
+  else if (S.pushMsg && S.pushMsg !== 'ok') note = t({ install: 'remInstall', no: 'remNo', denied: 'remDenied', dismissed: 'remDismissed', gone: 'remGone', server: 'remServer', native: 'remNative' }[S.pushMsg] || 'remServer');
   else if (on) { const nx = pushNext(r); note = nx ? t('remOn', { d: dayWord(nx.day, dayNo(Date.now())), h: nx.h + ':00' }) : t('remNone'); }
-  else if (sup !== 'ok') note = t({ install: 'remInstall', no: 'remNo', denied: 'remDenied' }[sup]);
+  else if (sup !== 'ok') note = t({ install: 'remInstall', no: 'remNo', denied: 'remDenied', native: 'remNative' }[sup]);
   else note = t('remOff');
   const dis = busy || (!on && sup !== 'ok');
   return `<div class="row" data-k="reminder"><span class="grow"><span class="rowt">${t('remTitle')}</span><div class="note" data-k="rem-note">${esc(note)}</div></span>
@@ -4189,7 +4190,7 @@ function vSettings() {
     <div class="group">${row(t('selProgram'), esc(nm(PROGRAMS[S.prog])), 'tab', 'program')}${row(t('equipment'), t('eqShort', { c: B(eqc.conf), u: B(eqc.unch) }), 'sheet', 'equip')}${row(t('plateTitle'), '', 'sheet', 'plates')}
       ${segRow(t('phase'), 'phase', [['build', t('phaseBuild')], ['lean', t('phaseLean')]], S.phase || 'build')}${tog(t('warmups'), 'warmups', t('warmupsNote'))}${tog(t('logRir'), 'logRir', t('logRirNote'))}${tog(t('spacing'), 'spacing', t('spacingNote'))}${row(t('advanced'), '', 'sheet', 'advanced')}</div>
     <div class="section-label">${t('remSection')}</div>
-    <div class="group">${pushRow()}</div>
+    <div class="group">${pushRow()}</div>${NATIVE ? `<div class="group">${liveRow()}</div>` : ''}
     <div class="section-label">${t('data')}</div>
     <div class="group">${row(t('dataStatus'), esc(statusText()), 'sheet', 'data')}
       ${row(t('exportData'), '', 'sheet', 'export')}${row(t('restoreData'), '', 'sheet', 'restore')}${row(t('trash'), B(S.trash.length), 'sheet', 'trash')}</div>
@@ -4444,6 +4445,10 @@ function vSheet() {
   } else if (sh.kind === 'export') {
     const n = S.history.length;
     body = `<h2>${t('exportTitle')}</h2><div class="sub">${t('exportBody', { n: B(n) })}</div><button class="btn big primary" data-a="export-dl">${t('download')}</button><button class="btn big" data-a="export-copy">${t('copyJson')}</button>${close}`;
+  } else if (sh.kind === 'import-confirm') {
+    body = importConfirmSheet(sh.p);
+  } else if (sh.kind === 'native-fresh') {
+    body = `<h2>${t('nmFreshTitle')}</h2><div class="sub">${t('nmFreshBody')}</div><button class="btn big primary" data-a="native-fresh-yes">${t('nmFreshYes')}</button><button class="btn big" data-a="sheet" data-v="restore">${t('obRestore')}</button><button class="btn big" data-a="sheet-close">${t('nmBack')}</button>`;
   } else if (sh.kind === 'restore') {
     body = `<h2>${t('restoreTitle')}</h2><div class="sub">${t('restoreBody')}</div>${sh.result ? `<div class="banner ${sh.result.error ? 'bad' : 'okb'}" data-k="restore-result">${sh.result.error ? t(sh.result.error) : t('restoreResult', { a: B(sh.result.a), s: B(sh.result.s), d: B(sh.result.d) }) + (sh.result.bad ? ' · ' + t('restoreInvalid', { n: B(sh.result.bad) }) : '')}</div>` : ''}
       <label class="btn big primary filebtn">${t('chooseFile')}<input type="file" accept=".json,application/json" data-a="restore-file"></label>${close}`;
@@ -4518,12 +4523,12 @@ function vOnboard() {
   const seg = (label, a, opts, cur) => `<div class="row"><span class="grow rowt">${label}</span><div class="seg" style="min-inline-size:150px">${opts.map(([v, l]) => `<button data-a="${a}" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${l}</button>`).join('')}</div></div>`;
   const unch = EQUIP.filter((q) => eqStatus(S, q.k) === 'unch').length;
   return `<div class="onboard" role="dialog" aria-modal="true" aria-labelledby="obt"><div class="ob-in">
-    <div class="brand"><span class="logo">IL</span>Iron Log</div><h1 class="title" id="obt">${t('obTitle')}</h1><div class="sub">${t('obIntro')}</div>
+    <div class="brand"><span class="logo">IL</span>Iron Log</div><h1 class="title" id="obt">${t('obTitle')}</h1><div class="sub">${t('obIntro')}</div>${NATIVE ? nativeMoveBlock() : ''}
     <div class="group">${seg(t('language'), 'lang', [['he', 'עברית'], ['en', 'English']], S.lang)}${seg(t('units'), 'unit', [['kg', 'kg'], ['lb', 'lb']], S.unit)}</div>
     <div class="section-label">${t('obProgram')}</div>
     <div class="stack8">${[3, 4, 5].map((k) => `<button class="opt" data-a="ob-prog" data-v="${k}" aria-pressed="${S.prog === k}"><div class="grow"><b>${esc(nm(PROGRAMS[k]))}</b><span class="sub">${PROGRAMS[k].sessions.map((x) => esc(nm(x))).join(' · ')}</span></div></button>`).join('')}</div>
     ${unch ? `<div class="note">${t('obEquip', { n: B(unch) })}</div><button class="linkbtn" data-a="sheet" data-v="equip">${t('obEquipBtn')} ${chev}</button>` : ''}
-    <div class="note">${t('obData')}</div><button class="btn big primary" data-a="ob-done">${t('obStart')}</button>
+    <div class="note">${t('obData')}</div><button class="btn big primary" data-a="${NATIVE ? 'sheet' : 'ob-done'}"${NATIVE ? ' data-v="native-fresh"' : ''}>${t('obStart')}</button>
     <div class="note">${t('obRestoreSub')}</div><button class="btn big" data-a="sheet" data-v="restore">${t('obRestore')}</button></div></div>`;
 }
 function render() { if (rendering) { renderAgain = true; return; } rendering = true; try { renderNow(); } finally { rendering = false; } if (renderAgain) { renderAgain = false; render(); } }
@@ -4542,7 +4547,7 @@ function renderNow() {
   if (body) { body.scrollTop = S.resetWkScroll ? 0 : wkTop; S.resetWkScroll = false; if (S.scrollToCur) revealCurrentSet(body); }
   S.scrollToCur = false; fixRanges(document.body);
   if (focusLib) { const q = document.querySelector('[data-a=lib-q]'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
-  persist(); mount3D(); pushSoon();
+  persist(); mount3D(); pushSoon(); liveSoon(); nativeBackupSoon();
 }
 /* Keep the set to log next fully visible above the rest timer. */
 function revealCurrentSet(body) {
@@ -4618,6 +4623,10 @@ document.addEventListener('click', (ev) => {
     case 'cal-day': S.calDay = S.calDay === +v ? null : +v; S.keepScroll = true; break;
     case 'ob-prog': if (!S.workout && !S.history.length) switchProgram(S, +v); S.keepScroll = true; break;
     case 'ob-done': S.onboarded = true; S.tab = 'today'; window.scrollTo(0, 0); break;
+    case 'native-fresh-yes': S.sheet = null; S.onboarded = true; S.tab = 'today'; window.scrollTo(0, 0); break;
+    case 'native-restore-auto': nativeImportPreview(S.nativeBackup ? S.nativeBackup.json : ''); return;
+    case 'import-yes': { const o = S.pendingImport; S.pendingImport = null; const res = o ? importPayload(o) : { error: 'restoreBad' }; S.sheet = { kind: 'restore', result: res }; break; }
+    case 'import-cancel': S.pendingImport = null; S.sheet = null; break;
     case 'plates': { const smith = (X[v].eq || []).includes('smith'); let tg = ''; if (it && it.id === v) { const st = it.sets.find((x) => !x.done) || it.sets[0]; if (st && st.w > 0) tg = String(dispW(st.w)); } S.sheet = { kind: 'plates', bar: smith ? 'smith' : 'bb', v: tg }; break; }
     case 'plate-kind': S.sheet.bar = v; break;
     case 'plate-bar': { const pb = cloneJ(S.plateBar || {}); pb[S.unit] = Object.assign({}, pb[S.unit]); pb[S.unit][S.sheet.bar] = +v; S.plateBar = pb; break; }
@@ -4692,7 +4701,8 @@ document.addEventListener('click', (ev) => {
     case 'hist-delete-yes': { S.undoId = S.detail.id; Store.remove(S.detail.id); syncFromStore(); S.detail = null; S.sheet = null; toast(t('deleted'), 'undo-delete'); break; }
     case 'undo-delete': case 'trash-restore': { const id = a === 'undo-delete' ? S.undoId : (S.trash[i] && S.trash[i].w.id); if (id) { Store.restore(id); syncFromStore(); } if (a === 'undo-delete') S.toast = null; else toast(t('restoredOne')); break; }
     case 'export-dl': { const name = `iron-log-export-${new Date().toISOString().slice(0, 10)}.json`; const text = JSON.stringify(exportPayload(), null, 1);
-      /* iPhone: the share sheet ("Save to Files"); elsewhere a normal download. */
+      /* iPhone: the share sheet ("Save to Files"); elsewhere a normal download. In the iPhone app, the native share sheet. */
+      if (NATIVE) { nativeCall('shareFile', { name, text }).then((r) => { if (r && r.completed) toast(t('exportSaved')); render(); }, () => { toast(t('copyFailed')); render(); }); return; }
       let file = null; try { file = new File([text], name, { type: 'application/json' }); } catch (e) { file = null; }
       if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
         navigator.share({ files: [file], title: name }).then(() => { toast(t('exportSaved')); render(); }, (e) => { if (e && e.name === 'AbortError') { render(); return; } toast(download(name, text) ? t('downloadStarted') : t('copyFailed')); render(); });
@@ -4717,7 +4727,7 @@ document.addEventListener('change', (ev) => {
   const el = ev.target; if (!el.dataset || !el.dataset.a) return; const a = el.dataset.a;
   if (a === 'note-text' || a === 'plate-in' || a === 'bw-in') return;
   if (a === 'restore-file') { const f = el.files && el.files[0]; if (!f) return; const rd = new FileReader();
-    rd.onload = () => { let res; try { res = importPayload(JSON.parse(String(rd.result))); } catch (e) { res = { error: 'restoreBad' }; } S.sheet = { kind: 'restore', result: res }; render(); }; rd.readAsText(f); return; }
+    rd.onload = () => { if (NATIVE) { nativeImportPreview(rd.result); return; } let res; try { res = importPayload(JSON.parse(String(rd.result))); } catch (e) { res = { error: 'restoreBad' }; } S.sheet = { kind: 'restore', result: res }; render(); }; rd.readAsText(f); if (NATIVE) el.value = ''; return; }
   const i = +el.dataset.i; const val = parseNum(el.value);
   if (/^h[wr]-in$/.test(a) && S.detail && S.detail.draft) { const s = histItem(el).sets[i]; if (!isNaN(val) && val >= 0) { if (a === 'hw-in') s.w = fromU(val); else s.r = Math.round(val); } S.keepScroll = true; renderSoon(); return; }
   if (!S.workout) return; const it = S.workout.items[S.workout.cur];
@@ -4743,11 +4753,143 @@ if (reduceMotion) S.demoPlay = false;
    at once (redrawn on return), and after a reload the open workout comes back from its saved draft with its own start time. */
 function tickClock() { const w = S.workout; if (!w) return; const v = B(hmss((Date.now() - w.startedAt) / 1000));
   const el = document.getElementById('elapsed'); if (el) el.innerHTML = clockHTML((Date.now() - w.startedAt) / 1000); const me = document.getElementById('minielapsed'); if (me) me.innerHTML = v; }
+/* ===== iPhone app only (the Capacitor shell in native/). On the website NATIVE is false and nothing in this block runs or changes.
+   Live Activity: the open workout is described by absolute timestamps (startedAt, rest.end) and sent to iOS only when that
+   description changes (a set, a rest, a ±15 s, a skip, an exercise, the finish); iOS draws the ticking timers itself, so nothing
+   is sent per second and the Lock Screen stays right while this page is suspended. The app's own timers are not touched.
+   Data: the app keeps its own storage, so a fresh install asks where the history should come from (never silently empty), and a
+   copy of the export is kept in the app's files in case WebKit storage is ever cleared. ===== */
+const NATIVE = (() => { try { const c = window.Capacitor; return !!(c && typeof c.isNativePlatform === 'function' && c.isNativePlatform() && typeof c.nativePromise === 'function'); } catch (e) { return false; } })();
+const nativeCall = (method, opts) => (NATIVE ? window.Capacitor.nativePromise('IronLog', method, opts || {}) : Promise.resolve(null));
+const LIVE_MAX = 8 * 3600000;   /* Apple ends a Live Activity after 8 hours: an older open workout gets none */
+Object.assign(T.en, {
+  liveRest: 'Rest', liveWorkout: 'Workout', livePaused: 'Paused', liveDone: 'Workout complete', liveSet: 'Set {a} of {b}', liveSetsDone: 'All sets done',
+  liveEx: 'Exercise {a} of {b}', liveNext: 'Next: {x}', liveTitle: 'Live Activity',
+  liveOn: 'Shows the open workout on the Lock Screen and in the Dynamic Island.', liveOff: 'Off. Turn it on in iOS Settings → Iron Log → Live Activities.',
+  remNative: 'Reminders aren’t available in the iPhone app yet. They still work in the Iron Log Home Screen web app.',
+  nmTitle: 'Bring your workouts into the iPhone app', nmBody: 'This app keeps its own data, separate from the Iron Log Home Screen web app. Your history is still there: open it from the Home Screen → Settings → Export data → Save to Files. Then restore that file here. Nothing is overwritten: workouts already here stay, duplicates are skipped and every record is checked first.',
+  nmAuto: 'Restore {n} workouts this app saved ({d})', nmFreshTitle: 'Start with an empty history?', nmFreshBody: 'Your workouts in the Home Screen web app are not touched. You can bring them in later from Settings → Restore data.', nmFreshYes: 'Start empty', nmBack: 'Back',
+  impTitle: 'Check the backup before importing', impFile: 'A backup with {n} workouts, exported {d}.', impNew: 'New: will be added', impHere: 'Already in this app: skipped', impDeleted: 'Deleted in this app: stay deleted', impBad: 'Not valid: skipped',
+  impSettingsYes: 'This app has no workouts yet, so your settings, program position and preferences come from the backup. The language stays as you set it here.',
+  impSettingsNo: 'This app already has workouts, so its settings stay as they are. Only new workouts are added.',
+  impNotMoved: 'Not in any backup: a workout still in progress, the contents of Recently deleted, and reminders.', impYes: 'Import {n} workouts', impNothing: 'Nothing new: every workout in this file is already here.',
+});
+Object.assign(T.he, {
+  liveRest: 'מנוחה', liveWorkout: 'אימון', livePaused: 'מושהה', liveDone: 'האימון הושלם', liveSet: 'סט {a} מתוך {b}', liveSetsDone: 'כל הסטים בוצעו',
+  liveEx: 'תרגיל {a} מתוך {b}', liveNext: 'הבא: {x}', liveTitle: 'פעילות חיה (Live Activity)',
+  liveOn: 'מציגה את האימון הפתוח במסך הנעילה וב־Dynamic Island.', liveOff: 'כבויה. אפשר להפעיל בהגדרות של iOS ← Iron Log ← פעילויות חיות.',
+  remNative: 'תזכורות עדיין לא זמינות באפליקציית האייפון. הן ממשיכות לעבוד באפליקציית הרשת של Iron Log במסך הבית.',
+  nmTitle: 'העברת האימונים לאפליקציית האייפון', nmBody: 'לאפליקציה הזו יש נתונים משלה, נפרדים מאפליקציית הרשת של Iron Log במסך הבית. ההיסטוריה שלך עדיין שם: פותחים אותה ממסך הבית ← הגדרות ← ייצוא נתונים ← שמירה בקבצים. אחר כך משחזרים את הקובץ כאן. שום דבר לא נדרס: אימונים שכבר כאן נשארים, כפילויות מדולגות וכל רשומה נבדקת קודם.',
+  nmAuto: 'שחזור {n} אימונים שהאפליקציה שמרה ({d})', nmFreshTitle: 'להתחיל עם היסטוריה ריקה?', nmFreshBody: 'האימונים באפליקציית הרשת במסך הבית לא משתנים. אפשר להעביר אותם בהמשך מהגדרות ← שחזור נתונים.', nmFreshYes: 'להתחיל ריק', nmBack: 'חזרה',
+  impTitle: 'בדיקת הגיבוי לפני הייבוא', impFile: 'גיבוי עם {n} אימונים, יוצא ב־{d}.', impNew: 'חדשים: יתווספו', impHere: 'כבר באפליקציה: ידולגו', impDeleted: 'נמחקו באפליקציה: יישארו מחוקים', impBad: 'לא תקינים: ידולגו',
+  impSettingsYes: 'באפליקציה עדיין אין אימונים, ולכן ההגדרות, המיקום בתוכנית וההעדפות יילקחו מהגיבוי. השפה נשארת כפי שבחרת כאן.',
+  impSettingsNo: 'באפליקציה כבר יש אימונים, ולכן ההגדרות שלה לא משתנות. רק אימונים חדשים יתווספו.',
+  impNotMoved: 'לא נכלל באף גיבוי: אימון שעדיין פתוח, התוכן של "נמחקו לאחרונה" והתזכורות.', impYes: 'ייבוא {n} אימונים', impNothing: 'אין מה לייבא: כל האימונים בקובץ כבר כאן.',
+});
+/* The open workout as the Live Activity shows it, or null when nothing should be on screen. Only timestamps and names: the same
+   input always gives the same output, so an unchanged workout is never sent again. */
+function liveState(now) {
+  const base = { labels: { rest: t('liveRest'), workout: t('liveWorkout'), paused: t('livePaused'), done: t('liveDone') }, rtl: isHe() };
+  const w = S.workout;
+  if (!w) {   /* just finished: the summary is open; show the final time briefly */
+    const sm = S.summary; const rec = sm && S.history.find((r) => r && r.id === sm.id);
+    if (!rec || !finiteIn(rec.date, 0, Infinity)) return null;
+    const st = finiteIn(rec.startedAt, 0, rec.date) ? rec.startedAt : rec.date - (rec.durSec || 0) * 1000;
+    return { ...base, workoutId: rec.id, session: nm(rec.name), exercise: t('liveDone'), detail: '', startedAt: st, pausedAt: null, restStart: null, restEnd: null, next: null, finishedAt: rec.date };
+  }
+  if (!finiteIn(w.startedAt, 0, Infinity)) return null;
+  /* Iron Log has no pause today. If a workout ever carries pausedAt (ms) / pausedMs (total ms paused), the Live Activity follows. */
+  const pausedAt = finiteIn(w.pausedAt, w.startedAt, Infinity) ? w.pausedAt : null;
+  const startedAt = w.startedAt + (finiteIn(w.pausedMs, 0, Infinity) ? w.pausedMs : 0);
+  if (!pausedAt && now - startedAt > LIVE_MAX) return null;
+  const it = w.items[w.cur] || null; const sx = it && X[it.id || it.slot];
+  const done = it ? it.sets.filter((q) => q.done).length : 0; const total = it ? it.sets.length : 0;
+  const setTxt = total && done < total ? t('liveSet', { a: done + 1, b: total }) : total ? t('liveSetsDone') : '';
+  const detail = [setTxt, w.items.length > 1 ? t('liveEx', { a: w.cur + 1, b: w.items.length }) : ''].filter(Boolean).join(' · ');
+  const r = w.rest; const resting = !pausedAt && !!(r && finiteIn(r.end, 0, Infinity) && r.end > now);
+  let next = null;
+  if (resting) {
+    const after = w.items.slice(w.cur + 1).find((x) => x.id && x.sets.some((q) => !q.done));
+    next = r.next ? r.next : total && done < total ? t('liveSet', { a: done + 1, b: total }) : after ? nm(X[after.id]) : null;
+  }
+  return { ...base, workoutId: w.id, session: nm(sessionInfo(w.prog, w.si)), exercise: sx ? nm(sx) : '', detail, startedAt, pausedAt,
+    restStart: resting ? r.end - Math.max(1, r.total || 0) * 1000 : null, restEnd: resting ? r.end : null, next: next ? t('liveNext', { x: next }) : null, finishedAt: null };
+}
+/* Sends the state when it differs from what iOS last got. Called after every render and by the 250 ms clock tick (which only
+   notices the one change time makes by itself: the end of a rest). force: re-send anyway (launch, back from the background). */
+let liveSent = null;
+function liveSoon(force) {
+  if (!NATIVE) return;
+  let st; try { st = liveState(Date.now()); } catch (e) { return; }
+  const key = JSON.stringify(st);
+  if (!force && key === liveSent) return;
+  liveSent = key;
+  nativeCall('liveSync', { state: st }).then((res) => { if (res && typeof res.enabled === 'boolean' && res.enabled !== S.liveEnabled) { S.liveEnabled = res.enabled; if (S.tab === 'settings') render(); } },
+    () => { if (liveSent === key) liveSent = null; });
+}
+function liveRow() {
+  return `<div class="row" data-k="live"><span class="grow"><span class="rowt">${t('liveTitle')}</span><div class="note">${esc(S.liveEnabled === false ? t('liveOff') : t('liveOn'))}</div></span></div>`;
+}
+/* A copy of the export in the app's own files (never sent anywhere), a few seconds after the data last changed. */
+let backupSig = '', backupTimer = 0;
+function nativeBackupSoon() {
+  if (!NATIVE || !S.storeReady) return;
+  clearTimeout(backupTimer); backupTimer = setTimeout(nativeBackup, 3000);
+}
+function nativeBackup() {
+  if (!S.history.length) return;   /* an empty app never replaces a saved copy */
+  let p, sig; try { p = exportPayload(); sig = JSON.stringify({ ...p, exportedAt: 0 }); } catch (e) { return; }
+  if (sig === backupSig) return;
+  backupSig = sig;
+  nativeCall('saveBackup', { json: JSON.stringify(p) }).catch(() => { if (backupSig === sig) backupSig = ''; });
+}
+/* At launch: is there a saved copy this app could restore from (only offered while the app has no history)? */
+function nativeBoot() {
+  if (!NATIVE) return;
+  nativeCall('readBackup').then((b) => { if (b && typeof b.json === 'string' && b.workouts > 0) { S.nativeBackup = { n: b.workouts, at: b.savedAt, json: b.json }; render(); } }, () => {});
+}
+/* Import in the iPhone app: the file is checked and summarised first (the same rules as importPayload, nothing written);
+   importPayload runs only after "Import". The website keeps its one-step restore. */
+function importPreview(o) {
+  if (!o || o.format !== 'iron-log-export' || !Array.isArray(o.workouts)) return { error: 'restoreBad' };
+  if (typeof o.schema !== 'number' || o.schema > Store.SCHEMA) return { error: 'restoreNewer' };
+  const gone = new Set((o.deleted || []).map((x) => x && x.id)); const seen = new Set(); let a = 0, s = 0, d = 0, bad = 0;
+  for (const w of o.workouts) {
+    if (!validWorkout(w)) { bad++; continue; }
+    const cur = Store.get(w.id);
+    if (cur && cur.deleted) { d++; continue; }
+    if (cur || gone.has(w.id) || seen.has(w.id)) { s++; continue; }
+    seen.add(w.id); a++;
+  }
+  return { total: o.workouts.length, a, s, d, bad, settings: !S.history.length && a > 0 && !!(o.state && typeof o.state === 'object'), at: typeof o.exportedAt === 'string' ? Date.parse(o.exportedAt) : NaN };
+}
+function nativeImportPreview(text) {
+  let o = null; try { o = JSON.parse(String(text)); } catch (e) { o = null; }
+  const p = importPreview(o);
+  if (p.error) { S.pendingImport = null; S.sheet = { kind: 'restore', result: { error: p.error } }; }
+  else { S.pendingImport = o; S.sheet = { kind: 'import-confirm', p }; }
+  render();
+}
+function importConfirmSheet(p) {
+  const d = Number.isFinite(p.at) ? new Date(p.at).toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  const line = (k, n) => `<div class="row"><span class="grow rowt">${t(k)}</span><b>${B(n)}</b></div>`;
+  return `<h2>${t('impTitle')}</h2><div class="sub" data-k="imp-file">${esc(t('impFile', { n: p.total, d }))}</div>
+    <div class="group inset" data-k="imp-counts">${line('impNew', p.a)}${line('impHere', p.s)}${p.d ? line('impDeleted', p.d) : ''}${p.bad ? line('impBad', p.bad) : ''}</div>
+    ${p.a ? `<div class="note" data-k="imp-settings">${t(p.settings ? 'impSettingsYes' : 'impSettingsNo')}</div>` : `<div class="banner okb" data-k="imp-nothing">${t('impNothing')}</div>`}
+    <div class="note" data-k="imp-not-moved">${t('impNotMoved')}</div>
+    ${p.a ? `<button class="btn big primary" data-a="import-yes">${esc(t('impYes', { n: p.a }))}</button>` : ''}<button class="btn big" data-a="import-cancel">${t(p.a ? 'cancel' : 'close')}</button>`;
+}
+function nativeMoveBlock() {
+  const b = S.nativeBackup; const d = b && finiteIn(b.at, 0, Infinity) ? new Date(b.at).toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  return `<div class="card warnbox" data-k="native-move"><b>${t('nmTitle')}</b><div class="sub">${t('nmBody')}</div>
+    ${b ? `<button class="btn big primary" data-a="native-restore-auto">${esc(t('nmAuto', { n: b.n, d }))}</button>` : ''}
+    <button class="btn big ${b ? '' : 'primary'}" data-a="sheet" data-v="restore">${t('obRestore')}</button></div>`;
+}
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { tickClock(); pushSoon(); } });
 window.addEventListener('pageshow', () => tickClock());
 setInterval(() => {
   const w = S.workout; if (!w) return;
-  tickClock();
+  tickClock(); liveSoon();
   const r = w.rest; if (!r) return; const left = (r.end - Date.now()) / 1000;
   const mr = document.getElementById('minirest'); if (mr) mr.innerHTML = B(mmss(Math.abs(left)));
   const bar = document.getElementById('restbar'); if (!bar) return; const C = 2 * Math.PI * 22; const fg = document.getElementById('ringfg');
@@ -4773,6 +4915,10 @@ function hideSplash() {
 setTimeout(hideSplash, 6000);   /* never left covering the app */
 Store.connect().then((cloud) => { if (!cloud) return migrateV1(null).then(() => { applyStored(); S.storeReady = true; render(); }); }).finally(() => { hideSplash(); pushBoot(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) Store.flush(); });
+document.addEventListener('visibilitychange', () => { if (!NATIVE) return; if (document.hidden) { if (S.storeReady) nativeBackup(); } else liveSoon(true); });
+document.addEventListener('resume', () => { if (NATIVE) liveSoon(true); });   /* Capacitor: back in the foreground */
+document.addEventListener('pause', () => { if (NATIVE && S.storeReady) nativeBackup(); });   /* Capacitor: going to the background */
+nativeBoot();
 window.addEventListener('pagehide', () => Store.flush());
 window.addEventListener('online', () => Store.flush());
 

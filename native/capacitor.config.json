@@ -1,0 +1,10 @@
+{
+  "appId": "io.github.idobelkin11.ironlog",
+  "appName": "Iron Log",
+  "webDir": "../public",
+  "backgroundColor": "#09090a",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#09090a"
+  }
+}

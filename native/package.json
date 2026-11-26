@@ -1,0 +1,26 @@
+{
+  "name": "iron-log-ios",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Iron Log iPhone app: the existing web app (../public) in a Capacitor shell, plus a Live Activity. Not used by the Netlify site.",
+  "scripts": {
+    "sync": "cap sync ios",
+    "setup-ios": "node scripts/setup-ios.mjs",
+    "check-ios": "node scripts/setup-ios.mjs --check",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "test:project": "node --test tests/ios-project.test.mjs",
+    "test:bridge": "node --test tests/live-activity.e2e.test.mjs"
+  },
+  "devDependencies": {
+    "@bacons/xcode": "1.0.0-alpha.33",
+    "@capacitor/cli": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3",
+    "playwright-core": "1.63.0",
+    "tree-sitter-wasms": "0.1.13",
+    "web-tree-sitter": "0.22.6"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
