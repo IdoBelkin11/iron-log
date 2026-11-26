@@ -6,9 +6,11 @@ is open, the Lock Screen and the Dynamic Island show the exercise, the workout t
 The website does not change. Netlify publishes only `public/`. On the website the new code does nothing, and the tests show
 it gives the same screens and the same stored data as the live v9.4.
 
-> **Status, honestly:** the code is written and passes 29 automated tests here, on Linux. It has **not** been compiled by
-> Xcode yet, has **not** run in an iOS Simulator, and has **not** been installed on an iPhone. The first real compile happens
-> in GitHub Actions on a Mac runner (see [Step 1](#step-1-the-first-real-build-free-no-apple-account)).
+> **Status, honestly (27 Nov 2026):** all 29 tests pass. On GitHub Actions (macOS 26, Xcode 26.6) the app and the
+> Live Activity extension **compile with no errors**. The app **installs and runs in the iOS Simulator**, and the web app's
+> calls reach the Swift plugin there. It has **not** been installed on an iPhone yet, and the Live Activity has **not** been
+> seen on a real device. That needs TestFlight ([Step 2](#step-2-put-it-on-your-iphone-with-testflight-needs-the-apple-developer-program))
+> or a Mac.
 
 Hebrew guide for using the app: [GUIDE.he.md](GUIDE.he.md).
 
@@ -91,9 +93,10 @@ It needs no secrets.
 2. **build** (`macos-26`, Xcode 26): this job
    - compiles the app and the Live Activity extension for the iOS Simulator, unsigned;
    - checks that the extension is embedded and that Live Activities are switched on in the app's settings file;
-   - installs the app on a simulator, launches it, and takes a screenshot.
-3. Under **Artifacts** on the run page, download **ios-simulator-build**. It contains `build.log`, `xcode.txt` and
-   `first-launch.png`.
+   - installs the app on a simulator, launches it, and takes a screenshot;
+   - fails unless calls from the web app (`liveSync`, `readBackup`) reach the IronLog plugin in Swift.
+3. Under **Artifacts** on the run page, download **ios-simulator-build**. It contains `build.log`, `xcode.txt`,
+   `first-launch.png` and `app-console.log`.
 
 If the build fails, the first `error:` line in `build.log` says what to fix.
 
@@ -220,8 +223,8 @@ npm test        # 29 tests; needs Chrome (set CHROME_PATH if it isn't found)
 | --- | --- | --- |
 | Static checks (project, plists, workflow, Swift syntax, JS↔Swift contract) | **passed** | `ios-project.test.mjs` (13) |
 | Web app + bridge in a real browser, with a simulated native plugin | **passed** | `live-activity.e2e.test.mjs` (16) |
-| Swift compile (types, iOS SDK) | **not run yet** | `build` job in GitHub Actions |
-| Simulator build, install and launch | **not run yet** | `build` job in GitHub Actions |
+| Swift compile (types, iOS SDK) | **passed** (Xcode 26.6, all 7 Iron Log Swift files, no errors) | `build` job in GitHub Actions |
+| Simulator build, install and launch, JS → Swift bridge | **passed** | `build` job in GitHub Actions |
 | Installed on an iPhone | **not done** | TestFlight or Xcode |
 | Live Activity / Dynamic Island on a real device | **not verified** | checklist below |
 
