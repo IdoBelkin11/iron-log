@@ -186,6 +186,43 @@ private struct PhaseBadge: View {
     }
 }
 
+// MARK: - Dynamic Island pieces
+
+/// "Workout" / "Rest" / … with its symbol, in the phase colour.
+private struct IslandPhaseLabel: View {
+    let state: WorkoutActivityAttributes.ContentState
+    let phase: Phase
+    let edge: HorizontalEdge
+    var body: some View {
+        Label {
+            Text(state.label(for: phase)).lineLimit(1)
+        } icon: {
+            Image(systemName: phase.symbol)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(phase.color)
+        .environment(\.layoutDirection, state.rtl ? .rightToLeft : .leftToRight)
+        .frame(maxWidth: .infinity, alignment: edge == .leading ? .leading : .trailing)
+        .padding(edge == .leading ? .leading : .trailing, 4)
+    }
+}
+
+/// The workout time (frozen when paused or finished).
+private struct IslandClock: View {
+    let state: WorkoutActivityAttributes.ContentState
+    let phase: Phase
+    let edge: HorizontalEdge
+    var body: some View {
+        WorkoutClock(state: state)
+            .font(.system(size: 17, weight: .semibold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(phase == .resting ? IL.text : phase.color)
+            .multilineTextAlignment(edge == .leading ? .leading : .trailing)
+            .frame(maxWidth: 80, alignment: edge == .leading ? .leading : .trailing)
+            .padding(edge == .leading ? .leading : .trailing, 4)
+    }
+}
+
 // MARK: - Live Activity
 
 struct WorkoutLiveActivity: Widget {
@@ -198,24 +235,12 @@ struct WorkoutLiveActivity: Widget {
             let state = context.state
             let phase = state.phase(stale: context.isStale)
             return DynamicIsland {
+                // The phase label goes on the reading side: left in English, right in Hebrew; the clock opposite.
                 DynamicIslandExpandedRegion(.leading) {
-                    Label {
-                        Text(state.label(for: phase)).lineLimit(1)
-                    } icon: {
-                        Image(systemName: phase.symbol)
-                    }
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(phase.color)
-                    .padding(.leading, 4)
+                    if state.rtl { IslandClock(state: state, phase: phase, edge: .leading) } else { IslandPhaseLabel(state: state, phase: phase, edge: .leading) }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    WorkoutClock(state: state)
-                        .font(.system(size: 17, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(phase == .resting ? IL.text : phase.color)
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: 80, alignment: .trailing)
-                        .padding(.trailing, 4)
+                    if state.rtl { IslandPhaseLabel(state: state, phase: phase, edge: .trailing) } else { IslandClock(state: state, phase: phase, edge: .trailing) }
                 }
                 DynamicIslandExpandedRegion(.center) {
                     Text(state.exercise)

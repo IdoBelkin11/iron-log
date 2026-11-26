@@ -34,13 +34,13 @@ final class LiveActivityFlowTests: XCTestCase {
         app.launch()
 
         // 1. First launch → start with an empty history (fresh simulator install) → Today
-        tap(button(L.obStart), "first-run Start", timeout: 90)
-        tap(button(L.startEmpty), "Start empty (confirmation)")
+        tap(L.obStart, "first-run Start", timeout: 90)
+        tap(L.startEmpty, "Start empty (confirmation)")
         sleep(2); shot("app-today")
 
         // 1. Start a real workout from Today
         startWorkout("1st workout")
-        check("workout screen is open", button(L.set1).waitForExistence(timeout: 20))
+        check("workout screen is open", waitFor(L.set1, 20))
         sleep(3); shot("app-workout")
 
         // 2 + 3. Live Activity on the Lock Screen while exercising
@@ -54,7 +54,7 @@ final class LiveActivityFlowTests: XCTestCase {
         app.activate(); waitForeground()
 
         // 5. Rest: tick set 1
-        tap(button(L.set1), "tick set 1 (rest starts)"); sleep(2); shot("app-rest")
+        tap(L.set1, "tick set 1 (rest starts)"); sleep(2); shot("app-rest")
         goHome(); shot("island-compact-resting")
         expandIsland("resting")
         lockScreen(); shot("lock-rest-a")
@@ -70,25 +70,25 @@ final class LiveActivityFlowTests: XCTestCase {
         unlockToApp(); sleep(2); shot("app-after-rest-end")
 
         // 5 (cont.). ±15 s and skip on the next set
-        tap(button(L.set2), "tick set 2 (second rest)"); sleep(2)
+        tap(L.set2, "tick set 2 (second rest)"); sleep(2)
         lockScreen(); shot("lock-rest-2"); unlockToApp()
-        tap(button(L.plus15), "+15 s"); sleep(2)
+        tap(L.plus15, "+15 s"); sleep(2)
         lockScreen(); shot("lock-rest-2-plus15"); unlockToApp()
-        tap(button(L.minus15), "−15 s"); sleep(2)
-        tap(button(L.skip), "skip rest"); sleep(2)
+        tap(L.minus15, "−15 s"); sleep(2)
+        tap(L.skip, "skip rest"); sleep(2)
         lockScreen(); shot("lock-after-skip"); unlockToApp()
 
         // 7. Next exercise
-        tap(button(L.next), "next exercise"); sleep(2); shot("app-exercise-2")
+        tap(L.next, "next exercise"); sleep(2); shot("app-exercise-2")
         lockScreen(); shot("lock-exercise-2"); unlockToApp()
         goHome(); expandIsland("exercise-2"); app.activate(); waitForeground()
 
         // 8. Finish the workout
-        tap(button(L.finish), "Finish"); tap(button(L.confirmFinish), "Finish and save"); sleep(3); shot("app-summary")
+        tap(L.finish, "Finish"); tap(L.confirmFinish, "Finish and save"); sleep(3); shot("app-summary")
         lockScreen(); shot("lock-finished")
         observe("Lock Screen shows '\(L.liveDone)'", sbContains(L.liveDone))
         unlockToApp()
-        tap(button(L.backHome), "summary → Today"); sleep(2)
+        tap(L.backHome, "summary → Today"); sleep(2)
         goHome(); shot("island-after-finish")
         sleep(5 * 60 + 20)   // the final card stays 5 minutes, then iOS removes it
         lockScreen(); shot("lock-5min-after-finish")
@@ -97,13 +97,13 @@ final class LiveActivityFlowTests: XCTestCase {
 
         // 9. Lifecycle: second workout, app killed mid-rest, relaunch (one card, not two), then discard
         startWorkout("2nd workout")
-        tap(button(L.set1), "tick set 1 (2nd workout)"); sleep(2)
+        tap(L.set1, "tick set 1 (2nd workout)"); sleep(2)
         app.terminate(); sleep(3)
         lockScreen(); shot("lock-app-killed-mid-rest"); unlockToHome()
         app.activate(); waitForeground(); sleep(6); shot("app-relaunched")
         lockScreen(); shot("lock-after-relaunch"); unlockToApp()
-        if !button(L.discard).waitForExistence(timeout: 5) { tap(button(L.resume), "resume workout after relaunch") }
-        tap(button(L.discard), "Discard workout"); tap(button(L.confirmDiscard), "confirm discard"); sleep(3)
+        if !waitFor(L.discard, 5) { tap(L.resume, "resume workout after relaunch") }
+        tap(L.discard, "Discard workout"); tap(L.confirmDiscard, "confirm discard"); sleep(3)
         shot("app-after-discard")
         lockScreen(); shot("lock-after-discard")
         observe("no workout card after discard", !sbContains(L.liveRest) && !sbContains(L.liveDone))
@@ -112,21 +112,50 @@ final class LiveActivityFlowTests: XCTestCase {
 
     // MARK: - App helpers
 
-    private func button(_ label: String) -> XCUIElement { app.webViews.buttons[label].firstMatch }
+    /// A control in the web view by its accessible name. Buttons with aria-pressed (the set ticks) are exposed as
+    /// toggles rather than buttons, so any element type with that exact label is accepted, buttons first.
+    private func button(_ label: String) -> XCUIElement {
+        let b = app.webViews.buttons[label].firstMatch
+        if b.exists { return b }
+        let any = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+        return any.exists ? any : b
+    }
+
+    private func waitFor(_ label: String, _ timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline { if button(label).exists { return true }; sleep(1) }
+        return button(label).exists
+    }
 
     private func startWorkout(_ name: String) {
-        let start = button(L.start)
-        if start.waitForExistence(timeout: 15) { tap(start, "Start workout (\(name))"); return }
+        if waitFor(L.start, 15) { tap(L.start, "Start workout (\(name))"); return }
         let anyway = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", L.trainAnyway)).firstMatch
         tap(anyway, "Train anyway (\(name))")
+    }
+
+    @discardableResult
+    private func tap(_ label: String, _ name: String, timeout: TimeInterval = 20) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        var element = button(label)
+        while !element.exists && Date() < deadline { sleep(1); element = button(label) }
+        return tap(element, name, timeout: 1)
     }
 
     @discardableResult
     private func tap(_ element: XCUIElement, _ name: String, timeout: TimeInterval = 20) -> Bool {
         let found = element.waitForExistence(timeout: timeout)
         check("tap: \(name)", found, found ? "" : "button not found")
+        if !found { dumpWebView(name) }
         if found { element.tap(); sleep(1) }
         return found
+    }
+
+    /// What the web view exposes, for a step that could not find its control.
+    private func dumpWebView(_ step: String) {
+        let dump = app.webViews.firstMatch.debugDescription
+        let lines = dump.split(separator: "\n").filter { $0.contains("label:") }.prefix(80)
+        print("IRONLOG-DEBUG web view while looking for '\(step)':")
+        lines.forEach { print("IRONLOG-DEBUG   \($0.trimmingCharacters(in: .whitespaces))") }
     }
 
     private func waitForeground() {

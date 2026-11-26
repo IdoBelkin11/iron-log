@@ -135,8 +135,9 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           mkdir -p "$RUNNER_TEMP/evidence"
           set +e
-          xcodebuild test -project uitests/IronLogUITests.xcodeproj -scheme LiveActivityUITests -destination "id=$UDID" \
-            -resultBundlePath "$RUNNER_TEMP/ui.xcresult" TEST_RUNNER_EVIDENCE_DIR="$RUNNER_TEMP/evidence" > "$RUNNER_TEMP/uitest.log" 2>&1
+          # TEST_RUNNER_<name> in xcodebuild's environment reaches the test as <name>
+          TEST_RUNNER_EVIDENCE_DIR="$RUNNER_TEMP/evidence" xcodebuild test -project uitests/IronLogUITests.xcodeproj \
+            -scheme LiveActivityUITests -destination "id=$UDID" -resultBundlePath "$RUNNER_TEMP/ui.xcresult" > "$RUNNER_TEMP/uitest.log" 2>&1
           code=$?
           grep -E "IRONLOG-|error:|Test Case .*(passed|failed)|\*\* TEST (SUCCEEDED|FAILED)" "$RUNNER_TEMP/uitest.log"
           exit $code
@@ -151,9 +152,27 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/evidence" || exit 0
           if ! ls *.png > /dev/null 2>&1 && [ -d "$RUNNER_TEMP/ui.xcresult" ]; then
-            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ui.xcresult" --output-path . || true
-            cat manifest.json 2>/dev/null | head -c 20000 || true
+            # the test could not write here: take the screenshots from the result bundle, named after their step
+            mkdir -p "$RUNNER_TEMP/xcr"
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ui.xcresult" --output-path "$RUNNER_TEMP/xcr" || true
+            python3 - "$RUNNER_TEMP/xcr" . <<'PY'
+          import json, os, re, shutil, sys
+          src, dst = sys.argv[1], sys.argv[2]
+          def walk(o):
+              if isinstance(o, dict):
+                  if 'exportedFileName' in o: yield o
+                  for v in o.values(): yield from walk(v)
+              elif isinstance(o, list):
+                  for v in o: yield from walk(v)
+          for a in walk(json.load(open(os.path.join(src, 'manifest.json')))):
+              name = a.get('suggestedHumanReadableName', '')
+              m = re.match(r'(\d\d-[^_]+?)(-springboard)?_\d+_', name)
+              if m:
+                  ext = os.path.splitext(a['exportedFileName'])[1]
+                  shutil.copy(os.path.join(src, a['exportedFileName']), os.path.join(dst, m.group(1) + (m.group(2) or '') + ext))
+          PY
           fi
+          for t in *-springboard.txt; do [ -f "$t" ] && { echo "== $t"; head -40 "$t"; }; done
           ls -la
           for f in *.png; do
             [ -f "$f" ] || continue
