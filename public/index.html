@@ -3743,10 +3743,16 @@ function planCore(P, mine, rec, target, startSi, tok, LOAD) {
     const cyc = Array.from({ length: n }, (_, k) => (last.si + 1 + k) % n);
     order = cyc.slice().sort((a, b) => { const A = lastOf[a], B = lastOf[b];
       if (!A !== !B) return A ? 1 : -1; if (A && B && (A.day !== B.day || A.at !== B.at)) return A.day - B.day || A.at - B.at; return cyc.indexOf(a) - cyc.indexOf(b); }); }
+  /* This week's plan comes first: while a session of the target day's week is still open, only the open sessions are offered (a
+     session done that week, checked or logged, is closed, exactly as in the weekly tracker). A closed session is never recommended
+     again, not even by return priority; when the open ones are still recovering, it is a rest day. Nothing done yet, or everything
+     done: the order above applies unchanged. */
+  const wkOf = (d) => wtKey(dayNoTs(d)); const doneWk = new Set(mine.filter((c) => wkOf(c.day) === wkOf(target)).map((c) => c.si));
+  if (doneWk.size && doneWk.size < n) order = order.filter((si) => !doneWk.has(si));
   const near = rec.filter((r) => r.day <= target && r.day > target - SCH.REC);
   const cands = order.map((si) => { const b = schedBlockers(LOAD[si], target, near); return { si, b, free: Math.max(target, ...Object.values(b)) }; });
   const base = { day: target, order: order.slice() };
-  if (tok && tok.armed) { const c = cands.find((x) => x.si === tok.si); if (c && c.free === target) return { ...base, si: c.si, rest: false, viaReturn: true }; }
+  if (tok && tok.armed && order.includes(tok.si)) { const c = cands.find((x) => x.si === tok.si); if (c && c.free === target) return { ...base, si: c.si, rest: false, viaReturn: true }; }
   const pick = cands.find((c) => c.free === target);
   if (pick) return { ...base, si: pick.si, rest: false };
   const soon = cands.reduce((a, c) => (c.free < a.free ? c : a));
