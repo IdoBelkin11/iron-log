@@ -17,7 +17,7 @@ final class LiveActivityFlowTests: XCTestCase {
     enum L {
         static let obStart = "מתחילים", startEmpty = "להתחיל ריק"
         static let start = "התחלת אימון", trainAnyway = "להתאמן בכל זאת", resume = "חזרה לאימון"
-        static let set1 = "סט 1", set2 = "סט 2", skip = "דילוג", plus15 = "+15 s", minus15 = "−15 s", next = "לתרגיל הבא"
+        static let set1 = "סט 1", set2 = "סט 2", set3 = "סט 3", skip = "דילוג", plus15 = "+15 s", minus15 = "−15 s", next = "לתרגיל הבא"
         static let finish = "סיום", confirmFinish = "לסיים ולשמור", backHome = "חזרה למסך הבית"
         static let discard = "ביטול אימון", confirmDiscard = "לבטל"
         // Live Activity labels the app sends
@@ -82,6 +82,14 @@ final class LiveActivityFlowTests: XCTestCase {
         tap(L.next, "next exercise"); sleep(2); shot("app-exercise-2")
         lockScreen(); shot("lock-exercise-2"); unlockToApp()
         goHome(); expandIsland("exercise-2"); app.activate(); waitForeground()
+
+        // 7 (cont.). Exercise 2's last set: the rest names the next exercise
+        tap(L.set1, "exercise 2: tick set 1"); tap(L.skip, "skip rest")
+        tap(L.set2, "exercise 2: tick set 2"); tap(L.skip, "skip rest")
+        tap(L.set3, "exercise 2: tick the last set"); sleep(2); shot("app-rest-before-exercise-3")
+        lockScreen(); shot("lock-rest-next-exercise"); unlockToApp()
+        goHome(); expandIsland("resting-next-exercise"); app.activate(); waitForeground()
+        tap(L.skip, "skip rest"); sleep(1)
 
         // 8. Finish the workout
         tap(L.finish, "Finish"); tap(L.confirmFinish, "Finish and save"); sleep(3); shot("app-summary")

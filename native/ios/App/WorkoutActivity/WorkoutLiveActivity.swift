@@ -250,21 +250,26 @@ struct WorkoutLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     if phase == .resting, let range = state.restRange {
-                        VStack(alignment: .leading, spacing: 4) {
+                        // Two rows only: the expanded island is short, and a third row was cut off in the simulator.
+                        // "Rest" is already in the phase label above, so this row carries what comes next.
+                        VStack(alignment: .leading, spacing: 6) {
                             HStack(alignment: .lastTextBaseline) {
-                                Text(state.restLabel).font(.caption.weight(.semibold)).foregroundStyle(IL.muted)
+                                Text(state.next ?? state.restLabel)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(IL.muted)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
                                 Spacer(minLength: 8)
                                 RestClock(range: range)
-                                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                                    .font(.system(size: 28, weight: .bold, design: .rounded))
                                     .monospacedDigit()
                                     .foregroundStyle(IL.rest)
                                     .multilineTextAlignment(.trailing)
+                                    .lineLimit(1)
                             }
                             RestBar(range: range)
-                            if let next = state.next, !next.isEmpty {
-                                Text(next).font(.caption2).foregroundStyle(IL.muted).lineLimit(1)
-                            }
                         }
+                        .padding(.horizontal, 4)
                         .environment(\.layoutDirection, state.rtl ? .rightToLeft : .leftToRight)
                     } else if !state.detail.isEmpty && phase != .finished {
                         Text(state.detail).font(.caption).foregroundStyle(IL.muted).lineLimit(1)
