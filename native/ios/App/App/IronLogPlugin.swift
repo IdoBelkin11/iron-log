@@ -1,7 +1,12 @@
 import ActivityKit
 import Capacitor
 import Foundation
+import os
 import UIKit
+
+/// One line per Live Activity change, readable with Console.app or `log show --predicate 'subsystem == "io.github.idobelkin11.ironlog"'`.
+/// No workout data beyond what the Lock Screen already shows.
+let liveLog = Logger(subsystem: "io.github.idobelkin11.ironlog", category: "LiveActivity")
 
 /// The bridge between Iron Log's web app and iOS.
 ///
@@ -203,10 +208,22 @@ final class LiveActivityController {
         let previous = tail
         let task = Task { @MainActor () -> LiveSyncResult in
             _ = await previous?.value
-            return await self.apply(state)
+            let result = await self.apply(state)
+            self.logSync(state, result)
+            return result
         }
         tail = task
         return await task.value
+    }
+
+    private func logSync(_ state: LiveWorkoutState?, _ result: LiveSyncResult) {
+        let running = Activity<WorkoutActivityAttributes>.activities.filter { $0.activityState == .active || $0.activityState == .stale }.count
+        let phase: String
+        if let c = state?.content {
+            phase = c.finishedAt != nil ? "finished" : c.pausedAt != nil ? "paused" : c.isResting(at: Date()) ? "resting" : "exercising"
+        } else { phase = "none" }
+        let restLeft = state?.content.restEnd.map { max(0, Int($0.timeIntervalSinceNow.rounded())) } ?? -1
+        liveLog.log("sync action=\(result.action, privacy: .public) running=\(running, privacy: .public) enabled=\(result.enabled, privacy: .public) workout=\(state?.workoutId ?? "-", privacy: .public) phase=\(phase, privacy: .public) restLeft=\(restLeft, privacy: .public) exercise=\(state?.content.exercise ?? "-", privacy: .public) next=\(state?.content.next ?? "-", privacy: .public) error=\(result.error ?? "-", privacy: .public)")
     }
 
     func status() -> [String: Any] {
@@ -301,6 +318,7 @@ final class LiveActivityController {
         let activityId = activity.id
         Task { @MainActor [weak self] in
             for await state in activity.activityStateUpdates {
+                liveLog.log("activity workout=\(workoutId, privacy: .public) state=\(String(describing: state), privacy: .public)")
                 guard state == .dismissed || state == .ended else { continue }
                 if state == .dismissed, let self = self, !self.endedByApp.contains(activityId) {
                     self.rememberDismissed(workoutId)   // swiped away by the user while running

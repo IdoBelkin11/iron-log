@@ -1,0 +1,209 @@
+import XCTest
+
+/// Iron Log's Live Activity, end to end in the iOS Simulator.
+///
+/// - Drives the real, freshly installed app through its own workout UI (disposable simulator data; no real user data).
+/// - Every step saves a screenshot and the texts SpringBoard exposes (Lock Screen / Dynamic Island).
+/// - Navigation checks print `IRONLOG-CHECK PASS|FAIL …` and fail the test when a step cannot be done.
+/// - What the Live Activity shows is judged from the screenshots and from the app's own log
+///   (`log show --predicate 'subsystem == "io.github.idobelkin11.ironlog"'`), both kept by the workflow.
+final class LiveActivityFlowTests: XCTestCase {
+    let app = XCUIApplication(bundleIdentifier: "io.github.idobelkin11.ironlog")
+    let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    private var shotNo = 0
+    private lazy var outDir: URL? = ProcessInfo.processInfo.environment["EVIDENCE_DIR"].map { URL(fileURLWithPath: $0) }
+
+    /// Hebrew labels: the app's default language (public/index.html, T.he).
+    enum L {
+        static let obStart = "מתחילים", startEmpty = "להתחיל ריק"
+        static let start = "התחלת אימון", trainAnyway = "להתאמן בכל זאת", resume = "חזרה לאימון"
+        static let set1 = "סט 1", set2 = "סט 2", skip = "דילוג", plus15 = "+15 s", minus15 = "−15 s", next = "לתרגיל הבא"
+        static let finish = "סיום", confirmFinish = "לסיים ולשמור", backHome = "חזרה למסך הבית"
+        static let discard = "ביטול אימון", confirmDiscard = "לבטל"
+        // Live Activity labels the app sends
+        static let liveRest = "מנוחה", liveWorkout = "אימון", liveDone = "האימון הושלם"
+    }
+
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+    }
+
+    // MARK: - The flow
+
+    func testLiveActivityThroughAWorkout() throws {
+        app.launch()
+
+        // 1. First launch → start with an empty history (fresh simulator install) → Today
+        tap(button(L.obStart), "first-run Start", timeout: 90)
+        tap(button(L.startEmpty), "Start empty (confirmation)")
+        sleep(2); shot("app-today")
+
+        // 1. Start a real workout from Today
+        startWorkout("1st workout")
+        check("workout screen is open", button(L.set1).waitForExistence(timeout: 20))
+        sleep(3); shot("app-workout")
+
+        // 2 + 3. Live Activity on the Lock Screen while exercising
+        lockScreen(); shot("lock-exercising")
+        observe("Lock Screen shows the workout label '\(L.liveWorkout)'", sbContains(L.liveWorkout))
+        unlockToApp()
+
+        // 4. Dynamic Island while exercising (app in the background)
+        goHome(); shot("island-compact-exercising")
+        expandIsland("exercising")
+        app.activate(); waitForeground()
+
+        // 5. Rest: tick set 1
+        tap(button(L.set1), "tick set 1 (rest starts)"); sleep(2); shot("app-rest")
+        goHome(); shot("island-compact-resting")
+        expandIsland("resting")
+        lockScreen(); shot("lock-rest-a")
+        observe("Lock Screen shows the rest label '\(L.liveRest)'", sbContains(L.liveRest))
+        sleep(8); shot("lock-rest-b-8s-later")
+
+        // 6. The rest runs out while the app is in the background (no update from the app: the stale date does it)
+        unlockToHome()
+        sleep(190)   // longest default rest is 180 s
+        shot("island-compact-after-rest-end")
+        lockScreen(); shot("lock-after-rest-end")
+        observe("after the rest: Lock Screen shows '\(L.liveWorkout)' again", sbContains(L.liveWorkout))
+        unlockToApp(); sleep(2); shot("app-after-rest-end")
+
+        // 5 (cont.). ±15 s and skip on the next set
+        tap(button(L.set2), "tick set 2 (second rest)"); sleep(2)
+        lockScreen(); shot("lock-rest-2"); unlockToApp()
+        tap(button(L.plus15), "+15 s"); sleep(2)
+        lockScreen(); shot("lock-rest-2-plus15"); unlockToApp()
+        tap(button(L.minus15), "−15 s"); sleep(2)
+        tap(button(L.skip), "skip rest"); sleep(2)
+        lockScreen(); shot("lock-after-skip"); unlockToApp()
+
+        // 7. Next exercise
+        tap(button(L.next), "next exercise"); sleep(2); shot("app-exercise-2")
+        lockScreen(); shot("lock-exercise-2"); unlockToApp()
+        goHome(); expandIsland("exercise-2"); app.activate(); waitForeground()
+
+        // 8. Finish the workout
+        tap(button(L.finish), "Finish"); tap(button(L.confirmFinish), "Finish and save"); sleep(3); shot("app-summary")
+        lockScreen(); shot("lock-finished")
+        observe("Lock Screen shows '\(L.liveDone)'", sbContains(L.liveDone))
+        unlockToApp()
+        tap(button(L.backHome), "summary → Today"); sleep(2)
+        goHome(); shot("island-after-finish")
+        sleep(5 * 60 + 20)   // the final card stays 5 minutes, then iOS removes it
+        lockScreen(); shot("lock-5min-after-finish")
+        observe("final card gone after 5 minutes", !sbContains(L.liveDone))
+        unlockToApp()
+
+        // 9. Lifecycle: second workout, app killed mid-rest, relaunch (one card, not two), then discard
+        startWorkout("2nd workout")
+        tap(button(L.set1), "tick set 1 (2nd workout)"); sleep(2)
+        app.terminate(); sleep(3)
+        lockScreen(); shot("lock-app-killed-mid-rest"); unlockToHome()
+        app.activate(); waitForeground(); sleep(6); shot("app-relaunched")
+        lockScreen(); shot("lock-after-relaunch"); unlockToApp()
+        if !button(L.discard).waitForExistence(timeout: 5) { tap(button(L.resume), "resume workout after relaunch") }
+        tap(button(L.discard), "Discard workout"); tap(button(L.confirmDiscard), "confirm discard"); sleep(3)
+        shot("app-after-discard")
+        lockScreen(); shot("lock-after-discard")
+        observe("no workout card after discard", !sbContains(L.liveRest) && !sbContains(L.liveDone))
+        unlockToApp()
+    }
+
+    // MARK: - App helpers
+
+    private func button(_ label: String) -> XCUIElement { app.webViews.buttons[label].firstMatch }
+
+    private func startWorkout(_ name: String) {
+        let start = button(L.start)
+        if start.waitForExistence(timeout: 15) { tap(start, "Start workout (\(name))"); return }
+        let anyway = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", L.trainAnyway)).firstMatch
+        tap(anyway, "Train anyway (\(name))")
+    }
+
+    @discardableResult
+    private func tap(_ element: XCUIElement, _ name: String, timeout: TimeInterval = 20) -> Bool {
+        let found = element.waitForExistence(timeout: timeout)
+        check("tap: \(name)", found, found ? "" : "button not found")
+        if found { element.tap(); sleep(1) }
+        return found
+    }
+
+    private func waitForeground() {
+        check("Iron Log in the foreground", app.wait(for: .runningForeground, timeout: 20))
+    }
+
+    // MARK: - Device helpers
+
+    private func pressSideButton() {
+        let sel = NSSelectorFromString("pressLockButton")
+        if XCUIDevice.shared.responds(to: sel) { XCUIDevice.shared.perform(sel) } else { check("side button available in this XCTest", false) }
+    }
+
+    /// Side button twice: the screen locks, then wakes on the Lock Screen (still locked).
+    private func lockScreen() {
+        pressSideButton(); sleep(2); pressSideButton(); sleep(3)
+        for label in ["Allow", "Always Allow"] where springboard.buttons[label].exists {
+            springboard.buttons[label].tap(); print("IRONLOG-NOTE tapped '\(label)' on the Live Activities prompt"); sleep(2)
+        }
+    }
+
+    /// From the Lock Screen to the Home Screen (no passcode on the simulator).
+    private func unlockToHome() {
+        XCUIDevice.shared.press(.home); sleep(2)
+        let bottom = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99))
+        bottom.press(forDuration: 0.05, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        sleep(2)
+    }
+
+    private func unlockToApp() { unlockToHome(); app.activate(); waitForeground(); sleep(1) }
+
+    private func goHome() { XCUIDevice.shared.press(.home); sleep(3) }
+
+    /// Long-press the Dynamic Island to show the expanded presentation, then close it.
+    private func expandIsland(_ name: String) {
+        let width = springboard.windows.firstMatch.frame.width > 0 ? springboard.windows.firstMatch.frame.width : 402
+        springboard.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: width / 2, dy: 30)).press(forDuration: 1.5)
+        sleep(1); shot("island-expanded-\(name)")
+        springboard.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 40, dy: 20)).tap()   // tap the status bar to close it
+        sleep(2)
+    }
+
+    // MARK: - Evidence
+
+    private func check(_ name: String, _ ok: Bool, _ detail: String = "") {
+        print("IRONLOG-CHECK \(ok ? "PASS" : "FAIL") \(name)\(detail.isEmpty ? "" : " — \(detail)")")
+        if !ok { XCTFail("\(name) \(detail)") }
+    }
+
+    /// Recorded, not asserted: whether SpringBoard exposes Live Activity texts to accessibility varies.
+    private func observe(_ name: String, _ seen: Bool) {
+        print("IRONLOG-OBSERVE \(seen ? "YES" : "NO") \(name)")
+    }
+
+    private func springboardTexts() -> [String] {
+        let dump = springboard.debugDescription
+        guard let re = try? NSRegularExpression(pattern: "label: '([^']*)'") else { return [] }
+        var seen = Set<String>(), out = [String]()
+        for m in re.matches(in: dump, range: NSRange(dump.startIndex..., in: dump)) {
+            if let r = Range(m.range(at: 1), in: dump) { let s = String(dump[r]); if !s.isEmpty && seen.insert(s).inserted { out.append(s) } }
+        }
+        return out
+    }
+
+    private func sbContains(_ text: String) -> Bool { springboardTexts().contains { $0.contains(text) } }
+
+    private func shot(_ name: String) {
+        shotNo += 1
+        let label = String(format: "%02d-%@", shotNo, name)
+        let screenshot = XCUIScreen.main.screenshot()
+        let image = XCTAttachment(screenshot: screenshot); image.name = label; image.lifetime = .keepAlways; add(image)
+        let texts = springboardTexts()
+        let text = XCTAttachment(string: texts.joined(separator: "\n")); text.name = label + "-springboard"; text.lifetime = .keepAlways; add(text)
+        if let dir = outDir {
+            try? screenshot.pngRepresentation.write(to: dir.appendingPathComponent(label + ".png"))
+            try? texts.joined(separator: "\n").write(to: dir.appendingPathComponent(label + "-springboard.txt"), atomically: true, encoding: .utf8)
+        }
+        print("IRONLOG-SHOT \(label) | springboard: \(texts.prefix(30).joined(separator: " | "))")
+    }
+}

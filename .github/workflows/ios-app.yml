@@ -60,7 +60,7 @@ jobs:
   build:
     needs: tests
     runs-on: macos-26          # Capacitor 8 needs Xcode 26 or newer
-    timeout-minutes: 45
+    timeout-minutes: 80
     defaults:
       run:
         working-directory: native
@@ -105,8 +105,9 @@ jobs:
             const d = JSON.parse(require("fs").readFileSync(0, "utf8")).devices;
             const all = Object.entries(d).filter(([r]) => r.includes("iOS")).flatMap(([, l]) => l);
             const pick = all.find((x) => /iPhone 1[6-9] Pro|iPhone 2\d Pro|iPhone 17/.test(x.name)) || all.find((x) => /iPhone/.test(x.name));
-            if (!pick) process.exit(1); console.log(pick.udid);')
+            if (!pick) process.exit(1); console.error("Device: " + pick.name); console.log(pick.udid);')
           echo "Simulator: $UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
@@ -124,6 +125,41 @@ jobs:
           if ! grep -qE "To Native -> +IronLog +(readBackup|liveSync|liveStatus)" "$LOG"; then
             echo "::error::No call from the web app reached the IronLog plugin"; exit 1; fi
           echo "IronLog calls received by Swift:"; grep -oE "To Native -> +IronLog +[A-Za-z]+" "$LOG" | sort | uniq -c
+      - name: Live Activity end to end (UI test drives a real workout; fresh install, disposable data)
+        timeout-minutes: 40
+        run: |
+          brew install xcodegen > /dev/null
+          (cd uitests && xcodegen generate)
+          xcrun simctl terminate "$UDID" io.github.idobelkin11.ironlog || true
+          xcrun simctl uninstall "$UDID" io.github.idobelkin11.ironlog
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p "$RUNNER_TEMP/evidence"
+          set +e
+          xcodebuild test -project uitests/IronLogUITests.xcodeproj -scheme LiveActivityUITests -destination "id=$UDID" \
+            -resultBundlePath "$RUNNER_TEMP/ui.xcresult" TEST_RUNNER_EVIDENCE_DIR="$RUNNER_TEMP/evidence" > "$RUNNER_TEMP/uitest.log" 2>&1
+          code=$?
+          grep -E "IRONLOG-|error:|Test Case .*(passed|failed)|\*\* TEST (SUCCEEDED|FAILED)" "$RUNNER_TEMP/uitest.log"
+          exit $code
+      - name: Live Activity log from the app (os_log)
+        if: always() && env.UDID != ''
+        run: |
+          xcrun simctl spawn "$UDID" log show --last 2h --info --style compact \
+            --predicate 'subsystem == "io.github.idobelkin11.ironlog"' > "$RUNNER_TEMP/live-activity.log" 2>&1 || true
+          grep -E "sync action=|activity workout=" "$RUNNER_TEMP/live-activity.log" | sed -E 's/^.*(sync action=|activity workout=)/\1/' || true
+      - name: Evidence screenshots (also printed as base64 so the run log carries them)
+        if: always() && env.UDID != ''
+        run: |
+          cd "$RUNNER_TEMP/evidence" || exit 0
+          if ! ls *.png > /dev/null 2>&1 && [ -d "$RUNNER_TEMP/ui.xcresult" ]; then
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ui.xcresult" --output-path . || true
+            cat manifest.json 2>/dev/null | head -c 20000 || true
+          fi
+          ls -la
+          for f in *.png; do
+            [ -f "$f" ] || continue
+            sips -Z 900 -s format jpeg -s formatOptions 55 "$f" --out "$RUNNER_TEMP/$f.jpg" > /dev/null
+            echo "IRONLOG-IMG-BEGIN $f"; base64 -b 120 -i "$RUNNER_TEMP/$f.jpg"; echo "IRONLOG-IMG-END $f"
+          done
       - name: Keep the build log and screenshot
         if: always()
         uses: actions/upload-artifact@v4
@@ -134,6 +170,9 @@ jobs:
             ${{ runner.temp }}/xcode.txt
             ${{ runner.temp }}/first-launch.png
             ${{ runner.temp }}/app-console.log
+            ${{ runner.temp }}/uitest.log
+            ${{ runner.temp }}/live-activity.log
+            ${{ runner.temp }}/evidence
           if-no-files-found: ignore
           retention-days: 14
 
