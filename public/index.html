@@ -624,33 +624,37 @@ const EQUIP = [
   { k: 'csrowm', he: 'מכונת חתירה עם תמיכת חזה', en: 'Chest-supported row machine', st: 'conf' },
   { k: 'legextm', he: 'פשיטת ברכיים עם גב מוטה', en: 'Leg extension, reclining back', st: 'conf' },
   { k: 'pendulum', he: 'סקוואט פנדולום (גיבוי בלבד)', en: 'Pendulum squat (backup only)', st: 'conf' },
-  { k: 'latmachine', he: 'מכונת הרחקה צידית (חלופה בלבד)', en: 'Lateral-raise machine (fallback only)', st: 'conf' },
+  { k: 'latmachine', he: 'מכונת הרחקה צידית', en: 'Lateral-raise machine', st: 'conf' },
   { k: 'ohtrim', he: 'מכונת טריצפס מעל הראש', en: 'Overhead triceps machine', st: 'na' },
   { k: 'smith', he: 'מכונת סמית׳', en: 'Smith machine', st: 'conf' },
   { k: 'backext', he: 'ספסל פשיטת גו 45°', en: '45° back extension bench', st: 'unch', dec: 'E4' },
   { k: 'chestpress', he: 'מכונת לחיצת חזה', en: 'Chest press machine', st: 'conf' },
   { k: 'pecdeck', he: 'פק דק (פרפר במכונה)', en: 'Pec deck (machine fly)', st: 'conf' },
-  { k: 'revpec', he: 'פק דק הפוך', en: 'Reverse pec deck', st: 'unch', dec: 'E5' },
-  { k: 'pulldown', he: 'פולי עליון', en: 'Lat pulldown', st: 'unch', dec: 'E5' },
-  { k: 'cablerow', he: 'חתירה בכבל בישיבה', en: 'Seated cable row', st: 'unch', dec: 'E5' },
-  { k: 'shoulderpress', he: 'מכונת לחיצת כתפיים', en: 'Shoulder press machine', st: 'unch', dec: 'E5' },
-  { k: 'hack', he: 'מכונת האק סקוואט', en: 'Hack squat', st: 'unch', dec: 'E5' },
-  { k: 'legpress', he: 'לחיצת רגליים 45°', en: '45° leg press', st: 'unch', dec: 'E5' },
-  { k: 'legcurl', he: 'כפיפת ברכיים בישיבה', en: 'Seated leg curl', st: 'unch', dec: 'E5' },
-  { k: 'calfm', he: 'מכונת הרמת עקבים בעמידה', en: 'Standing calf raise machine', st: 'unch', dec: 'E5' },
-  { k: 'cables', he: 'עמדות כבלים מתכווננות', en: 'Adjustable cable stations', st: 'unch', dec: 'E5' },
+  { k: 'revpec', he: 'פק דק הפוך', en: 'Reverse pec deck', st: 'conf'  },
+  { k: 'pulldown', he: 'פולי עליון', en: 'Lat pulldown', st: 'conf'  },
+  { k: 'cablerow', he: 'חתירה בכבל בישיבה', en: 'Seated cable row', st: 'conf'  },
+  { k: 'shoulderpress', he: 'מכונת לחיצת כתפיים', en: 'Shoulder press machine', st: 'na'  },
+  { k: 'hack', he: 'מכונת האק סקוואט', en: 'Hack squat', st: 'excl', fixed: true },
+  { k: 'legpress', he: 'לחיצת רגליים 45°', en: '45° leg press', st: 'excl', fixed: true },
+  { k: 'legcurl', he: 'כפיפת ברכיים בישיבה', en: 'Seated leg curl', st: 'conf'  },
+  { k: 'calfm', he: 'מכונת הרמת עקבים בעמידה', en: 'Standing calf raise machine', st: 'conf'  },
+  { k: 'cables', he: 'עמדות כבלים מתכווננות', en: 'Adjustable cable stations', st: 'conf'  },
   { k: 'pullupbar', he: 'מוט מתח', en: 'Pull-up bar', st: 'unch', dec: 'E5' },
   { k: 'dip', he: 'מתקן מקבילים', en: 'Dip station', st: 'unch', dec: 'E5' },
-  { k: 'lyingcurl', he: 'מכונת כפיפת ברכיים בשכיבה', en: 'Lying leg curl machine', st: 'unch', dec: 'E5' },
+  { k: 'lyingcurl', he: 'מכונת כפיפת ברכיים בשכיבה', en: 'Lying leg curl machine', st: 'conf'  },
   { k: 'captain', he: 'כיסא קפטן', en: "Captain's chair", st: 'unch', dec: 'E5' },
-  // Revision 2: hip machines are "if available" (cable versions or skip). Seated calf machine was used in v1, so assumed available.
-  { k: 'hipabdm', he: 'מכונת הרחקת ירכיים', en: 'Hip abduction machine', st: 'unch', rev2: true },
-  { k: 'hipaddm', he: 'מכונת קירוב ירכיים', en: 'Hip adduction machine', st: 'unch', rev2: true },
-  { k: 'seatcalfm', he: 'מכונת הרמת עקבים בישיבה', en: 'Seated calf raise machine', st: 'unch', rev2: true, v1: true },
+  // Hip and calf machines: confirmed available (26 Nov 2026 checklist).
+  { k: 'hipabdm', he: 'מכונת הרחקת ירכיים', en: 'Hip abduction machine', st: 'conf', rev2: true  },
+  { k: 'hipaddm', he: 'מכונת קירוב ירכיים', en: 'Hip adduction machine', st: 'conf', rev2: true  },
+  { k: 'seatcalfm', he: 'מכונת הרמת עקבים בישיבה', en: 'Seated calf raise machine', st: 'conf', rev2: true, v1: true  },
   // Final refinement: generic machine types used by the new alternatives (no model or brand assumed)
-  { k: 'inclpress', he: 'מכונת לחיצת חזה בשיפוע', en: 'Incline chest press machine', st: 'unch' },
-  { k: 'mpulldownm', he: 'מכונת פולי עם ידיות עצמאיות', en: 'Pulldown machine, independent handles', st: 'unch' },
-  { k: 'abmachine', he: 'מכונת כפיפות בטן', en: 'Ab crunch machine', st: 'unch' }
+  { k: 'inclpress', he: 'מכונת לחיצת חזה בשיפוע', en: 'Incline chest press machine', st: 'conf'  },
+  { k: 'mpulldownm', he: 'מכונת פולי עם ידיות עצמאיות', en: 'Pulldown machine, independent handles', st: 'na'  },
+  { k: 'g80lyingchest', he: 'מכונת לחיצת חזה בשכיבה GYM80', en: 'GYM80 Pure Kraft Lying Inner Chest', st: 'conf' },
+  { k: 'g80standchest', he: 'מכונת לחיצת חזה בעמידה GYM80', en: 'GYM80 Standing Chest Press', st: 'conf' },
+  { k: 'g80shpress', he: 'מכונת לחיצת כתפיים בפלטות GYM80', en: 'GYM80 Plate Loaded Shoulder Press', st: 'conf' },
+  { k: 'g80highrow', he: 'מכונת חתירה גבוהה GYM80', en: 'GYM80 High Row', st: 'conf' },
+  { k: 'abmachine', he: 'מכונת כפיפות בטן', en: 'Ab crunch machine', st: 'na'  }
 ];
 
 /* Rest categories (Upgrade Proposal §4–6 dosing rules). Seconds; editable in Settings. */
@@ -738,7 +742,7 @@ ex('dbbench', { rc: 'mach', rir: '1–2', mus: [['chest'], ['triceps', 'fdelt']]
 ex('npulldown', { rc: 'mach', rir: '1–2', mus: [['back'], ['biceps']], alts: ['pulldown', 'sapulldown', 'pullup'], he: 'פולי עליון באחיזה ניטרלית', en: 'Neutral-grip lat pulldown', cls: 'mach', zero: true, inc: 'mach', eq: ['pulldown'], note: { en: 'Parallel handles', he: 'ידיות מקבילות' } });
 A('csrow', { v1: true, he: 'חתירה עם משקולות יד על ספסל משופע', en: 'Chest-supported DB row', cls: 'fw', zero: false, inc: 'db', note: { en: 'Independent dumbbells', he: 'משקולות עצמאיות' } });
 ex('dbpress', { rc: 'mach', rir: '1–2', mus: [['fdelt'], ['triceps', 'sdelt']], alts: ['mshpress', 'military'], v1: true, he: 'לחיצת כתפיים בישיבה עם משקולות יד', en: 'Seated DB shoulder press', cls: 'fw', zero: false, inc: 'db', note: { en: 'Free dumbbells, slight inward arc', he: 'משקולות חופשיות, קשת קלה פנימה' } });
-A('mlatraise', { dropOk: true, he: 'מכונת הרחקה צידית', en: 'Lateral-raise machine', cls: 'mach', zero: true, inc: 'mach', eq: ['latmachine'], note: { en: 'Confirmed at your gym; first fallback', he: 'אושרה בחדר הכושר שלך; חלופה ראשונה' } });
+ex('mlatraise', { dropOk: true, he: 'מכונת הרחקה צידית', en: 'Lateral-raise machine', cls: 'mach', zero: true, inc: 'mach', rc: 'small', rir: '1 (last 0)', eq: ['latmachine'], mus: [['sdelt'], ['traps']], alts: [] });
 ex('dblatraise', { rc: 'small', rir: '1 (last 0)', mus: [['sdelt'], ['traps']], alts: ['latraise', 'mlatraise'], dropOk: true, he: 'הרחקה צידית עם משקולות יד', en: 'DB lateral raise', cls: 'iso', zero: true, inc: 'db', note: { en: 'No cable, so tension is lower at the bottom', he: 'בלי כבל, לכן המתח בתחתית נמוך יותר' } });
 ex('saohtri', { rc: 'iso', rir: '1 (last 0)', mus: [['triceps'], []], alts: ['ohtri', 'skull'], he: 'פשיטת מרפק ביד אחת מעל הראש בכבל', en: 'Single-arm overhead cable extension', cls: 'mach', zero: true, inc: 'mach', eq: ['cables'], note: { en: 'Facing away from a low or mid pulley, elbow fixed beside the head', he: 'גב לגלגלת נמוכה או אמצעית, מרפק קבוע ליד הראש' } });
 ex('baycurl', { rc: 'iso', rir: '1 (last 0)', mus: [['biceps'], []], alts: ['inccurl', 'ezcurl'], he: 'כפיפת מרפקים בכבל מאחורי הגוף', en: 'Bayesian cable curl', cls: 'mach', zero: true, inc: 'mach', eq: ['cables'], note: { en: 'Facing away from a low pulley, arm behind the body', he: 'גב לגלגלת נמוכה, הזרוע מאחורי הגוף' } });
@@ -754,7 +758,7 @@ A('declcrunch', { he: 'כפיפות בטן על ספסל שלילי עם משק�
 A('inclsmith', { he: 'לחיצת חזה בשיפוע בסמית׳', en: 'Incline Smith press', cls: 'bb', zero: false, inc: 'bbU', eq: ['smith'], note: { en: 'Fixed vertical bar path', he: 'מסלול מוט אנכי קבוע' } });
 A('dips', { v1: true, he: 'מקבילים עם משקל', en: 'Weighted dip', cls: 'fw', zero: false, inc: 'plate', added: true, eq: ['dip'], note: { en: 'Torso leaning 20–30°, shoulders just below the elbows at the bottom', he: 'גו נוטה 20–30°, כתפיים מעט מתחת למרפקים בתחתית' } });
 A('crossover', { v1: true, he: 'קרוס־אובר בכבלים', en: 'Cable crossover', cls: 'mach', zero: true, inc: 'mach', eq: ['cables'], note: { en: 'High pulleys, constant elbow angle, hands meet in front of the lower chest', he: 'גלגלות עליונות, זווית מרפק קבועה, ידיים נפגשות מול החזה התחתון' } });
-A('vbarpush', { he: 'פשיטת מרפקים בכבל עם מוט ישר או V', en: 'Bar pushdown (straight or V attachment)', cls: 'mach', zero: true, inc: 'mach', eq: ['cables'], note: { en: 'As the rope pushdown, hands closer together', he: 'כמו עם חבל, ידיים קרובות יותר' } });
+ex('vbarpush', { he: 'פשיטת מרפקים בכבל עם מוט ישר', en: 'Cable pushdown, straight bar', cls: 'mach', zero: true, inc: 'mach', rc: 'iso', rir: '1 (last 0)', eq: ['cables'], mus: [['triceps'], []], alts: [] });
 ex('sapulldown', { rc: 'iso', rir: '1 (last 0)', mus: [['back'], ['biceps']], alts: ['pullover'], he: 'משיכת כבל ביד אחת', en: 'Single-arm cable pulldown', cls: 'mach', zero: true, inc: 'mach', eq: ['cables'], note: { en: 'Half-kneeling, torso rotates slightly toward the stretch', he: 'חצי כריעה, הגו מסתובב מעט לכיוון המתיחה' } });
 A('row', { v1: true, he: 'חתירה במוט', en: 'Barbell row', cls: 'bb', zero: false, inc: 'bbU', note: { en: 'Hinged to about 20° above horizontal', he: 'גו כפוף לכ־20° מעל האופק' } });
 A('cablerdf', { he: 'פרפר אחורי בכבלים', en: 'Cable rear-delt fly', cls: 'mach', zero: true, inc: 'mach', eq: ['cables'], note: { en: 'Cables cross at head height', he: 'הכבלים מצטלבים בגובה הראש' } });
@@ -809,22 +813,43 @@ A('bbwrist', { he: 'כפיפת שורש כף יד עם מוט', en: 'Barbell wri
 A('dbseatcalf', { he: 'הרמת עקבים בישיבה עם משקולות יד', en: 'Seated DB calf raise', cls: 'iso', zero: true, inc: 'db', mus: [['calves'], []], note: { en: 'Knees bent like the seated machine; dumbbells on the knees', he: 'ברכיים כפופות כמו במכונה בישיבה; משקולות על הברכיים' } });
 A('mcrunch', { he: 'כפיפות בטן במכונה', en: 'Ab crunch machine', cls: 'mach', zero: true, inc: 'mach', eq: ['abmachine'], mus: [['abs'], []], note: { en: 'Fixed path; load set with the pin', he: 'מסלול קבוע; העומס נקבע בפין' } });
 A('revcrunch', { he: 'כפיפות בטן הפוכות על ספסל', en: 'Bench reverse crunch', cls: 'bw', zero: true, inc: 'none', mus: [['abs'], []], note: { en: 'The pelvis curls up toward the ribs; no swinging', he: 'האגן מתגלגל למעלה לכיוון הצלעות; בלי תנופה' } });
+
+// ---- 26 Nov 2026: machines from the equipment checklist. Rest class, RIR and weight step = the slot each one replaces
+//      (bench 2.5 kg, flat DB press 2 kg, seated cable row per machine); shoulder press 5 kg (approved). ----
+ex('lyingchest', { he: 'לחיצת חזה בשכיבה GYM80', en: 'GYM80 Lying Inner Chest', cls: 'mach', zero: true, inc: 'bbU', emptyStart: true, rc: 'heavy', rir: '2', eq: ['g80lyingchest'], mus: [['chest'], ['triceps', 'fdelt']], alts: [],
+  cue: { en: 'Lying on the bench, handles at mid-chest, blades back and down → press until the arms are nearly straight', he: 'בשכיבה על הספסל, ידיות בגובה אמצע החזה, שכמות לאחור ולמטה ← לחיצה עד ידיים כמעט ישרות' },
+  avoid: { en: 'Shoulders rolling forward, bouncing at the bottom', he: 'כתפיים מתגלגלות קדימה, הקפצה בתחתית' } });
+ex('stchest', { he: 'לחיצת חזה בעמידה GYM80', en: 'GYM80 Standing Chest Press', cls: 'mach', zero: true, inc: 'db', rc: 'mach', rir: '1–2', eq: ['g80standchest'], mus: [['chest'], ['triceps', 'fdelt']], alts: [],
+  cue: { en: 'Standing, staggered stance, both handles at chest height → press both arms forward together to near lockout', he: 'בעמידה, רגליים בפיסוק קדמי, שתי הידיות בגובה החזה ← לחיצה קדימה של שתי הידיים יחד עד כמעט נעילה' },
+  avoid: { en: 'Leaning into the press, elbows flaring high', he: 'הישענות לתוך הלחיצה, מרפקים פתוחים גבוה' } });
+ex('plshpress', { he: 'לחיצת כתפיים במכונת פלטות GYM80', en: 'GYM80 Plate Loaded Shoulder Press', cls: 'mach', zero: true, inc: 'plate5', rc: 'mach', rir: '1–2', eq: ['g80shpress'], mus: [['fdelt'], ['triceps', 'sdelt']], alts: [],
+  cue: { en: 'Seated against the inclined back pad, handles at ear level → both arms press up together to near lockout', he: 'בישיבה צמוד לכרית הגב המשופעת, ידיות בגובה האוזניים ← שתי הידיים לוחצות למעלה יחד עד כמעט נעילה' },
+  avoid: { en: 'Lower back arching off the pad, half reps', he: 'קשת בגב התחתון מהכרית, חצאי חזרות' } });
+ex('highrow', { he: 'חתירה גבוהה GYM80', en: 'GYM80 High Row', cls: 'mach', zero: true, inc: 'mach', rc: 'mach', rir: '1–2', eq: ['g80highrow'], mus: [['back'], ['rdelt', 'biceps']], alts: [],
+  cue: { en: 'Seated, chest on the pad, arms reaching up and forward → pull the handles down and back to the sides of the chest', he: 'בישיבה, חזה על הכרית, ידיים מושטות למעלה וקדימה ← משיכת הידיות למטה ולאחור אל צידי החזה' },
+  avoid: { en: 'Leaning back to move the weight, shrugging', he: 'הישענות לאחור כדי להזיז את המשקל, הרמת כתפיים' } });
 /* Alternatives per slot, in fallback order (the first available one also fills the slot when the primary's equipment is missing).
    Same training purpose as the slot, spread across machines, cables, dumbbells, barbells and bodyweight. Leg press, hip thrust and
    overhead-triceps machines stay out; hack squat and Bulgarian split squat stay behind the knee flag. */
 const ALTS = {
   bench: ['dbbench', 'mpress', 'smithbench'], dbbench: ['mpress', 'bench', 'smithbench', 'dips'], incline: ['inclmpress', 'inclsmith', 'inclbb'],
   pecdeck: ['crossover', 'lowcablefly', 'dbfly'],
-  pullup: ['pulldown', 'npulldown', 'mpulldown'], npulldown: ['pulldown', 'mpulldown', 'pullup'], sapulldown: ['pullover', 'dbpullover'],
+  pullup: ['pulldown', 'npulldown'], npulldown: ['pulldown', 'pullup'], sapulldown: ['pullover', 'dbpullover'],
   tbarrow: ['csrow', 'cablerow', 'dbrow', 'row'], cablerow: ['tbarrow', 'csrow', 'dbrow', 'row'],
   revpec: ['cablerdf', 'dbrdf', 'facepull'], shrug: ['bbshrug', 'smithshrug'],
-  dbpress: ['mshpress', 'smithohp', 'military'], latraise: ['mlatraise', 'dblatraise'], dblatraise: ['latraise', 'mlatraise'],
+  dbpress: ['smithohp', 'military'], latraise: ['mlatraise', 'dblatraise'], dblatraise: ['latraise', 'mlatraise'],
   ohtri: ['saohtri', 'dbohtri', 'skull'], saohtri: ['ohtri', 'dbohtri', 'skull'], pushdown: ['vbarpush', 'sapushdown', 'skull'],
   baycurl: ['inccurl', 'mpreacher', 'ezcurl'], mpreacher: ['preacher', 'baycurl', 'ezcurl'], hammer: ['ropehammer', 'revcurl'], wristcurl: ['cablewrist', 'bbwrist'],
   rdl: ['dbrdl', 'smithrdl', 'backext', 'pullthrough'], backext: ['pullthrough', 'dbrdl', 'smithrdl'],
-  seatcalf: ['dbseatcalf', 'calf', 'smithcalf'], crunch: ['mcrunch', 'declcrunch', 'hlr'], hlr: ['captain', 'revcrunch']
+  seatcalf: ['dbseatcalf', 'calf', 'smithcalf'],
+  lyingchest: ['bench', 'dbbench', 'mpress', 'smithbench'], stchest: ['dbbench', 'mpress', 'bench', 'smithbench', 'dips'],
+  plshpress: ['dbpress', 'smithohp', 'military'], highrow: ['cablerow', 'tbarrow', 'csrow', 'dbrow', 'row'],
+  mlatraise: ['latraise', 'dblatraise'], vbarpush: ['skull', 'ohtri'], skull: ['ohtri'], crunch: ['declcrunch', 'hlr'], hlr: ['captain', 'revcrunch']
 };
 Object.entries(ALTS).forEach(([id, l]) => (X[id].alts = l));
+X.squat.altsKnee = X.squat.altsKnee.filter((a) => a !== 'hack' && a !== 'bss');
+X.hack.excluded = true; X.bss.excluded = true;
+Object.assign(X.skull, { alt: false, rc: 'iso', rir: '1 (last 0)' });   /* the second triceps exercise in Push (slot of the single-arm overhead extension) */
 // ---- History only: v1 exercises kept so past workouts still show (never offered, never in the library, no alternatives) ----
 ex('deadlift', { historyOnly: true, v1: true, he: 'דדליפט', en: 'Deadlift', cls: 'bb', zero: false, inc: 'bbL', rc: 'heavy', rir: '2', mus: [['hams', 'glutes'], ['back']], alts: [],
   cue: { en: 'Logged in an earlier version of the app; not part of the current programs', he: 'נרשם בגרסה קודמת של האפליקציה; לא חלק מהתוכניות הנוכחיות' }, avoid: { en: '—', he: '—' } });
@@ -841,28 +866,28 @@ for (const e of Object.values(X)) if (!e.mus) throw new Error('No muscles for ' 
    pattern; the slot keeps its sets, reps and rest, and the RIR floor follows the exercise actually done. quadFlag = high knee demand:
    listed only behind a warning in the quad slot, never a default. ---- */
 const PATTERNS = [
-  ['quad', 'סלוט ארבע ראשי (מותנה בנוחות)', 'Quad slot (comfort-gated)', ['squat', 'legext', 'smithff', 'goblet', 'smithsquat']],
-  ['quadFlag', 'ארבע ראשי — עומס ברך גבוה', 'Quads — high knee demand', ['pendsquat', 'hack', 'lunge', 'smithsplit', 'bss', 'sissy']],
+  ['quad', 'סלוט ארבע ראשי', 'Quad slot', ['squat', 'legext', 'smithff', 'goblet', 'smithsquat']],
+  ['quadFlag', 'ארבע ראשי — עומס ברך גבוה', 'Quads — high knee demand', ['pendsquat', 'lunge', 'smithsplit', 'sissy']],
   ['hinge', 'כפיפת אגן', 'Hip hinge', ['rdl', 'dbrdl', 'smithrdl', 'backext', 'pullthrough']],
   ['kneeflex', 'כפיפת ברך', 'Knee flexion', ['seatcurl', 'lyingcurl', 'cablecurl']],
   ['hipabd', 'הרחקת ירך', 'Hip abduction', ['hipabd', 'cablehipabd']],
   ['hipadd', 'קירוב ירך', 'Hip adduction', ['hipadd', 'cablehipadd']],
   ['calves', 'שוקיים', 'Calves', ['calf', 'seatcalf', 'dbseatcalf', 'smithcalf', 'slcalf']],
-  ['hpress', 'לחיצה אופקית', 'Horizontal press', ['bench', 'dbbench', 'mpress', 'smithbench', 'dips']],
+  ['hpress', 'לחיצה אופקית', 'Horizontal press', ['lyingchest', 'stchest', 'bench', 'dbbench', 'mpress', 'smithbench', 'dips']],
   ['ipress', 'לחיצה בשיפוע', 'Incline press', ['incline', 'inclmpress', 'inclsmith', 'inclbb']],
   ['fly', 'פרפר חזה', 'Chest fly', ['pecdeck', 'crossover', 'lowcablefly', 'dbfly']],
-  ['ohpress', 'לחיצה מעל הראש', 'Overhead press', ['dbpress', 'mshpress', 'smithohp', 'military']],
-  ['sdelt', 'כתף צידית', 'Side delts', ['latraise', 'dblatraise', 'mlatraise']],
+  ['ohpress', 'לחיצה מעל הראש', 'Overhead press', ['plshpress', 'dbpress', 'smithohp', 'military']],
+  ['sdelt', 'כתף צידית', 'Side delts', ['mlatraise', 'latraise', 'dblatraise']],
   ['rdelt', 'כתף אחורית', 'Rear delts', ['revpec', 'cablerdf', 'dbrdf', 'facepull']],
-  ['vpull', 'משיכה אנכית', 'Vertical pull', ['pullup', 'pulldown', 'npulldown', 'mpulldown']],
+  ['vpull', 'משיכה אנכית', 'Vertical pull', ['pullup', 'pulldown', 'npulldown']],
   ['latiso', 'בידוד גב רחב', 'Lat isolation', ['sapulldown', 'pullover', 'dbpullover']],
-  ['row', 'חתירה אופקית', 'Horizontal row', ['tbarrow', 'csrow', 'cablerow', 'row', 'dbrow']],
-  ['triceps', 'יד אחורית', 'Triceps', ['ohtri', 'saohtri', 'dbohtri', 'pushdown', 'vbarpush', 'sapushdown', 'skull']],
+  ['row', 'חתירה', 'Rows', ['tbarrow', 'highrow', 'csrow', 'cablerow', 'row', 'dbrow']],
+  ['triceps', 'יד אחורית', 'Triceps', ['pushdown', 'vbarpush', 'sapushdown', 'ohtri', 'saohtri', 'dbohtri', 'skull']],
   ['biceps', 'יד קדמית', 'Biceps', ['baycurl', 'inccurl', 'ezcurl', 'mpreacher', 'preacher', 'hammer', 'ropehammer', 'revcurl']],
   ['traps', 'טרפז', 'Traps', ['shrug', 'bbshrug', 'smithshrug']],
   ['forearms', 'אמות', 'Forearms', ['wristcurl', 'cablewrist', 'bbwrist']],
-  ['abs', 'בטן', 'Abs', ['crunch', 'mcrunch', 'declcrunch', 'hlr', 'captain', 'revcrunch']],
-  ['excluded', 'הוצאו מהתוכניות', 'Excluded from programs', ['legpress', 'lpcalf']]
+  ['abs', 'בטן', 'Abs', ['crunch', 'declcrunch', 'hlr', 'captain', 'revcrunch']],
+  ['excluded', 'הוצאו מהתוכניות', 'Excluded from programs', ['legpress', 'lpcalf', 'hack', 'bss']]
 ];
 const patternOf = (id) => PATTERNS.find((p) => p[3].includes(id));
 /* Equipment category (proposal "Alternatives by equipment"), derived from the exercise's equipment. */
@@ -917,29 +942,29 @@ const NOTES = {
 const PAIR_SETUP = { dualCable: { en: 'One dual cable station: rope on the high pulley on one side, single handle on the low pulley on the other. Set both once; nothing changes between sets. If only one cable is free, do them one after the other.',
   he: 'עמדת כבלים כפולה: חבל בגלגלת העליונה בצד אחד, ידית בגלגלת התחתונה בצד השני. מכוונים פעם אחת, ובין הסטים לא משנים כלום. אם פנוי רק כבל אחד, עושים אחד אחרי השני.' } };
 const I = (ex, sets, reps, o) => Object.assign({ ex, sets, reps, pair: null, drop: false, gated: false, avail: false }, o || {});
-const SESS_U = () => [I('bench',3,'5–8'), I('pullup',3,'5–8'), I('tbarrow',3,'6–10'), I('dbpress',3,'6–10',{n:'backPad'}), I('latraise',4,'10–15',{drop:true}), I('ohtri',3,'8–12'), I('baycurl',3,'8–12')];
-const SESS_L = () => [I('squat',3,'5–8',{gated:true,swapAs:{legext:{reps:'8–12'}},n:'depth'}), I('rdl',3,'6–10'), I('seatcurl',3,'8–12'), I('hipadd',3,'10–15',{avail:true}), I('calf',4,'8–12'), I('crunch',3,'10–15')];
-const SESS_LG = () => [I('lyingcurl',3,'8–12'), I('backext',3,'8–12'), I('legext',3,'10–15',{gated:true,n:'pauseTop'}), I('hipabd',3,'10–15',{avail:true}), I('seatcalf',4,'10–15'), I('hlr',3,'10–15')];
+const SESS_U = (fly) => [I('lyingchest',3,'5–8'), I('pullup',3,'5–8'), I('tbarrow',3,'6–10'), I('plshpress',3,'6–10',{n:'backPad'}), I('mlatraise',4,'10–15',{drop:true}), ...(fly ? [I('pecdeck',2,'8–12',{n:'flySqueeze'})] : []), I('vbarpush',3,'8–12'), I('baycurl',3,'8–12')];
+const SESS_L = () => [I('squat',3,'5–8',{gated:true,swapAs:{legext:{reps:'8–12'}},n:'depth'}), I('rdl',3,'6–10'), I('seatcurl',3,'8–12'), I('hipadd',3,'10–15'), I('calf',4,'8–12'), I('crunch',3,'10–15')];
+const SESS_LG = () => [I('lyingcurl',3,'8–12'), I('backext',3,'8–12'), I('legext',3,'10–15',{gated:true,n:'pauseTop'}), I('hipabd',3,'10–15'), I('seatcalf',4,'10–15'), I('hlr',3,'10–15')];
 const MIF_L = { squat: { legext: 57, drop: 49 }, hipadd: { drop: 59 } };
 const MIF_LG = { legext: { drop: 43 }, hipabd: { drop: 45 } };
 const PROGRAMS = {
   5: { he: '5 ימים', en: '5 days', week: { he: 'א׳ עליון · ב׳ תחתון · ד׳ דחיפה · ה׳ משיכה · ו׳ רגליים', en: 'Sun Upper · Mon Lower · Wed Push · Thu Pull · Fri Legs' }, total: 96, sessions: [
-    { id: 'U', he: 'פלג גוף עליון', en: 'Upper', min: 74, items: SESS_U() },
+    { id: 'U', he: 'פלג גוף עליון', en: 'Upper', min: 74, items: SESS_U(false) },
     { id: 'L', he: 'פלג גוף תחתון', en: 'Lower', min: 66, minIf: MIF_L, items: SESS_L() },
-    { id: 'Pu', he: 'דחיפה', en: 'Push', min: 53, items: [I('incline',3,'6–10',{n:'fullStretch'}), I('dbbench',3,'6–10'), I('pecdeck',3,'8–12'), I('dblatraise',4,'10–15',{drop:true}), I('pushdown',2,'8–12'), I('saohtri',2,'8–12',{n:'longHead'})] },
-    { id: 'Pl', he: 'משיכה', en: 'Pull', min: 56, items: [I('npulldown',3,'6–10',{n:'closeGrip'}), I('cablerow',3,'8–12'), I('sapulldown',2,'10–12',{n:'latIso'}), I('revpec',3,'10–15'), I('mpreacher',2,'8–12'), I('hammer',2,'8–12'), I('shrug',2,'10–15'), I('wristcurl',2,'12–20')] },
+    { id: 'Pu', he: 'דחיפה', en: 'Push', min: 53, items: [I('incline',3,'6–10',{n:'fullStretch'}), I('stchest',3,'6–10'), I('pecdeck',3,'8–12'), I('mlatraise',4,'10–15',{drop:true}), I('vbarpush',2,'8–12'), I('skull',2,'8–12')] },
+    { id: 'Pl', he: 'משיכה', en: 'Pull', min: 56, items: [I('npulldown',3,'6–10',{n:'closeGrip'}), I('highrow',3,'8–12'), I('sapulldown',2,'10–12',{n:'latIso'}), I('revpec',3,'10–15'), I('mpreacher',2,'8–12'), I('hammer',2,'8–12'), I('shrug',2,'10–15'), I('wristcurl',2,'12–20')] },
     { id: 'Lg', he: 'רגליים', en: 'Legs', min: 51, minIf: MIF_LG, items: SESS_LG() }
   ] },
   4: { he: '4 ימים', en: '4 days', week: { he: 'א׳ עליון A · ב׳ תחתון A · ד׳ עליון B · ה׳ תחתון B', en: 'Sun Upper A · Mon Lower A · Wed Upper B · Thu Lower B' }, total: 84, sessions: [
-    { id: 'UA', he: 'עליון A', en: 'Upper A', min: 74, items: SESS_U() },
+    { id: 'UA', he: 'עליון A', en: 'Upper A', min: 79, items: SESS_U(true) },
     { id: 'LA', he: 'תחתון A', en: 'Lower A', min: 66, minIf: MIF_L, items: SESS_L() },
-    { id: 'UB', he: 'עליון B', en: 'Upper B', min: 73, items: [I('incline',3,'6–10'), I('npulldown',3,'6–10'), I('dbbench',3,'8–12'), I('cablerow',3,'8–12'), I('dblatraise',4,'10–15',{drop:true}), I('revpec',2,'10–15'), I('pecdeck',2,'8–12',{n:'flySqueeze'}), I('mpreacher',2,'8–12'), I('pushdown',2,'8–12')] },
+    { id: 'UB', he: 'עליון B', en: 'Upper B', min: 68, items: [I('incline',3,'6–10'), I('npulldown',3,'6–10'), I('stchest',3,'8–12'), I('highrow',3,'8–12'), I('mlatraise',4,'10–15',{drop:true}), I('revpec',2,'10–15'), I('mpreacher',2,'8–12'), I('vbarpush',2,'8–12')] },
     { id: 'LB', he: 'תחתון B', en: 'Lower B', min: 51, minIf: MIF_LG, items: SESS_LG() }
   ] },
   3: { he: '3 ימים', en: '3 days', week: { he: 'א׳ A · ג׳ B · ה׳ C · לפחות יום מנוחה בין אימונים', en: 'Sun A · Tue B · Thu C · at least one rest day between sessions' }, total: 68, sessions: [
-    { id: 'A', he: 'גוף מלא A', en: 'Full Body A', min: 80, minIf: { squat: { legext: 70, drop: 60 } }, items: [I('squat',4,'5–8',{gated:true,swapAs:{legext:{reps:'8–12'}},n:'depth'}), I('bench',4,'5–8'), I('tbarrow',4,'6–10'), I('seatcurl',3,'8–12'), I('latraise',3,'10–15',{drop:true}), I('ohtri',2,'8–12',{n:'lockout'}), I('baycurl',2,'8–12')] },
-    { id: 'B', he: 'גוף מלא B', en: 'Full Body B', min: 75, minIf: { legext: { drop: 68 } }, items: [I('rdl',3,'6–10',{straps:true,n:'rdl'}), I('incline',4,'6–10'), I('pullup',4,'5–8'), I('legext',3,'8–12',{gated:true,n:'pauseTop'}), I('dblatraise',3,'10–15',{drop:true}), I('revpec',2,'10–15'), I('calf',3,'8–12',{n:'calfPause'})] },
-    { id: 'C', he: 'גוף מלא C', en: 'Full Body C', min: 66, minIf: { hipabd: { drop: 59 } }, items: [I('dbbench',3,'6–10'), I('npulldown',3,'6–10'), I('lyingcurl',3,'8–12'), I('hipabd',3,'10–15',{avail:true}), I('latraise',2,'10–15'), I('mpreacher',2,'8–12'), I('pushdown',2,'8–12'), I('seatcalf',3,'10–15'), I('crunch',3,'10–15')] }
+    { id: 'A', he: 'גוף מלא A', en: 'Full Body A', min: 80, minIf: { squat: { legext: 70, drop: 60 } }, items: [I('squat',4,'5–8',{gated:true,swapAs:{legext:{reps:'8–12'}},n:'depth'}), I('lyingchest',4,'5–8'), I('tbarrow',4,'6–10'), I('seatcurl',3,'8–12'), I('mlatraise',3,'10–15',{drop:true}), I('vbarpush',2,'8–12',{n:'lockout'}), I('baycurl',2,'8–12')] },
+    { id: 'B', he: 'גוף מלא B', en: 'Full Body B', min: 75, minIf: { legext: { drop: 68 } }, items: [I('rdl',3,'6–10',{straps:true,n:'rdl'}), I('incline',4,'6–10'), I('pullup',4,'5–8'), I('legext',3,'8–12',{gated:true,n:'pauseTop'}), I('mlatraise',3,'10–15',{drop:true}), I('revpec',2,'10–15'), I('calf',3,'8–12',{n:'calfPause'})] },
+    { id: 'C', he: 'גוף מלא C', en: 'Full Body C', min: 66, minIf: { hipabd: { drop: 59 } }, items: [I('stchest',3,'6–10'), I('npulldown',3,'6–10'), I('lyingcurl',3,'8–12'), I('hipabd',3,'10–15'), I('mlatraise',2,'10–15'), I('mpreacher',2,'8–12'), I('vbarpush',2,'8–12'), I('seatcalf',3,'10–15'), I('crunch',3,'10–15')] }
   ] }
 };
 const MUSCLES = [['chest','חזה','Chest'],['back','גב','Back'],['quads','ארבע ראשי','Quads'],['hams','ירך אחורית','Hamstrings'],['glutes','ישבן','Glutes'],['adductors','מקרבי ירך','Adductors'],['fdelt','כתף קדמית','Front delts'],['sdelt','כתף צידית','Side delts'],['rdelt','כתף אחורית','Rear delts'],['traps','טרפז','Traps'],['biceps','יד קדמית','Biceps'],['triceps','יד אחורית','Triceps'],['forearms','אמות','Forearms'],['calves','שוקיים','Calves'],['abs','בטן','Abs']];
@@ -1506,7 +1531,7 @@ Object.assign(T.he, {
 
 /* ===== Strings for the real app (Stage 0+) ===== */
 Object.assign(T.en, {
-  warmTitle: 'Warm-up', warmNote: 'Ramp-up sets before the first work set. Not counted as training volume.', warmLighter: 'A lighter set', warmups: 'Warm-up sets', warmupsNote: 'Shown before compound lifts, from the first work set’s load',
+  warmTitle: 'Warm-up', warmNote: 'Ramp-up sets before the first work set. Not counted as training volume.', warmLighter: 'A lighter set', warmEmpty: 'Empty machine', warmups: 'Warm-up sets', warmupsNote: 'Shown before compound lifts, from the first work set’s load',
   machNote: 'Machine note', machNoteAdd: 'Add a machine note (seat, pin, handle)', machNoteHelp: 'A short note shown on this exercise every time, such as seat height or which handle.', noteSaved: 'Note saved', edit: 'Edit', add: 'Add',
   phase: 'Training phase', phaseBuild: 'Building', phaseLean: 'Leaning out', leanNote: 'Leaning out: keep the same volume and loads. Expect slower gains. A small calorie deficit and about 1.6 g of protein per kg a day are commonly advised (general information, not medical advice).',
   migDone: 'Your {n} workouts from the previous version were imported and checked. Your old data was not changed. Export a backup?', migError: 'Importing your previous version’s history stopped because a workout didn’t check out. Nothing was changed; your old data is untouched. The app will try again next time.', dismiss: 'OK',
@@ -1524,7 +1549,7 @@ Object.assign(T.en, {
   restoreInvalid: '{n} damaged, left out',
 });
 Object.assign(T.he, {
-  warmTitle: 'חימום', warmNote: 'סטי עלייה לפני סט העבודה הראשון. לא נספרים כנפח אימון.', warmLighter: 'סט קל יותר', warmups: 'סטי חימום', warmupsNote: 'מוצגים לפני תרגילים מורכבים, לפי המשקל של סט העבודה הראשון',
+  warmTitle: 'חימום', warmNote: 'סטי עלייה לפני סט העבודה הראשון. לא נספרים כנפח אימון.', warmLighter: 'סט קל יותר', warmEmpty: 'מכונה ריקה', warmups: 'סטי חימום', warmupsNote: 'מוצגים לפני תרגילים מורכבים, לפי המשקל של סט העבודה הראשון',
   machNote: 'הערת מכונה', machNoteAdd: 'הוספת הערת מכונה (מושב, פין, ידית)', machNoteHelp: 'הערה קצרה שמוצגת בתרגיל הזה בכל פעם, למשל גובה המושב או איזו ידית.', noteSaved: 'ההערה נשמרה', edit: 'עריכה', add: 'הוספה',
   phase: 'שלב אימון', phaseBuild: 'בנייה', phaseLean: 'חיטוב', leanNote: 'חיטוב: שומרים על אותו נפח ואותם משקלים. ההתקדמות צפויה להיות איטית יותר. גירעון קלורי קטן וכ־1.6 גרם חלבון לק״ג ביום הם המלצה מקובלת (מידע כללי, לא ייעוץ רפואי).',
   migDone: '{n} האימונים שלך מהגרסה הקודמת יובאו ונבדקו. הנתונים הישנים לא שונו. לייצא גיבוי?', migError: 'הייבוא של ההיסטוריה מהגרסה הקודמת נעצר כי אימון אחד לא עבר בדיקה. שום דבר לא שונה והנתונים הישנים לא נגעו. האפליקציה תנסה שוב בפעם הבאה.', dismiss: 'אישור',
@@ -1656,7 +1681,7 @@ const ALT_CUES = {
     'Dropping too deep, shoulders rolling forward, swinging the plate', 'ירידה עמוקה מדי, כתפיים מתגלגלות קדימה, תנופה של הפלטה'],
   crossover: ['Cables from the high pulleys, one step forward, slight lean → hands meet in front of the lower chest, elbow angle stays fixed', 'כבלים מהפולי העליון, צעד אחד קדימה, הטיה קלה ← הידיים נפגשות מול החזה התחתון, זווית המרפק קבועה',
     'Bending the elbows into a press, losing the stretch at the back', 'כיפוף מרפקים והפיכה ללחיצה, איבוד המתיחה מאחור'],
-  vbarpush: ['Straight bar or V handle, elbows at the sides → push down to full lockout, control back to about 90°', 'מוט ישר או ידית V, מרפקים צמודים לגוף ← דחיפה למטה עד נעילה מלאה, חזרה מבוקרת לכ־90°',
+  vbarpush: ['Straight bar at about head height, elbows at the sides → push down toward the thighs to full lockout, control back to about 90°', 'מוט ישר בגובה הראש בערך, מרפקים צמודים לגוף ← דחיפה למטה לכיוון הירכיים עד נעילה מלאה, חזרה מבוקרת לכ־90°',
     'Elbows drifting forward, leaning over the bar', 'המרפקים בורחים קדימה, הישענות מעל המוט'],
   sapulldown: ['Half-kneeling beside a high pulley, one handle, arm long → elbow down to the side of the ribs, torso rotates slightly toward the stretch on the way up', 'כריעה על ברך אחת ליד פולי עליון, ידית אחת, יד ארוכה ← מרפק למטה לצד הצלעות, הגוף מסתובב מעט למתיחה בעלייה',
     'Twisting to pull, bending sideways', 'סיבוב הגוף כדי למשוך, כפיפה לצד'],
@@ -3343,7 +3368,7 @@ async function migrateV1(fromDb) {
 }
 
 /* ---------- warm-up sets (Stage 2) ---------- */
-const WARM_N = { squat: 4, smithsquat: 4, bench: 3, rdl: 3, hack: 3, smithrdl: 3, inclbb: 3, smithbench: 3 };
+const WARM_N = { squat: 4, smithsquat: 4, bench: 3, rdl: 3, hack: 3, smithrdl: 3, inclbb: 3, smithbench: 3, lyingchest: 3, stchest: 2, plshpress: 2 };   /* new machines keep the warm-ups of the exercise they replace */
 function warmCount(id) {
   const e = X[id]; if (!e || e.inc === 'none' || !['heavy', 'mid', 'mach'].includes(e.rc)) return 0;
   if (WARM_N[id]) return WARM_N[id];
@@ -3354,7 +3379,7 @@ function warmPlan(id, work) {
   const n = warmCount(id); if (!n) return []; const e = X[id]; const step = incKg(S, id) || (e.cls === 'bb' ? 2.5 : e.inc === 'db' ? 2 : 2.5);
   const P = { 4: [[0, 10], [0.4, 8], [0.6, 5], [0.8, 3]], 3: [[0, 10], [0.55, 6], [0.8, 3]], 2: [[0.5, 8], [0.75, 4]], 1: [[0.6, 8]] }[n];
   const bar = e.cls === 'bb' && !e.eq.includes('smith') ? 20 : 0;
-  return P.map(([f, r]) => { if (!(work > 0)) return { w: null, r };
+  return P.map(([f, r]) => { if (f === 0 && e.emptyStart) return { w: 0, r, empty: true }; if (!(work > 0)) return { w: null, r };
     let w = f === 0 ? (bar || roundNear(work * 0.3, step)) : roundNear(work * f, step); if (e.added) w = f === 0 ? 0 : w; w = Math.max(bar && !e.added ? bar : 0, Math.min(w, work)); return { w, r }; });
 }
 function warmBlock(it) {
@@ -3362,7 +3387,7 @@ function warmBlock(it) {
   const plan = warmPlan(it.id, it.sets[0] && it.sets[0].w); if (!plan.length) return '';
   const done = it.warmDone || []; const nDone = done.filter(Boolean).length; const open = !it.sets.some((q) => q.done) && nDone < plan.length;
   return `<details class="warm"${open ? ' open' : ''}><summary><span class="k">${t('warmTitle')}</span> <span class="sub">${B(nDone + '/' + plan.length)}</span></summary>
-    <div class="warmrows wchips">${plan.map((p, i) => `<button class="warmrow wchip ${done[i] ? 'done' : ''}" data-a="wtick" data-i="${i}" aria-pressed="${!!done[i]}" aria-label="${esc(t('warmTitle'))} ${i + 1}"><span class="set-n">${B(t('warmShort') + (i + 1))}</span><span class="grow">${p.w == null ? t('warmLighter') : B(fmtW(p.w, it.id) + ' × ' + p.r)}</span><span class="wck" aria-hidden="true">${IC.check}</span></button>`).join('')}</div></details>`;
+    <div class="warmrows wchips">${plan.map((p, i) => `<button class="warmrow wchip ${done[i] ? 'done' : ''}" data-a="wtick" data-i="${i}" aria-pressed="${!!done[i]}" aria-label="${esc(t('warmTitle'))} ${i + 1}"><span class="set-n">${B(t('warmShort') + (i + 1))}</span><span class="grow">${p.empty ? B(t('warmEmpty') + ' × ' + p.r) : p.w == null ? t('warmLighter') : B(fmtW(p.w, it.id) + ' × ' + p.r)}</span><span class="wck" aria-hidden="true">${IC.check}</span></button>`).join('')}</div></details>`;
 }
 /* ---------- machine notes (seat height, pin, handle): one short note per exercise, shown on its card ---------- */
 const noteOf = (id) => (S.notes && S.notes[id]) || '';
@@ -3924,7 +3949,7 @@ function vProgram() {
 function progRow(s, it, k) {
   const sl = slotExercise(S, it.ex); const id = sl.id || it.ex; const e = X[id]; const presc = S.week === 5 ? deloadSets(it.sets) : it.sets; const r = slotRule(it, sl.id);
   const off = !sl.id; const opts = it.gated || it.avail;
-  const tags = [it.gated ? `<span class="chip sm acc">${t('gatedChip')}${GATED_EX.includes(id) ? ' · ' + (isIntro(S, id) ? t('cIntroS') : t('cOkS2')) : ''}</span>` : '', it.avail ? `<span class="chip sm warn">${t('availChip')}</span>` : '',
+  const tags = [
     it.drop ? `<span class="tech dr sm">${t('dropWeeks')}</span>` : '', it.straps ? `<span class="tech sm">${isHe() ? 'רצועות' : 'Straps'}</span>` : '',
     sl.why === 'unavailable' ? `<span class="chip sm">${t('usingAlt')}</span>` : '', sl.why === 'swap' ? `<span class="chip sm">${t('usingSwap')}</span>` : '',
     sl.why === 'dropped' ? `<span class="chip bad sm">${t('droppedChip')}</span>` : '', sl.why === 'none' ? `<span class="chip bad sm">${it.avail ? t('skipNoEq') : t('noOption')}</span>` : ''].join('');
@@ -3981,12 +4006,12 @@ function vExercise(id) {
     <div><div class="eyebrow">${roleOf(id)}</div><h1 class="title exname">${esc(nm(e))}</h1></div>
     ${demoPanel(id)}
     ${e.excluded ? `<div class="banner" data-k="excluded">${t('excludedBanner')}</div>` : ''}${pt && pt[0] === 'quadFlag' ? `<div class="banner" data-k="kneeflag">${t('kneeFlagNote')}</div>` : ''}
-    <div class="chips wrap exchips">${pt ? `<span class="chip sm">${esc(isHe() ? pt[1] : pt[2])}</span>` : ''}${kneeChip(id)}${GATED_EX.includes(id) ? `<button class="chip sm acc" data-a="comfort" data-v="${id}">${t('gatedChip')} · ${isIntro(S, id) ? t('cIntroS') : t('cOkS2')}</button>` : ''}${e.added2 ? `<span class="chip sm">${t('newRev2')}</span>` : ''}</div>
+    <div class="chips wrap exchips">${pt ? `<span class="chip sm">${esc(isHe() ? pt[1] : pt[2])}</span>` : ''}${kneeChip(id)}${GATED_EX.includes(id) ? `<button class="chip sm acc" data-a="comfort" data-v="${id}">${isIntro(S, id) ? t('cIntroS') : t('cOkS2')}</button>` : ''}${e.added2 ? `<span class="chip sm">${t('newRev2')}</span>` : ''}</div>
     ${exerciseInfo(id)}
     ${KNEE_LOWER[id] ? `<div class="card soft"><div class="eyebrow">${t('kneeLower')}</div><div>${esc(KNEE_LOWER[id][isHe() ? 1 : 0])}</div><button class="linkbtn" data-a="sheet" data-v="knee">${t('kneeGuide')} ${chev}</button></div>` : ''}
     ${p ? `<div class="section-label">${t('altForSlot')}</div><div class="group">${libRows([p.id])}</div>` : ''}
     ${e.alts.length ? `<div class="section-label">${t('alternatives')}</div><div class="group">${libRows(e.alts)}</div>` : ''}
-    ${uses.length ? `<div class="section-label">${t('inProgram')}</div><div class="group">${uses.map(({ s, it }) => `<div class="row"><div class="grow"><div class="rowt">${esc(nm(s))}</div></div>${it.gated ? `<span class="chip sm acc">${t('gatedChip')}</span>` : ''}${it.avail ? `<span class="chip sm warn">${t('availChip')}</span>` : ''}<span class="sub">${B(it.sets + '×' + it.reps)}</span></div>`).join('')}</div>` : ''}
+    ${uses.length ? `<div class="section-label">${t('inProgram')}</div><div class="group">${uses.map(({ s, it }) => `<div class="row"><div class="grow"><div class="rowt">${esc(nm(s))}</div></div>${it.avail ? `<span class="chip sm warn">${t('availChip')}</span>` : ''}<span class="sub">${B(it.sets + '×' + it.reps)}</span></div>`).join('')}</div>` : ''}
     <div class="section-label">${t('yourHistory')}</div>
     <div class="card">${pts.length >= 2 ? `<div class="eyebrow">${t('e1rmShort')}</div>${lineChart(pts, 340, 150)}` : ''}
       ${ex.length ? `<div class="hlist">${ex.map(({ w, it }) => `<div class="hl"><span>${relDay(w.date)}${w.demo ? ` <span class="chip warn sm">${t('demoChip')}</span>` : ''}</span><b>${B(mainSets(it).map((s) => (X[id].inc === 'none' ? '' : nf(dispW(s.w)) + '×') + s.r).join('  '))}</b></div>`).join('')}</div><div class="note">${unitL()}</div>` : `<div class="note">${t('noHistoryEx')}</div>`}</div>
@@ -4197,7 +4222,7 @@ function emptySlotCard(it) {
 /* Comfort-gated exercise in its introduction (proposal knee guide), or established with a reminder to keep watching comfort. */
 function gateBlock(it) {
   if (!GATED_EX.includes(it.id)) return '';
-  if (!it.intro) return `<div class="gate ok" data-k="gate-ok"><span class="chip sm">${t('gatedChip')}</span><span class="note">${t('gateWatch')}</span><button class="linkbtn" data-a="comfort" data-v="${it.id}">${t('comfortGuide')}</button></div>`;
+  if (!it.intro) return `<div class="gate ok" data-k="gate-ok"><span class="note">${t('gateWatch')}</span><button class="linkbtn" data-a="comfort" data-v="${it.id}">${t('comfortGuide')}</button></div>`;
   const n = introLog(S, it.id).length + 1; const done = it.sets.some((s) => s.done);
   const pick = (v, l) => `<button class="pchip ${v}" data-a="comfort-now" data-v="${v}" aria-pressed="${it.comfort === v}">${l}</button>`;
   return `<div class="card gate intro" data-k="gate-intro"><div class="gate-h"><b>${t('introTitle', { n: B(n) })}</b><button class="linkbtn" data-a="comfort" data-v="${it.id}">${t('comfortGuide')}</button></div>
@@ -4447,7 +4472,7 @@ const kneeChip = (id) => (KNEE[id] ? `<span class="chip sm knee ${KNEE[id]}">${t
 /* What differs from the slot's own exercise: the alternative's note, or nothing for the slot itself. */
 const diffLine = (id, slotId) => { const e = X[id]; const k = kitOf(id, S.lang).join(' · ') || t('eqGeneric'); const d = id !== slotId && e.note ? nm(e.note) : ''; return `<span class="sub">${esc(k)}${d ? ' — ' + esc(d) : ''}</span>`; };
 const cChip = (v, label) => (v ? `<span class="chip sm ${v === 'ok' ? 'ok' : v === 'some' ? 'warn' : 'bad'}">${t(label)}: ${t(v === 'ok' ? 'cOkS' : v === 'some' ? 'cSomeS' : 'cPainS')}</span>` : '');
-const eqShort = (id) => { const st = eqState(id); return st === 'unch' ? `<span class="chip warn sm">${t('unconfShort')}</span>` : st === 'na' ? `<span class="chip bad sm">${t('naShort')}</span>` : ''; };
+const eqShort = (id) => (eqState(id) === 'na' ? `<span class="chip bad sm">${t('naShort')}</span>` : '');
 
 /* ===== Render and events ===== */
 const TABS = ['today', 'program', 'library', 'progress', 'history'];
