@@ -692,7 +692,7 @@ A('inccurl', { note: { en: 'Dumbbells on an incline bench; stretch comes from th
   cue: { en: 'Arms hanging behind the torso line, palms forward → forearms near vertical', he: 'ידיים תלויות מאחורי קו הגוף, כפות קדימה ← אמות כמעט אנכיות' }, avoid: { en: 'Upper arm swinging forward', he: 'הזרוע נעה קדימה' } });
 ex('squat', { v1: true, he: 'סקוואט אחורי עם מוט', en: 'Barbell back squat', cls: 'bb', zero: false, inc: 'bbL', rc: 'heavy', rir: '2', mus: [['quads', 'glutes'], []], alts: ['legext', 'smithff', 'goblet', 'smithsquat'], altsKnee: ['pendsquat', 'hack', 'lunge', 'smithsplit', 'bss'],
   cue: { en: 'Bar on the traps, toes out 15–30° → hip crease below the top of the knee', he: 'מוט על הטרפזים, אצבעות החוצה 15–30° ← קפל הירך מתחת לחלק העליון של הברך' }, avoid: { en: 'Knees caving in, heels lifting, hips shooting up first', he: 'ברכיים קורסות פנימה, עקבים מתרוממים, אגן עולה ראשון' } });
-ex('rdl', { v1: true, he: 'דדליפט רומני', en: 'Romanian deadlift', cls: 'bb', zero: false, inc: 'bbL', rc: 'mid', rir: '2', mus: [['hams'], ['glutes']], alts: ['dbrdl', 'smithrdl', 'backext'],
+ex('rdl', { v1: true, he: 'דדליפט רומני', en: 'Romanian deadlift', cls: 'bb', zero: false, inc: 'bbL', rc: 'mid', rir: '2', mus: [['hams'], ['glutes']], alts: ['dbrdl', 'smithrdl'],
   cue: { en: 'Standing, soft knees → hips back to a hamstring stretch (bar near mid-shin), spine neutral', he: 'בעמידה, ברכיים רכות ← אגן לאחור עד מתיחה בירך האחורית (מוט באמצע השוק), גב ניטרלי' }, avoid: { en: 'Rounding the back, squatting it, bar drifting forward', he: 'גב מעוגל, הפיכה לסקוואט, המוט מתרחק מהרגליים' } });
 A('legpress', { note: { en: 'Excluded from every program and swap list at your request', he: 'הוצא מכל התוכניות ומכל רשימות ההחלפה לבקשתך' }, excluded: true, v1: true, he: 'לחיצת רגליים 45°', en: '45° leg press', cls: 'mach', zero: true, inc: 'plate5', rc: 'mach', rir: '1–2', eq: ['legpress'], mus: [['quads'], ['glutes']], alts: [],
   cue: { en: 'Legs nearly straight → knees about 90–100°, stop before the pelvis tucks under', he: 'רגליים כמעט ישרות ← ברכיים כ־90–100°, לעצור לפני שהאגן מתגלגל' }, avoid: { en: 'Lower back lifting off the pad, locking the knees hard', he: 'גב תחתון עוזב את הכרית, נעילת ברכיים חזקה' } });
@@ -728,7 +728,7 @@ A('hack', { note: { en: 'Machine squat; deep knee bend — higher knee demand', 
   cue: { en: 'Back on the pad → deep knee bend (about 100–120°)', he: 'גב על הכרית ← כפיפת ברכיים עמוקה (כ־100–120°)' }, avoid: { en: 'Short range, heels lifting', he: 'טווח קצר, עקבים מתרוממים' } });
 A('bss', { note: { en: 'Rear foot on a bench; deep front-knee bend — higher knee demand', he: 'רגל אחורית על ספסל; כפיפה עמוקה של הברך הקדמית — עומס גבוה יותר על הברך' }, v1: true, he: 'סקוואט בולגרי', en: 'Bulgarian split squat', cls: 'fw', zero: false, inc: 'db', rc: 'iso', rir: '1–2', perLeg: true, mus: [['quads', 'glutes'], []], alts: [],
   cue: { en: 'Rear foot laces-down on the bench, front foot 60–70 cm ahead → rear knee just above the floor', he: 'כף רגל אחורית על הספסל, רגל קדמית 60–70 ס״מ קדימה ← ברך אחורית מעט מעל הרצפה' }, avoid: { en: 'Front heel lifting, collapsing forward', he: 'עקב קדמי מתרומם, קריסה קדימה' } });
-ex('backext', { he: 'פשיטת גו 45° עם משקל', en: 'Loaded 45° back extension', cls: 'fw', zero: false, inc: 'plate', rc: 'iso', rir: '1–2', eq: ['backext'], mus: [['hams'], ['glutes']], alts: ['pullthrough', 'dbrdl'],
+ex('backext', { historyOnly: true, he: 'פשיטת גו 45° עם משקל', en: 'Loaded 45° back extension', cls: 'fw', zero: false, inc: 'plate', rc: 'iso', rir: '1–2', eq: ['backext'], mus: [['hams'], ['glutes']], alts: [],
   cue: { en: 'Hips just over the pad, plate held at the chest; hinge to a hamstring stretch, neutral spine → body in one straight line', he: 'אגן מעט מעבר לכרית, פלטה צמודה לחזה; כפיפה עד מתיחה בירך האחורית, גב ניטרלי ← גוף בקו ישר' }, avoid: { en: 'Rounding at the bottom, over-arching at the top, pad too high', he: 'עיגול הגב למטה, קשת יתר למעלה, כרית גבוהה מדי' } });
 ex('legext', { v1: true, he: 'פשיטת ברכיים במושב מוטה', en: 'Reclined leg extension', cls: 'mach', zero: true, inc: 'mach', rc: 'iso', rir: '1 (last 0)', eq: ['legextm'], mus: [['quads'], []], alts: ['goblet', 'smithff'],
   cue: { en: 'Knee at about 90°, lined up with the pivot, back reclined → full extension, 1 s hold', he: 'ברך כ־90° מול הציר, גב מוטה ← יישור מלא, החזקה של שנייה' }, avoid: { en: 'Hips lifting, swinging the weight', he: 'אגן מתרומם, תנופה' } });
@@ -840,7 +840,7 @@ const ALTS = {
   dbpress: ['smithohp', 'military'], latraise: ['mlatraise', 'dblatraise'], dblatraise: ['latraise', 'mlatraise'],
   ohtri: ['saohtri', 'dbohtri', 'skull'], saohtri: ['ohtri', 'dbohtri', 'skull'], pushdown: ['vbarpush', 'sapushdown', 'skull'],
   baycurl: ['inccurl', 'mpreacher', 'ezcurl'], mpreacher: ['preacher', 'baycurl', 'ezcurl'], hammer: ['ropehammer', 'revcurl'], wristcurl: ['cablewrist', 'bbwrist'],
-  rdl: ['dbrdl', 'smithrdl', 'backext', 'pullthrough'], backext: ['pullthrough', 'dbrdl', 'smithrdl'],
+  rdl: ['dbrdl', 'smithrdl', 'pullthrough'],
   seatcalf: ['dbseatcalf', 'calf', 'smithcalf'],
   lyingchest: ['bench', 'dbbench', 'mpress', 'smithbench'], stchest: ['dbbench', 'mpress', 'bench', 'smithbench', 'dips'],
   plshpress: ['dbpress', 'smithohp', 'military'], highrow: ['cablerow', 'tbarrow', 'csrow', 'dbrow', 'row'],
@@ -868,7 +868,7 @@ for (const e of Object.values(X)) if (!e.mus) throw new Error('No muscles for ' 
 const PATTERNS = [
   ['quad', 'סלוט ארבע ראשי', 'Quad slot', ['squat', 'legext', 'smithff', 'goblet', 'smithsquat']],
   ['quadFlag', 'ארבע ראשי — עומס ברך גבוה', 'Quads — high knee demand', ['pendsquat', 'lunge', 'smithsplit', 'sissy']],
-  ['hinge', 'כפיפת אגן', 'Hip hinge', ['rdl', 'dbrdl', 'smithrdl', 'backext', 'pullthrough']],
+  ['hinge', 'כפיפת אגן', 'Hip hinge', ['rdl', 'dbrdl', 'smithrdl', 'pullthrough']],
   ['kneeflex', 'כפיפת ברך', 'Knee flexion', ['seatcurl', 'lyingcurl', 'cablecurl']],
   ['hipabd', 'הרחקת ירך', 'Hip abduction', ['hipabd', 'cablehipabd']],
   ['hipadd', 'קירוב ירך', 'Hip adduction', ['hipadd', 'cablehipadd']],
@@ -944,7 +944,7 @@ const PAIR_SETUP = { dualCable: { en: 'One dual cable station: rope on the high 
 const I = (ex, sets, reps, o) => Object.assign({ ex, sets, reps, pair: null, drop: false, gated: false, avail: false }, o || {});
 const SESS_U = (fly) => [I('lyingchest',3,'5–8'), I('pullup',3,'5–8'), I('tbarrow',3,'6–10'), I('plshpress',3,'6–10',{n:'backPad'}), I('mlatraise',4,'10–15',{drop:true}), ...(fly ? [I('pecdeck',2,'8–12',{n:'flySqueeze'})] : []), I('vbarpush',3,'8–12'), I('baycurl',3,'8–12')];
 const SESS_L = () => [I('squat',3,'5–8',{gated:true,swapAs:{legext:{reps:'8–12'}},n:'depth'}), I('rdl',3,'6–10'), I('seatcurl',3,'8–12'), I('hipadd',3,'10–15'), I('calf',4,'8–12'), I('crunch',3,'10–15')];
-const SESS_LG = () => [I('lyingcurl',3,'8–12'), I('backext',3,'8–12'), I('legext',3,'10–15',{gated:true,n:'pauseTop'}), I('hipabd',3,'10–15'), I('seatcalf',4,'10–15'), I('hlr',3,'10–15')];
+const SESS_LG = () => [I('lyingcurl',3,'8–12'), I('seatcurl',3,'8–12',{rir:'1–2'}), I('legext',3,'10–15',{gated:true,n:'pauseTop'}), I('hipabd',3,'10–15'), I('seatcalf',4,'10–15'), I('hlr',3,'10–15')];
 const MIF_L = { squat: { legext: 57, drop: 49 }, hipadd: { drop: 59 } };
 const MIF_LG = { legext: { drop: 43 }, hipabd: { drop: 45 } };
 const PROGRAMS = {
@@ -977,7 +977,7 @@ const available = (st, id) => X[id].eq.every((k) => eqStatus(st, k) !== 'na' && 
 function slotExercise(st, slotId) {
   const p = X[slotId];
   if (st.dropped && st.dropped[slotId]) return { id: null, why: 'dropped' };
-  if (st.slotSwap && st.slotSwap[slotId] && available(st, st.slotSwap[slotId])) return { id: st.slotSwap[slotId], why: 'swap' };
+  if (st.slotSwap && st.slotSwap[slotId] && X[st.slotSwap[slotId]] && !X[st.slotSwap[slotId]].historyOnly && available(st, st.slotSwap[slotId])) return { id: st.slotSwap[slotId], why: 'swap' };
   if (available(st, slotId)) return { id: slotId, why: null };
   for (const a of p.alts) if (available(st, a)) return { id: a, why: 'unavailable' };
   return { id: null, why: 'none' };
@@ -999,15 +999,15 @@ const pairRestSec = (st, slotId) => Math.max(30, Math.round(restSec(st, slotId) 
    0–1 in week 3 and 0 in week 4, and only when the performed exercise allows failure (machine, cable or isolation: X[id].zero).
    A swapped-in barbell, dumbbell, bodyweight or Smith compound keeps its own floor of 1. Re-entry adds 1 everywhere. */
 function parseRir(s) { if (s === '1 (last 0)') return { lo: 1, hi: 1, last: 0 }; const [a, b] = range(s); return { lo: a, hi: b, last: null }; }
-function lastZeroAllowed(slotId, doneId) { return parseRir(X[slotId].rir).last === 0 && !!X[doneId || slotId].zero; }
-function rirTarget(slotId, week, isLast, reentry, doneId) {
+function lastZeroAllowed(slotId, doneId, rirOv) { return parseRir(rirOv || X[slotId].rir).last === 0 && !!X[doneId || slotId].zero; }
+function rirTarget(slotId, week, isLast, reentry, doneId, rirOv) {
   if (week === 5) return { lo: 3, hi: 4 };
-  const b = parseRir(X[slotId].rir); let lo = b.lo, hi = b.hi;
+  const b = parseRir(rirOv || X[slotId].rir); let lo = b.lo, hi = b.hi;
   if (week === 1) { lo++; hi++; }
   if (week === 4) { lo--; hi--; }
   lo = Math.max(1, lo); hi = Math.max(lo, hi);
   const r = reentry ? 1 : 0;
-  if (isLast && lastZeroAllowed(slotId, doneId)) {
+  if (isLast && lastZeroAllowed(slotId, doneId, rirOv)) {
     if (week === 3) return { lo: 0 + r, hi: 1 + r };
     if (week === 4) return { lo: 0 + r, hi: 0 + r };
   }
@@ -1079,7 +1079,7 @@ function suggest(st, id, slotId, reps, presc, ctx) {
   if (ms.length >= presc && ms.every((s) => s.r >= hi)) {
     if (step === null) return { w: top, code: 'needStep' };
     if (step === 0) return { w: top, code: 'bwUp' };
-    const easy = ms.every((s, i) => s.rir != null && s.rir >= rirTarget(slotId, ex[0].w.week, i === ms.length - 1, false, id).hi + 2);
+    const easy = ms.every((s, i) => s.rir != null && s.rir >= rirTarget(slotId, ex[0].w.week, i === ms.length - 1, false, id, ctx.rirOv).hi + 2);
     return { w: top + (easy ? 2 : 1) * step, code: easy ? 'up2' : 'up', steps: easy ? 2 : 1 };
   }
   return { w: top, code: 'same' };
@@ -1180,7 +1180,7 @@ function introLog(st, id) {
 const INTRO_MIN = 3;
 /* Slot rule: which exercise's rest, RIR and reps apply. A slot keeps its own, except a swap the proposal prescribes separately
    (leg extension in the squat slot: 8–12 reps with the leg extension's rest). */
-function slotRule(item, doneId) { const o = item.swapAs && item.swapAs[doneId]; return o ? { rule: doneId, reps: o.reps } : { rule: item.ex, reps: item.reps }; }
+function slotRule(item, doneId) { const o = item.swapAs && item.swapAs[doneId]; return o ? { rule: doneId, reps: o.reps, rirOv: null } : { rule: item.ex, reps: item.reps, rirOv: item.rir || null }; }
 /* Session minutes from the proposal's duration model: the full-session estimate, adjusted by the proposal's own figures when the quad slot
    holds the leg extension or a gated/optional slot is dropped or skipped. Deltas add (the model sums exercises independently). */
 function sessMinutes(st, sess) {
@@ -1329,7 +1329,7 @@ Object.assign(T.en, {
   great: 'Workout saved', search: 'Search exercises', all: 'All', grp_chest: 'Chest', grp_back: 'Back', grp_shoulders: 'Shoulders', grp_arms: 'Arms', grp_legs: 'Legs', grp_core: 'Core',
   inProgram: 'In your program', altFor: 'Alternative to {x}', notInProgram: 'Not in your current program', preview: 'Preview', mainMuscles: 'Main muscles', alsoWorks: 'Also works',
   equipmentL: 'Equipment', setup: 'Setup', movement: 'Movement', mistakes: 'Common mistakes', alternatives: 'Alternatives', yourHistory: 'Your history', noHistoryEx: 'No logged sets yet.',
-  bestSet: 'Best set', lastDone: 'Last done', sessionsN: '{n} sessions', eqConfirmedL: 'Confirmed at your gym', eqGeneric: 'Standard gym equipment', eqUnconfirmed: 'Not confirmed at your gym yet', eqMissing: 'Not available at your gym',
+  bestSet: 'Best set', lastDone: 'Last done', sessionsN: '{n} sessions', eqGeneric: 'Standard gym equipment', eqMissing: 'Not available at your gym',
   demoStatus3: '3D demonstration', demoStatusNote3: 'Drag to turn the robot all the way around, pinch to zoom, double-tap to reset the view. Built from joint geometry and checked against the written steps from several angles; it shows the movement pattern, not exact biomechanics.',
   demoNotReady: 'Demonstration not ready yet', demoNotReadyNote: 'This exercise has no 3D demonstration yet. Follow the steps below.', play: 'Play', pause: 'Pause', chip3d: '3D',
   d3Aria: '3D demonstration: {x}', d3Loading: 'Loading 3D…', d3Failed: '3D could not start on this device. The steps below still apply.', d3Hint: 'Drag to rotate · pinch to zoom', viewL: 'Camera angle', view_front: 'Front', view_side: 'Side', view_back: 'Back', view_top: 'Above',
@@ -1344,14 +1344,14 @@ Object.assign(T.en, {
   exportTitle: 'Export your data', exportBody: 'A JSON file with {n} workouts ({d} of them demo) and your settings, in a versioned format (schema 1).', download: 'Download file', copyJson: 'Copy as text', copied: 'Copied to the clipboard',
   copyFailed: 'Copying isn’t allowed here', downloadStarted: 'Download started', restoreTitle: 'Restore from a file', restoreBody: 'Choose an Iron Log export. Workouts already here are skipped, so nothing is duplicated, and workouts you deleted stay deleted.',
   chooseFile: 'Choose file', restoreResult: 'Added {a} · already here {s} · kept deleted {d}', restoreBad: 'This file isn’t an Iron Log export.', restoreNewer: 'This file comes from a newer version of Iron Log and can’t be read here.',
-  availableGrp: 'Available', unconfGrp: 'Not confirmed at your gym', unconfNote: 'Use only if you can see it free. Mark it in Equipment once you know.', naGrp: 'Not available', current: 'Current',
+  availableGrp: 'Available', unconfNote: 'Use only if you can see it free. Mark it in Equipment once you know.', naGrp: 'Not available', current: 'Current',
   progSub: '{s} sessions · {n} sets a week', perSession: '{a}–{b} min per session', howWorks: 'How this program works', blockTitle: 'Your 5-week block', fixedRules: 'Fixed by you',
   volumePlan: 'Planned weekly sets', moreInfo: 'More', keyRest: 'Rest', keyRir: 'RIR', sessionsTitle: 'Sessions', open: 'Open', settingsShort: 'Settings', demoDataShort: 'Demo',
   rirExplain: 'RIR = reps in reserve: how many more clean reps you could have done.', progressionExplain: 'Hit the top of the rep range on every set at the target RIR and the load goes up next time. Otherwise beat your reps at the same load.',
   deloadExplain: 'Week 5 is a deload: about half the sets, RIR 3–4, same load or 10% lower. Then a new block starts.', ssExplain: 'Rows marked A/B are supersets: alternate the two. The timer keeps each lift’s full rest. A heavy pair can always be done one after the other.',
   dropExplain: 'Drop set (cable lateral raise, weeks 3–4): after the last set, take off about 25% and keep going to RIR 0–1.', unitsNote: 'Weights are stored in kg and shown in your unit.',
   nothingYet: 'No workouts yet', finishFirst: 'Your first workout will show up here.', workoutTime: '{n} min', setsDoneOf: '{d}/{n} sets', addSetShort: 'Add set', swapShort: 'Swap', howShort: 'How to',
-  eqShort: '{c} confirmed · {u} not checked', unconfShort: 'Unconfirmed', naShort: 'Unavailable',
+  eqShort: '{c} confirmed · {u} not checked', naShort: 'Unavailable',
   logRirNote: 'One tap after a set: how many reps you had left.', rirQuick: 'Reps left?', onTarget: 'target'
 });
 Object.assign(T.he, {
@@ -1363,7 +1363,7 @@ Object.assign(T.he, {
   great: 'האימון נשמר', search: 'חיפוש תרגיל', all: 'הכול', grp_chest: 'חזה', grp_back: 'גב', grp_shoulders: 'כתפיים', grp_arms: 'ידיים', grp_legs: 'רגליים', grp_core: 'בטן',
   inProgram: 'בתוכנית שלך', altFor: 'חלופה ל־{x}', notInProgram: 'לא בתוכנית הנוכחית', preview: 'תצוגה מקדימה', mainMuscles: 'שרירים עיקריים', alsoWorks: 'עובד גם על',
   equipmentL: 'ציוד', setup: 'עמידת מוצא', movement: 'תנועה', mistakes: 'טעויות נפוצות', alternatives: 'חלופות', yourHistory: 'ההיסטוריה שלך', noHistoryEx: 'עוד אין סטים רשומים.',
-  bestSet: 'הסט הטוב ביותר', lastDone: 'בוצע לאחרונה', sessionsN: '{n} אימונים', eqConfirmedL: 'אושר בחדר הכושר שלך', eqGeneric: 'ציוד סטנדרטי', eqUnconfirmed: 'עוד לא אושר בחדר הכושר שלך', eqMissing: 'לא זמין בחדר הכושר שלך',
+  bestSet: 'הסט הטוב ביותר', lastDone: 'בוצע לאחרונה', sessionsN: '{n} אימונים', eqGeneric: 'ציוד סטנדרטי', eqMissing: 'לא זמין בחדר הכושר שלך',
   demoStatus3: 'הדגמת תלת־ממד', demoStatusNote3: 'גוררים כדי לסובב את הרובוט סביב סביב, צובטים כדי להתקרב, והקשה כפולה מחזירה למבט הרגיל. נבנה מגאומטריית מפרקים ונבדק מול השלבים הכתובים מכמה זוויות; הוא מראה את דפוס התנועה, לא ביומכניקה מדויקת.',
   demoNotReady: 'ההדגמה עוד לא מוכנה', demoNotReadyNote: 'לתרגיל הזה עוד אין הדגמת תלת־ממד. אפשר להיעזר בשלבים שלמטה.', play: 'הפעלה', pause: 'עצירה', chip3d: '3D',
   d3Aria: 'הדגמת תלת־ממד: {x}', d3Loading: 'טוען תלת־ממד…', d3Failed: 'לא ניתן להפעיל תלת־ממד במכשיר הזה. השלבים שלמטה עדיין רלוונטיים.', d3Hint: 'גוררים לסיבוב · צובטים לזום', viewL: 'זווית מצלמה', view_front: 'מלפנים', view_side: 'מהצד', view_back: 'מאחור', view_top: 'מלמעלה',
@@ -1378,14 +1378,14 @@ Object.assign(T.he, {
   exportTitle: 'ייצוא הנתונים שלך', exportBody: 'קובץ JSON עם {n} אימונים ({d} מהם הדגמה) וההגדרות שלך, בפורמט עם גרסה (schema 1).', download: 'הורדת הקובץ', copyJson: 'העתקה כטקסט', copied: 'הועתק ללוח',
   copyFailed: 'אין כאן הרשאה להעתיק', downloadStarted: 'ההורדה התחילה', restoreTitle: 'שחזור מקובץ', restoreBody: 'בוחרים קובץ ייצוא של Iron Log. אימונים שכבר קיימים מדולגים, כך ששום דבר לא מוכפל, ואימונים שמחקת נשארים מחוקים.',
   chooseFile: 'בחירת קובץ', restoreResult: 'נוספו {a} · כבר קיימים {s} · נשארו מחוקים {d}', restoreBad: 'הקובץ הזה אינו קובץ ייצוא של Iron Log.', restoreNewer: 'הקובץ נוצר בגרסה חדשה יותר של Iron Log ואי אפשר לקרוא אותו כאן.',
-  availableGrp: 'זמין', unconfGrp: 'לא אושר בחדר הכושר שלך', unconfNote: 'רק אם רואים שהוא פנוי. אפשר לסמן אותו בציוד כשיודעים.', naGrp: 'לא זמין', current: 'נוכחי',
+  availableGrp: 'זמין', unconfNote: 'רק אם רואים שהוא פנוי. אפשר לסמן אותו בציוד כשיודעים.', naGrp: 'לא זמין', current: 'נוכחי',
   progSub: '{s} אימונים · {n} סטים בשבוע', perSession: '{a}–{b} דק׳ לאימון', howWorks: 'איך התוכנית עובדת', blockTitle: 'הבלוק בן 5 השבועות', fixedRules: 'נקבע על ידך',
   volumePlan: 'סטים מתוכננים בשבוע', moreInfo: 'עוד', keyRest: 'מנוחה', keyRir: 'RIR', sessionsTitle: 'אימונים', open: 'פתיחה', settingsShort: 'הגדרות', demoDataShort: 'הדגמה',
   rirExplain: 'RIR = חזרות ברזרבה: כמה חזרות נקיות עוד היית יכול לבצע.', progressionExplain: 'מגיעים לראש טווח החזרות בכל הסטים ב־RIR היעד, והמשקל עולה בפעם הבאה. אחרת משפרים חזרות באותו משקל.',
   deloadExplain: 'שבוע 5 הוא דילואד: בערך חצי מהסטים, RIR 3–4, אותו משקל או 10% פחות. אחר כך מתחיל בלוק חדש.', ssExplain: 'שורות שמסומנות A/B הן סופרסטים: מחליפים בין שני התרגילים. הטיימר שומר לכל תרגיל את המנוחה המלאה שלו. זוג כבד אפשר תמיד לבצע אחד אחרי השני.',
   dropExplain: 'דרופ סט (הרחקה צידית בכבל, שבועות 3–4): אחרי הסט האחרון מורידים בערך 25% וממשיכים עד RIR 0–1.', unitsNote: 'המשקלים נשמרים בק״ג ומוצגים ביחידה שבחרת.',
   nothingYet: 'עוד אין אימונים', finishFirst: 'האימון הראשון שלך יופיע כאן.', workoutTime: '{n} דק׳', setsDoneOf: '{d}/{n} סטים', addSetShort: 'הוספת סט', swapShort: 'החלפה', howShort: 'איך מבצעים',
-  eqShort: '{c} אושרו · {u} לא נבדקו', unconfShort: 'לא אושר', naShort: 'לא זמין',
+  eqShort: '{c} אושרו · {u} לא נבדקו', naShort: 'לא זמין',
   logRirNote: 'נגיעה אחת אחרי סט: כמה חזרות נשארו לך.', rirQuick: 'כמה נשארו?', onTarget: 'יעד'
 });
 
@@ -3201,8 +3201,8 @@ async function onStoreMerged(res) {
   S.storeReady = true; render();
 }
 /* ---------- derived ---------- */
-function rirLine(slotId, presc, week, reentry, doneId) {
-  const a = rirTarget(slotId, week, false, reentry, doneId), z = rirTarget(slotId, week, true, reentry, doneId);
+function rirLine(slotId, presc, week, reentry, doneId, rirOv) {
+  const a = rirTarget(slotId, week, false, reentry, doneId, rirOv), z = rirTarget(slotId, week, true, reentry, doneId, rirOv);
   if (presc <= 1 || (a.lo === z.lo && a.hi === z.hi)) return rirStr(z);
   return rirStr(a) + (isHe() ? ' · אחרון ' : ' · last ') + rirStr(z);
 }
@@ -3210,9 +3210,8 @@ const eqState = (id) => { const e = X[id]; if (!e.eq.length) return 'gen'; const
 function eqBadge(id, short) {
   const s = eqState(id);
   if (s === 'gen') return short ? '' : `<span class="chip">${t('eqGeneric')}</span>`;
-  if (s === 'conf') return `<span class="chip ok">${t('eqConfirmedL')}</span>`;
   if (s === 'na') return `<span class="chip bad">${t('eqMissing')}</span>`;
-  return `<span class="chip warn">${t('eqUnconfirmed')}</span>`;
+  return '';
 }
 const reentryDays = () => daysSinceLast(S.history, Date.now());
 function spacingWarning() {
@@ -3245,16 +3244,16 @@ function startWorkout(pick) {
   sess.items.forEach((it) => {
     const sl = slotExercise(S, it.ex); if (sl.why === 'dropped') return; /* dropped slots stay out of the session until restored */
     const presc = deload ? deloadSets(it.sets) : it.sets;
-    const item = { slot: it.ex, ex: it.ex, id: sl.id, why: sl.why, reps0: it.reps, swapAs: it.swapAs || null, gated: it.gated, avail: it.avail, presc, pair: it.pair, setup: it.setup || null, drop: it.drop, straps: it.straps, n: it.n || null, sets: [] };
-    if (sl.id) fillSets(item, false); else Object.assign(item, slotRule(item, null));
+    const item = { slot: it.ex, ex: it.ex, id: sl.id, why: sl.why, reps0: it.reps, rir0: it.rir || null, swapAs: it.swapAs || null, gated: it.gated, avail: it.avail, presc, pair: it.pair, setup: it.setup || null, drop: it.drop, straps: it.straps, n: it.n || null, sets: [] };
+    if (sl.id) fillSets(item, false); else Object.assign(item, slotRule(Object.assign({}, item, { rir: item.rir0 }), null));
     S.workout.items.push(item);
   });
   S.workoutOpen = true; S.resetWkScroll = true;
 }
 function fillSets(item) {
   const w = S.workout; const id = item.id; const pend = S.resetDue[item.slot] === S.blockId ? 'reset' : null;
-  Object.assign(item, slotRule({ ex: item.slot, reps: item.reps0 || item.reps, swapAs: item.swapAs }, id)); item.intro = isIntro(S, id);
-  item.sug = suggest(S, id, item.rule, item.reps, item.presc, { week: w.week, blockId: w.blockId, reentryDays: w.rd, pending: pend });
+  Object.assign(item, slotRule({ ex: item.slot, reps: item.reps0 || item.reps, rir: item.rir0, swapAs: item.swapAs }, id)); item.intro = isIntro(S, id);
+  item.sug = suggest(S, id, item.rule, item.reps, item.presc, { week: w.week, blockId: w.blockId, reentryDays: w.rd, pending: pend, rirOv: item.rirOv });
   const dropOn = dropActive(item, w.week, w.reentry, item.id) && !w.deload;
   const introW = item.sug.code === 'intro' ? (introLog(S, id)[0] ? topW(introLog(S, id)[0].it) : 0) : null; /* introduction: start from last time's light load (the person adjusts) */
   item.sets = Array.from({ length: item.presc }, (_, i) => ({ w: introW ?? item.sug.w ?? 0, r: prefillReps(S, id, item.reps, item.sug.code, i), rir: null, done: false,
@@ -3955,7 +3954,7 @@ function progRow(s, it, k) {
     sl.why === 'dropped' ? `<span class="chip bad sm">${t('droppedChip')}</span>` : '', sl.why === 'none' ? `<span class="chip bad sm">${it.avail ? t('skipNoEq') : t('noOption')}</span>` : ''].join('');
   const row = `<button class="prog-ex ${off ? 'off' : ''}" data-a="lib-open" data-v="${id}">
     <div class="l1"><span class="exn">${it.pair ? `<span class="pairtag">${pairName(s.items, it.pair)} ${B(pairPos(s.items, it) + '/2')}</span>` : ''}${esc(nm(X[off ? it.ex : id]))}</span><b>${off ? '—' : B(presc + '×' + r.reps)}${e.perLeg && !off ? ` <span class="sub">${isHe() ? 'לכל רגל' : 'per leg'}</span>` : ''}</b></div>
-    ${off ? '' : `<div class="l2"><span>${t('keyRest')} ${B(mmss(restSec(S, r.rule)))}</span><span>RIR ${isIntro(S, id) ? t('introRir') : B(rirLine(r.rule, presc, S.week, false, id))}</span></div>`}
+    ${off ? '' : `<div class="l2"><span>${t('keyRest')} ${B(mmss(restSec(S, r.rule)))}</span><span>RIR ${isIntro(S, id) ? t('introRir') : B(rirLine(r.rule, presc, S.week, false, id, r.rirOv))}</span></div>`}
     ${it.n && sl.id === it.ex ? `<div class="note">${esc(nm(NOTES[it.n]))}</div>` : ''}
     ${tags ? `<div class="l3">${tags}</div>` : ''}</button>`;
   if (!opts) return row;
@@ -3977,7 +3976,7 @@ const gateTag = (id) => (GATED_EX.includes(id) && isIntro(S, id) ? ` <span class
 /* ---------- exercise library ---------- */
 function libRows(ids) {
   return ids.map((id) => { const e = X[id];
-    return `<button class="row librow ${e.excluded ? 'off' : ''}" data-a="lib-open" data-v="${id}"><div class="grow"><div class="rowt">${esc(nm(e))}</div><div class="sub">${esc(kitOf(id, S.lang)[0] || t('eqGeneric'))} · ${roleOf(id)}</div></div>${DEMO3D[id] ? `<span class="chip acc sm">${t('chip3d')}</span>` : `<span class="chip sm">${t('no3d')}</span>`}${eqState(id) === 'unch' ? `<span class="chip warn sm">${t('unconfShort')}</span>` : eqState(id) === 'na' ? `<span class="chip bad sm">${t('naShort')}</span>` : ''}${chev}</button>`; }).join('');
+    return `<button class="row librow ${e.excluded ? 'off' : ''}" data-a="lib-open" data-v="${id}"><div class="grow"><div class="rowt">${esc(nm(e))}</div><div class="sub">${esc(kitOf(id, S.lang)[0] || t('eqGeneric'))} · ${roleOf(id)}</div></div>${DEMO3D[id] ? `<span class="chip acc sm">${t('chip3d')}</span>` : `<span class="chip sm">${t('no3d')}</span>`}${eqState(id) === 'na' ? `<span class="chip bad sm">${t('naShort')}</span>` : ''}${chev}</button>`; }).join('');
 }
 function vLibrary() {
   if (S.libId) return vExercise(S.libId);
@@ -4251,7 +4250,7 @@ function exerciseCard(w, it) {
   return `<section class="ex-head">${chips ? `<div class="eyebrow exrow">${chips}</div>` : ''}<h2 class="exname">${esc(nm(e))}</h2>
       <div class="tline" role="list"><span role="listitem" aria-label="${t('setsReps')}"><b>${B(it.sets.length + '×' + it.reps)}</b>${perLeg}</span>
         <span role="listitem">${t('rest')} <b>${B(mmss(restS))}</b>${e.perLeg ? ' · ' + t('betweenLegsShort') : ''}</span>
-        <span role="listitem" aria-label="${t('rirTarget')}">RIR <b>${it.intro ? t('introRirShort') : B(rirLine(rule, it.sets.length, w.week, w.reentry, it.id))}</b></span></div>
+        <span role="listitem" aria-label="${t('rirTarget')}">RIR <b>${it.intro ? t('introRirShort') : B(rirLine(rule, it.sets.length, w.week, w.reentry, it.id, it.rirOv))}</b></span></div>
       <div class="exactions"><button class="btn small" data-a="cue" aria-expanded="${S.cueOpen}">${IC.info}${t('howShort')}</button><button class="btn small" data-a="sheet" data-v="swap">${IC.swap}${t('swapShort')}</button>${e.cls === 'bb' && e.inc !== 'none' ? `<button class="btn small" data-a="plates" data-v="${it.id}">${t('platesShort')}</button>` : ''}${step === null ? `<button class="btn small" data-a="step-sheet" data-v="${it.id}">${t('setStep')}</button>` : ''}</div>
       ${S.cueOpen ? `<div class="cuebox">${demoPanel(it.id)}${exerciseInfo(it.id)}</div>` : ''}</section>
     <div class="hint cmp"><div class="sugg"><span class="k">${t('suggested')}</span><b>${it.sug.code === 'intro' ? t('introLoad') : it.sug.w == null ? '—' : fmtW(it.sug.w, it.id)}</b></div>
@@ -4276,7 +4275,7 @@ function stallCard(it) {
   return `<div class="card warnbox"><b>${t('stallTitle')}</b><div class="note">${t('stallBody')}</div><div class="btnrow"><button class="btn small" data-a="stall" data-v="reset">${t('stallReset')}</button><button class="btn small" data-a="stall" data-v="swap">${esc(t('stallSwap', { x: nm(X[slotAltFor(S, it.slot)]) }))}</button><button class="btn small" data-a="stall" data-v="keep">${t('stallKeep')}</button></div></div>`;
 }
 function setRow(it, s, i, ci) {
-  const e = X[it.id]; const w = S.workout; const isLast = i === it.sets.length - 1; const tgt = rirTarget(it.rule || it.slot, w.week, isLast && i < it.presc, w.reentry, it.id);
+  const e = X[it.id]; const w = S.workout; const isLast = i === it.sets.length - 1; const tgt = rirTarget(it.rule || it.slot, w.week, isLast && i < it.presc, w.reentry, it.id, it.rirOv);
   const cls = s.done ? 'done' : i === ci ? 'cur' : 'up'; const bw = e.inc === 'none';
   const wInput = bw ? `<div class="stepper ro"><input value="${isHe() ? 'משקל גוף' : 'BW'}" readonly aria-label="${t('weight')}"></div>`
     : `<div class="stepper"><button data-a="w-" data-i="${i}" aria-label="${t('weight')} −">−</button><input inputmode="decimal" value="${nf(dispW(s.w))}" data-a="w-in" data-i="${i}" aria-label="${t('weight')} ${i + 1}" dir="ltr"><button data-a="w+" data-i="${i}" aria-label="${t('weight')} +">+</button></div>`;
