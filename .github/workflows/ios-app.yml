@@ -262,6 +262,16 @@ jobs:
           lipo -archs "$EXT/$(pb CFBundleExecutable "$EXT/Info.plist")" | grep -qw arm64 || { echo "::error::extension binary is not arm64"; exit 1; }
           [ "$(pb DTPlatformName "$APP/Info.plist")" = "iphoneos" ] || { echo "::error::not an iPhone build"; exit 1; }
           if [ -f "$APP/embedded.mobileprovision" ]; then echo "::error::unexpected provisioning profile in an unsigned IPA"; exit 1; fi
+          # every framework the app or the extension loads through @rpath must be inside the IPA, or it would not launch
+          for BIN in "$APP/$(pb CFBundleExecutable "$APP/Info.plist")" "$EXT/$(pb CFBundleExecutable "$EXT/Info.plist")"; do
+            for lib in $(otool -L "$BIN" | awk '/@rpath\//{print $1}'); do
+              rel=${lib#@rpath/}
+              if [ -e "$APP/Frameworks/$rel" ]; then echo "linked + embedded: $rel"; else echo "::error::$(basename "$BIN") needs $lib, which is not in App.app/Frameworks"; exit 1; fi
+            done
+          done
+          echo "--- IPA contents (top levels):"
+          (cd "$CHECK" && find Payload -maxdepth 3 \( -name '*.framework' -o -name '*.appex' -o -name '*.plist' -o -name 'public' -o -name '*.car' \) | sort)
+          echo "web app files: $(find "$APP/public" -type f | wc -l | tr -d ' ')"
           echo "App ID:          $APP_ID"
           echo "Extension ID:    $EXT_ID"
           echo "Version (build): $(pb CFBundleShortVersionString "$APP/Info.plist") ($(pb CFBundleVersion "$APP/Info.plist"))"
