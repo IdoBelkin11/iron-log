@@ -6,7 +6,7 @@ is open, the Lock Screen and the Dynamic Island show the exercise, the workout t
 The website does not change. Netlify publishes only `public/`. On the website the new code does nothing, and the tests show
 it gives the same screens and the same stored data as the live v9.4.
 
-> **Status, honestly (27 Nov 2026):** all 29 tests pass. On GitHub Actions (macOS 26, Xcode 26.6) the app and the
+> **Status, honestly (27 Nov 2026):** all 39 tests pass. On GitHub Actions (macOS 26, Xcode 26.6) the app and the
 > Live Activity extension **compile with no errors**. The app **installs and runs in the iOS Simulator**, and the web app's
 > calls reach the Swift plugin there. A UI test drives a real workout in the iPhone 17 Pro simulator and the Live Activity
 > works on the Lock Screen and in the Dynamic Island (see [Simulator end-to-end](#simulator-end-to-end)). It has **not** been
@@ -90,7 +90,7 @@ Xcode only runs on a Mac. From Windows, the route is GitHub Actions, which provi
 The workflow `.github/workflows/ios-app.yml` runs automatically when the branch **`ios-live-activity`** is pushed to GitHub.
 It needs no secrets.
 
-1. **tests** (Ubuntu): all 29 tests.
+1. **tests** (Ubuntu): all 39 tests.
 2. **build** (`macos-26`, Xcode 26): this job
    - compiles the app and the Live Activity extension for the iOS Simulator, unsigned;
    - checks that the extension is embedded and that Live Activities are switched on in the app's settings file;
@@ -179,6 +179,30 @@ app's own Settings screen shows whether they are on.
 
 ---
 
+## Workout reminders (local notifications)
+
+The iPhone app has the same reminders as the web app, scheduled on the phone by iOS. There's no server and no push, so they
+work with free signing and with the app closed.
+
+- **When:** 18:00, 19:00 and 20:00 on training days, in the phone's own time zone.
+- **Which days:** a day counts only when the app's scheduler (`pushSchedule`, unchanged) recommends a session on it, no workout
+  has been saved that day, and the weekly target isn't reached. Once a day has become "no" (for example, a workout was saved),
+  it stays off until midnight, as the reminder service keeps it.
+- **Text:** the reminder service's own line for that date and hour (`netlify/lib/push-core.mjs`), in the app's language.
+- **How it's kept up to date:** the app plans the next 7 days (at most 21 notifications) and replaces the whole set
+  whenever anything that could change it changes: a workout saved or deleted, a new day, the language, the app opening.
+  Each notification has a fixed ID (date + hour), and anything no longer planned is removed, so nothing doubles.
+- **Permission:** iOS asks the first time you switch reminders on, not at launch. If notifications are refused or later
+  turned off in iPhone Settings, the switch goes off and Settings explains how to turn them on, with a button that opens
+  Iron Log's notification settings.
+- **Storage:** the on/off choice is kept in the app (`ironlog.rem.native`) and survives restarts. It isn't part of backups,
+  like the web reminder.
+- **Code:**
+  - JavaScript: `nremPlan` / `nremSync` / `nremEnable` / `nremDisable` / `nremBoot` / `nremRow` in `public/index.html`. They
+    run only inside the app; the website's reminders are unchanged.
+  - Swift: `remindersStatus` / `remindersRequest` / `remindersSync` / `remindersClear` / `openSettings` in `IronLogPlugin.swift`.
+  - No new dependency.
+
 ## Technical facts
 
 | | |
@@ -221,13 +245,14 @@ native/
 ```
 cd native
 npm ci
-npm test        # 29 tests; needs Chrome (set CHROME_PATH if it isn't found)
+npm test        # 39 tests; needs Chrome (set CHROME_PATH if it isn't found)
 ```
 
 | Level | Status | How |
 | --- | --- | --- |
-| Static checks (project, plists, workflow, Swift syntax, JS↔Swift contract) | **passed** | `ios-project.test.mjs` (13) |
+| Static checks (project, plists, workflow, Swift syntax, JS↔Swift contract) | **passed** | `ios-project.test.mjs` (14) |
 | Web app + bridge in a real browser, with a simulated native plugin | **passed** | `live-activity.e2e.test.mjs` (16) |
+| Workout reminders: what the app asks iOS to hold, permission, on/off, relaunch, time zones (simulated notification center) | **passed** | `reminders.e2e.test.mjs` (9) |
 | Swift compile (types, iOS SDK) | **passed** (Xcode 26.6, all 7 Iron Log Swift files, no errors) | `build` job in GitHub Actions |
 | Simulator build, install and launch, JS → Swift bridge | **passed** | `build` job in GitHub Actions |
 | Live Activity end to end in the simulator (real workout through the app's UI) | **passed** | `uitests/` (XCUITest), `build` job |
@@ -284,4 +309,5 @@ It cannot cover:
   lives in the web view, which iOS may suspend. Tapping the card opens the app.
 - **Rest end while the app is asleep:** iOS redraws at the rest end, not always to the second. There is no rest-over
   sound or notification in the background; that would need notification permission and is a separate decision.
-- **Reminders** (18:00/19:00/20:00) are web push for the Home Screen web app; the iPhone app's Settings says so.
+- **Reminders** cover the next 7 days from the last time the app was opened, the same window the web reminders use. If the app
+  isn't opened for a week, they stop until it is.

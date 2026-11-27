@@ -20,6 +20,7 @@ final class LiveActivityFlowTests: XCTestCase {
         static let set1 = "סט 1", set2 = "סט 2", set3 = "סט 3", skip = "דילוג", plus15 = "+15 s", minus15 = "−15 s", next = "לתרגיל הבא"
         static let finish = "סיום", confirmFinish = "לסיים ולשמור", backHome = "חזרה למסך הבית"
         static let discard = "ביטול אימון", confirmDiscard = "לבטל"
+        static let settings = "הגדרות", reminders = "תזכורות לאימון", remOnPrefix = "פועלת", remOffPrefix = "עד שלוש התראות"
         // Live Activity labels the app sends
         static let liveRest = "מנוחה", liveWorkout = "אימון", liveDone = "האימון הושלם"
     }
@@ -118,6 +119,52 @@ final class LiveActivityFlowTests: XCTestCase {
         lockScreen(); shot("lock-after-discard")
         observe("no workout card after discard", !sbContains(L.liveRest) && !sbContains(L.liveDone))
         unlockToApp()
+    }
+
+    // MARK: - Reminders (local notifications)
+
+    /// Runs after the workout test (alphabetical order), on the same install: switch on (iOS asks once), relaunch (same set,
+    /// no second prompt), switch off, switch on again. What iOS then holds is read from the app's log by the workflow.
+    func testRemindersOnOffAndRelaunch() throws {
+        app.launch()
+        tap(L.settings, "Settings", timeout: 60); sleep(1)
+        check("reminder switch present", waitFor(L.reminders, 10))
+        tap(L.reminders, "reminders: switch on"); sleep(2)
+        let allow = springboard.alerts.buttons["Allow"].firstMatch
+        let asked = allow.waitForExistence(timeout: 15)
+        check("iOS asked for notification permission once, from the tap", asked)
+        if asked { allow.tap(); sleep(3) }
+        shot("app-reminders-on")
+        check("note says reminders are on", noteStarts(L.remOnPrefix), webNote())
+
+        app.terminate(); sleep(2); app.launch(); sleep(8)
+        tap(L.settings, "Settings after relaunch", timeout: 60); sleep(1)
+        check("still on after a relaunch", noteStarts(L.remOnPrefix), webNote())
+        check("no second permission prompt", !springboard.alerts.firstMatch.waitForExistence(timeout: 3))
+        shot("app-reminders-after-relaunch")
+
+        tap(L.reminders, "reminders: switch off"); sleep(3)
+        check("note says reminders are off", noteStarts(L.remOffPrefix), webNote())
+        shot("app-reminders-off")
+
+        tap(L.reminders, "reminders: switch on again"); sleep(3)
+        check("no prompt the second time", !springboard.alerts.firstMatch.exists)
+        check("on again", noteStarts(L.remOnPrefix), webNote())
+        shot("app-reminders-on-again")
+    }
+
+    private func webNote() -> String {
+        app.webViews.staticTexts.allElementsBoundByIndex.map(\.label)
+            .first { $0.hasPrefix(L.remOnPrefix) || $0.hasPrefix(L.remOffPrefix) || $0.contains("התראות") } ?? "(no reminder note found)"
+    }
+
+    private func noteStarts(_ prefix: String) -> Bool {
+        let deadline = Date().addingTimeInterval(10)
+        repeat {
+            if app.webViews.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch.exists { return true }
+            sleep(1)
+        } while Date() < deadline
+        return false
     }
 
     // MARK: - App helpers

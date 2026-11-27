@@ -393,7 +393,7 @@ test('backup copy in the app\'s files: saved after data changes, never empty, of
   await b.ctx.close();
 });
 
-test('in the iPhone app: export opens the iOS share sheet; Settings shows the Live Activity row and the reminders note', { skip }, async () => {
+test('in the iPhone app: export opens the iOS share sheet; Settings shows the Live Activity row and the native reminders switch', { skip }, async () => {
   const n = new FakeNative();
   const { page, ctx } = await openApp(browser, cur.url, { time: TIME, native: n });
   await ev(page, () => { S.sheet = { kind: 'export' }; render(); });
@@ -402,7 +402,9 @@ test('in the iPhone app: export opens the iOS share sheet; Settings shows the Li
   assert.equal(JSON.parse(n.shared.text).format, 'iron-log-export');
   await ev(page, () => { S.sheet = null; S.tab = 'settings'; render(); });
   assert.equal(await page.locator('[data-k="live"]').count(), 1);
-  assert.equal(await page.locator('[data-k="rem-note"]').innerText(), await ev(page, () => t('remNative')));
+  /* reminders are local notifications in the app now (tests/reminders.e2e.test.mjs): the switch works and the note says so */
+  assert.equal(await page.locator('[data-k="rem-note"]').innerText(), await ev(page, () => t('remNativeOff')));
+  assert.equal(await page.locator('[data-a="push-toggle"]').isDisabled(), false);
   await ctx.close();
 });
 

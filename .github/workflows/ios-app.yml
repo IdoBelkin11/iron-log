@@ -156,6 +156,17 @@ jobs:
           xcrun simctl spawn "$UDID" log show --last 2h --info --style compact \
             --predicate 'subsystem == "io.github.idobelkin11.ironlog"' > "$RUNNER_TEMP/live-activity.log" 2>&1 || true
           grep -E "sync action=|activity workout=" "$RUNNER_TEMP/live-activity.log" | sed -E 's/^.*(sync action=|activity workout=)/\1/' || true
+      - name: Reminders scheduled in the simulator (local notifications, from the app's log)
+        if: always() && env.UDID != ''
+        run: |
+          LOG="$RUNNER_TEMP/live-activity.log"
+          grep -E "sync wanted=|sync skipped|cleared pending=" "$LOG" | sed -E 's/^.*(sync wanted=|sync skipped|cleared pending=)/\1/' || true
+          # each sync must leave iOS holding exactly the planned reminders (planned − already past), with no failures
+          bad=$(grep -oE "sync wanted=[0-9]+ pending=[0-9]+ removed=[0-9]+ past=[0-9]+ failed=[0-9]+" "$LOG" | awk -F'[= ]' '{ if ($5 != $3 - $9 || $11 != 0) print }')
+          if [ -n "$bad" ]; then echo "::error::a reminder sync did not leave exactly the planned set: $bad"; exit 1; fi
+          grep -qE "sync wanted=[0-9]+ pending=[1-9]" "$LOG" || { echo "::error::no reminders were ever scheduled"; exit 1; }
+          grep -q "cleared pending=" "$LOG" || { echo "::error::switching reminders off cleared nothing"; exit 1; }
+          echo "Reminder syncs: $(grep -c 'sync wanted=' "$LOG"), all exact; switch-off cleared them."
       - name: Evidence screenshots (also printed as base64 so the run log carries them)
         if: always() && env.UDID != ''
         run: |
@@ -272,6 +283,13 @@ jobs:
           echo "--- IPA contents (top levels):"
           (cd "$CHECK" && find Payload -maxdepth 3 \( -name '*.framework' -o -name '*.appex' -o -name '*.plist' -o -name 'public' -o -name '*.car' \) | sort)
           echo "web app files: $(find "$APP/public" -type f | wc -l | tr -d ' ')"
+          # workout reminders: the native methods are in the app binary and the web app in the IPA calls them
+          APPBIN="$APP/$(pb CFBundleExecutable "$APP/Info.plist")"
+          for sym in remindersSync remindersRequest remindersClear openSettings ironlog.rem.; do
+            strings "$APPBIN" | grep -q "$sym" || { echo "::error::$sym is not in the app binary"; exit 1; }
+          done
+          grep -q "remindersSync" "$APP/public/index.html" || { echo "::error::the web app in the IPA does not schedule reminders"; exit 1; }
+          echo "reminders: native methods in the binary, web app calls them"
           echo "App ID:          $APP_ID"
           echo "Extension ID:    $EXT_ID"
           echo "Version (build): $(pb CFBundleShortVersionString "$APP/Info.plist") ($(pb CFBundleVersion "$APP/Info.plist"))"

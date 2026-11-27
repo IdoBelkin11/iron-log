@@ -3,10 +3,13 @@ import Capacitor
 import Foundation
 import os
 import UIKit
+import UserNotifications
 
 /// One line per Live Activity change, readable with Console.app or `log show --predicate 'subsystem == "io.github.idobelkin11.ironlog"'`.
 /// No workout data beyond what the Lock Screen already shows.
 let liveLog = Logger(subsystem: "io.github.idobelkin11.ironlog", category: "LiveActivity")
+/// One line per reminder change (ids are dates and hours only).
+let remindersLog = Logger(subsystem: "io.github.idobelkin11.ironlog", category: "Reminders")
 
 /// The bridge between Iron Log's web app and iOS.
 ///
@@ -24,11 +27,18 @@ public class IronLogPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "liveStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveBackup", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readBackup", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "shareFile", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "shareFile", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "remindersStatus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "remindersRequest", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "remindersSync", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "remindersClear", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise)
     ]
 
     @objc override public func load() {
         Task { @MainActor in LiveActivityController.shared.watchExisting() }
+        // Capacitor owns the notification-center delegate; this lets a reminder show while Iron Log is open too.
+        bridge?.notificationRouter.localNotificationHandler = self
     }
 
     // MARK: Live Activity
@@ -117,6 +127,178 @@ public class IronLogPlugin: CAPPlugin, CAPBridgedPlugin {
                 popover.permittedArrowDirections = []
             }
             host.present(sheet, animated: true)
+        }
+    }
+}
+
+// MARK: - Workout reminders (iOS local notifications)
+
+/// The JavaScript side decides which reminders should exist (the same rules as the web reminders) and sends the whole list;
+/// these methods make iOS hold exactly that list. Nothing leaves the phone, and nothing here needs a paid developer account.
+extension IronLogPlugin: NotificationHandlerProtocol {
+    /// `{ status: "granted" | "denied" | "notDetermined" | "provisional" | "ephemeral", granted: Bool }`
+    @objc func remindersStatus(_ call: CAPPluginCall) {
+        Reminders.status { call.resolve($0) }
+    }
+
+    /// Shows the iOS permission prompt the first time (later calls just report the current answer). Called from the switch's tap.
+    @objc func remindersRequest(_ call: CAPPluginCall) {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, error in
+            if let error { remindersLog.error("permission request failed: \(error.localizedDescription, privacy: .public)") }
+            Reminders.status { call.resolve($0) }
+        }
+    }
+
+    /// options: `{ items: [{ id: "YYYYMMDD-H", date: "YYYY-MM-DD", hour: 0…23, title, body }], clearDelivered?: Bool }`.
+    /// Afterwards iOS holds exactly these reminders: others of ours are removed, and each id replaces itself, so nothing doubles.
+    @objc func remindersSync(_ call: CAPPluginCall) {
+        guard let raw = call.options["items"] as? [Any], let items = Reminders.parse(raw) else {
+            call.reject("Invalid reminders", "INVALID_REMINDERS")
+            return
+        }
+        Reminders.sync(items, clearDelivered: call.getBool("clearDelivered") ?? false) { call.resolve($0) }
+    }
+
+    /// Removes every Iron Log reminder, scheduled or already shown.
+    @objc func remindersClear(_ call: CAPPluginCall) {
+        Reminders.clear { call.resolve(["removed": $0]) }
+    }
+
+    /// Opens Iron Log's notification settings in the iOS Settings app.
+    @objc func openSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else {
+                call.resolve(["opened": false])
+                return
+            }
+            UIApplication.shared.open(url) { call.resolve(["opened": $0]) }
+        }
+    }
+
+    // NotificationHandlerProtocol (through Capacitor's NotificationRouter)
+
+    public func willPresent(notification: UNNotification) -> UNNotificationPresentationOptions {
+        notification.request.identifier.hasPrefix(Reminders.prefix) ? [.banner, .list, .sound] : []
+    }
+
+    public func didReceive(response: UNNotificationResponse) {
+        // A tap on a reminder just opens Iron Log, as on the web.
+    }
+}
+
+struct ReminderItem {
+    let id: String
+    let year: Int, month: Int, day: Int, hour: Int
+    let title: String
+    let body: String
+}
+
+enum Reminders {
+    static let prefix = "ironlog.rem."
+    static let thread = "ironlog-reminder"
+    static let maxItems = 32   // the app plans at most 21 (7 days × 3); iOS keeps up to 64 per app
+
+    static func parse(_ raw: [Any]) -> [ReminderItem]? {
+        guard raw.count <= maxItems else { return nil }
+        var out: [ReminderItem] = []
+        var seen = Set<String>()
+        for entry in raw {
+            guard let o = entry as? [String: Any],
+                  let id = o["id"] as? String, id.range(of: "^[0-9]{8}-[0-9]{1,2}$", options: .regularExpression) != nil,
+                  !seen.contains(id),
+                  let date = o["date"] as? String, let hour = o["hour"] as? Int, (0...23).contains(hour),
+                  let title = o["title"] as? String, !title.isEmpty, title.count <= 100,
+                  let body = o["body"] as? String, !body.isEmpty, body.count <= 300 else { return nil }
+            let p = date.split(separator: "-").compactMap { Int($0) }
+            guard p.count == 3, (2000...2100).contains(p[0]), (1...12).contains(p[1]), (1...31).contains(p[2]),
+                  id == String(format: "%04d%02d%02d-%d", p[0], p[1], p[2], hour) else { return nil }
+            seen.insert(id)
+            out.append(ReminderItem(id: id, year: p[0], month: p[1], day: p[2], hour: hour, title: title, body: body))
+        }
+        return out
+    }
+
+    static func status(_ done: @escaping ([String: Any]) -> Void) {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            let name: String
+            switch settings.authorizationStatus {
+            case .authorized: name = "granted"
+            case .denied: name = "denied"
+            case .provisional: name = "provisional"
+            case .ephemeral: name = "ephemeral"
+            case .notDetermined: name = "notDetermined"
+            @unknown default: name = "denied"
+            }
+            done(["status": name, "granted": ["granted", "provisional", "ephemeral"].contains(name)])
+        }
+    }
+
+    /// The trigger is a wall-clock time without a time zone: it fires at that hour in whatever zone the phone is in then.
+    static func trigger(_ item: ReminderItem) -> UNCalendarNotificationTrigger {
+        var when = DateComponents()
+        when.year = item.year; when.month = item.month; when.day = item.day
+        when.hour = item.hour; when.minute = 0; when.second = 0
+        return UNCalendarNotificationTrigger(dateMatching: when, repeats: false)
+    }
+
+    static func sync(_ items: [ReminderItem], clearDelivered: Bool, done: @escaping ([String: Any]) -> Void) {
+        let center = UNUserNotificationCenter.current()
+        status { st in
+            guard st["granted"] as? Bool == true else {
+                clear { removed in
+                    remindersLog.log("sync skipped: notifications not allowed (\(st["status"] as? String ?? "-", privacy: .public)); removed=\(removed, privacy: .public)")
+                    done(["scheduled": 0, "removed": removed, "failed": 0, "pending": [String](), "status": st["status"] ?? "denied"])
+                }
+                return
+            }
+            center.getPendingNotificationRequests { pending in
+                let wanted = Set(items.map { prefix + $0.id })
+                let stale = pending.map(\.identifier).filter { $0.hasPrefix(prefix) && !wanted.contains($0) }
+                center.removePendingNotificationRequests(withIdentifiers: stale)
+                if clearDelivered {
+                    center.getDeliveredNotifications { shown in
+                        center.removeDeliveredNotifications(withIdentifiers: shown.map(\.request.identifier).filter { $0.hasPrefix(prefix) })
+                    }
+                }
+                let group = DispatchGroup()
+                let lock = NSLock()
+                var failed = 0, past = 0
+                for item in items {
+                    let when = Reminders.trigger(item)
+                    guard when.nextTriggerDate() != nil else { past += 1; continue }   // already past: nothing to schedule
+                    let content = UNMutableNotificationContent()
+                    content.title = item.title
+                    content.body = item.body
+                    content.sound = .default
+                    content.threadIdentifier = thread
+                    content.interruptionLevel = .active
+                    group.enter()
+                    center.add(UNNotificationRequest(identifier: prefix + item.id, content: content, trigger: when)) { error in
+                        if error != nil { lock.lock(); failed += 1; lock.unlock() }
+                        group.leave()
+                    }
+                }
+                group.notify(queue: .global()) {
+                    center.getPendingNotificationRequests { after in
+                        let ours = after.map(\.identifier).filter { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) }.sorted()
+                        remindersLog.log("sync wanted=\(items.count, privacy: .public) pending=\(ours.count, privacy: .public) removed=\(stale.count, privacy: .public) past=\(past, privacy: .public) failed=\(failed, privacy: .public) ids=\(ours.joined(separator: ","), privacy: .public)")
+                        done(["scheduled": ours.count, "removed": stale.count, "failed": failed, "pending": ours, "status": "granted"])
+                    }
+                }
+            }
+        }
+    }
+
+    static func clear(_ done: @escaping (Int) -> Void) {
+        let center = UNUserNotificationCenter.current()
+        center.getPendingNotificationRequests { pending in
+            let ids = pending.map(\.identifier).filter { $0.hasPrefix(prefix) }
+            center.removePendingNotificationRequests(withIdentifiers: ids)
+            center.getDeliveredNotifications { shown in
+                center.removeDeliveredNotifications(withIdentifiers: shown.map(\.request.identifier).filter { $0.hasPrefix(prefix) })
+                remindersLog.log("cleared pending=\(ids.count, privacy: .public)")
+                done(ids.count)
+            }
         }
     }
 }

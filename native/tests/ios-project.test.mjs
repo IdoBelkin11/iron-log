@@ -1,7 +1,7 @@
 /* Static checks of the iOS project (no Mac needed). They prove structure and syntax, not that Xcode can compile it. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -145,4 +145,21 @@ test('CI workflow: Xcode 26 runner, runs on the feature branch, simulator build 
   const code = y.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
   assert.doesNotMatch(code, /netlify|deploy|gh-pages|git push/i, 'nothing here publishes the website');
   assert.match(y, /^permissions:\n\s+contents: read/m);
+});
+
+test('reminders in Swift: local notifications only, fixed ids, local wall-clock triggers, shown in the foreground, no new dependency', () => {
+  const src = readFileSync(join(IOS, 'App', 'IronLogPlugin.swift'), 'utf8');
+  assert.match(src, /import UserNotifications/);
+  assert.match(src, /static let prefix = "ironlog\.rem\."/);
+  assert.match(src, /UNCalendarNotificationTrigger\(dateMatching: when, repeats: false\)/);
+  assert.doesNotMatch(src, /when\.timeZone|registerForRemoteNotifications|UNPushNotificationTrigger/, 'no fixed time zone, no push');
+  assert.match(src, /requestAuthorization\(options: \[\.alert, \.sound\]\)/);
+  assert.match(src, /removePendingNotificationRequests\(withIdentifiers: stale\)/, 'anything no longer planned is removed');
+  assert.match(src, /localNotificationHandler = self/);
+  assert.match(src, /openNotificationSettingsURLString/);
+  const pkg = JSON.parse(readFileSync(join(NATIVE_DIR, 'package.json'), 'utf8'));
+  assert.ok(!Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).some((d) => /notification/i.test(d)), 'no notification package added');
+  const plist = readFileSync(join(IOS, 'App', 'Info.plist'), 'utf8');
+  assert.doesNotMatch(plist, /UIBackgroundModes|aps-environment/, 'no background mode or push entitlement needed');
+  assert.equal(existsSync(join(IOS, 'App', 'App.entitlements')), false, 'still no entitlements (free signing)');
 });

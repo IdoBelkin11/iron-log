@@ -83,7 +83,26 @@ export class FakeNative {
   constructor() {
     this.calls = []; this.activities = []; this.dismissed = new Set(); this.enabled = true; this.backup = null; this.shared = null;
     this.started = 0; this.maxAlive = 0; this.seq = 0; this.now = () => Date.now();
+    /* iOS notification center: permission, what the user answers to the prompt, pending and shown notifications */
+    this.notif = { status: 'notDetermined', answer: 'granted', prompts: 0, pending: new Map(), delivered: [], settingsOpened: 0, maxPending: 0 };
   }
+  remCalls() { return this.calls.filter((c) => c.method.startsWith('reminders')); }
+  /** like Reminders.parse in IronLogPlugin.swift: the whole list is refused if one entry is wrong */
+  remParse(items) {
+    if (!Array.isArray(items) || items.length > 32) throw new Error('INVALID_REMINDERS');
+    const seen = new Set();
+    for (const o of items) {
+      const p = typeof o.date === 'string' ? o.date.split('-').map(Number) : [];
+      const ok = o && /^[0-9]{8}-[0-9]{1,2}$/.test(o.id) && !seen.has(o.id) && Number.isInteger(o.hour) && o.hour >= 0 && o.hour <= 23
+        && typeof o.title === 'string' && o.title && o.title.length <= 100 && typeof o.body === 'string' && o.body && o.body.length <= 300
+        && p.length === 3 && o.id === `${String(p[0]).padStart(4, '0')}${String(p[1]).padStart(2, '0')}${String(p[2]).padStart(2, '0')}-${o.hour}`;
+      if (!ok) throw new Error('INVALID_REMINDERS'); seen.add(o.id);
+    }
+  }
+  remStatus() { const st = this.notif.status; return { status: st, granted: ['granted', 'provisional', 'ephemeral'].includes(st) }; }
+  remClear() { const n = this.notif.pending.size; this.notif.pending.clear(); this.notif.delivered = []; return n; }
+  /** iOS firing what is due, with the app closed (fire time = that date and hour on the phone's clock, given as epoch ms by the test) */
+  remFire(isDue) { for (const [id, it] of [...this.notif.pending]) if (isDue(it)) { this.notif.pending.delete(id); this.notif.delivered.push(it); } }
   alive() { return this.activities.filter((a) => a.state === 'active' || a.state === 'stale'); }
   liveCalls() { return this.calls.filter((c) => c.method === 'liveSync'); }
   /** `at`: the page's clock (Date.now() in the page) when the call was made. */
@@ -103,6 +122,20 @@ export class FakeNative {
       }
       case 'readBackup': out = this.backup ? { ...this.backup } : {}; break;
       case 'shareFile': this.shared = { name: opts.name, text: opts.text }; out = { completed: true }; break;
+      case 'remindersStatus': out = this.remStatus(); break;
+      case 'remindersRequest': if (this.notif.status === 'notDetermined') { this.notif.prompts++; this.notif.status = this.notif.answer; } out = this.remStatus(); break;
+      case 'remindersClear': out = { removed: this.remClear() }; break;
+      case 'openSettings': this.notif.settingsOpened++; out = { opened: true }; break;
+      case 'remindersSync': {
+        this.remParse(opts.items);
+        if (!this.remStatus().granted) { const removed = this.remClear(); out = { scheduled: 0, removed, failed: 0, pending: [], status: this.notif.status }; break; }
+        const want = new Set(opts.items.map((x) => x.id)); let removed = 0;
+        for (const id of [...this.notif.pending.keys()]) if (!want.has(id)) { this.notif.pending.delete(id); removed++; }
+        if (opts.clearDelivered) this.notif.delivered = [];
+        for (const it of opts.items) this.notif.pending.set(it.id, { ...it });   /* the same id replaces itself */
+        this.notif.maxPending = Math.max(this.notif.maxPending, this.notif.pending.size);
+        out = { scheduled: this.notif.pending.size, removed, failed: 0, pending: [...this.notif.pending.keys()].sort(), status: 'granted' }; break;
+      }
       default: throw new Error('no method ' + method);
     }
     this.maxAlive = Math.max(this.maxAlive, this.alive().length);

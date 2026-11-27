@@ -3660,6 +3660,7 @@ function pushNext(r, now) {
   return null;
 }
 function pushRow() {
+  if (NATIVE) return nremRow();   /* the iPhone app: local notifications (nremRow); the website below is unchanged */
   const r = pushLS.get(); const on = !!(r && r.on); const sup = pushSupport(); const busy = !!S.pushBusy;
   let note;
   if (busy) note = t('remBusy');
@@ -4547,7 +4548,7 @@ function renderNow() {
   if (body) { body.scrollTop = S.resetWkScroll ? 0 : wkTop; S.resetWkScroll = false; if (S.scrollToCur) revealCurrentSet(body); }
   S.scrollToCur = false; fixRanges(document.body);
   if (focusLib) { const q = document.querySelector('[data-a=lib-q]'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
-  persist(); mount3D(); pushSoon(); liveSoon(); nativeBackupSoon();
+  persist(); mount3D(); pushSoon(); liveSoon(); nativeBackupSoon(); nremSoon();
 }
 /* Keep the set to log next fully visible above the rest timer. */
 function revealCurrentSet(body) {
@@ -4590,7 +4591,8 @@ document.addEventListener('click', (ev) => {
   const w = S.workout; const it = w ? w.items[w.cur] : null;
   switch (a) {
     case 'tab': S.wtOff = 0; S.demoFull = false; if (v === 'settings' && S.tab !== 'settings') S.prevTab = S.tab; S.tab = v; S.detail = null; if (v !== 'library') S.libId = null; S.toast = null; S.restoredNote = false; window.scrollTo(0, 0); break;
-    case 'push-toggle': { if (S.pushBusy) return; const r = pushLS.get(); if (r && r.on) pushDisable(); else pushEnable(); return; }
+    case 'push-toggle': { if (S.pushBusy) return; if (NATIVE) { const n = NREM.get(); if (n && n.on) nremDisable(); else nremEnable(); return; } const r = pushLS.get(); if (r && r.on) pushDisable(); else pushEnable(); return; }
+    case 'rem-settings': nativeCall('openSettings').catch(() => {}); return;
     case 'start': if (!S.workout) startWorkout(v != null && v !== '' ? +v : null); else S.workoutOpen = true; S.restoredNote = false; break;
     case 'wt-tick': { if ((S.wtOff || 0) < 0) return; const key = wtKey(Date.now()); const p = String(S.prog);
       if (!PROGRAMS[p].sessions.some((x) => x.id === v)) return;
@@ -4767,6 +4769,9 @@ Object.assign(T.en, {
   liveEx: 'Exercise {a} of {b}', liveNext: 'Next: {x}', liveTitle: 'Live Activity',
   liveOn: 'Shows the open workout on the Lock Screen and in the Dynamic Island.', liveOff: 'Off. Turn it on in iOS Settings → Iron Log → Live Activities.',
   remNative: 'Reminders aren’t available in the iPhone app yet. They still work in the Iron Log Home Screen web app.',
+  remNativeDenied: 'Notifications are off for Iron Log, so reminders can’t be shown. Turn them on in iPhone Settings → Notifications → Iron Log, then switch reminders on here.',
+  remNativeFail: 'The reminders couldn’t be scheduled. Try again.', remOpenSettings: 'Open iPhone Settings',
+  remNativeOff: 'Up to three notifications on training days, at 18:00, 19:00 and 20:00. They stop for the day as soon as you save a workout, the day becomes a rest day, or the weekly target is done. They are scheduled on this iPhone: nothing is sent anywhere.',
   nmTitle: 'Bring your workouts into the iPhone app', nmBody: 'This app keeps its own data, separate from the Iron Log Home Screen web app. Your history is still there: open it from the Home Screen → Settings → Export data → Save to Files. Then restore that file here. Nothing is overwritten: workouts already here stay, duplicates are skipped and every record is checked first.',
   nmAuto: 'Restore {n} workouts this app saved ({d})', nmFreshTitle: 'Start with an empty history?', nmFreshBody: 'Your workouts in the Home Screen web app are not touched. You can bring them in later from Settings → Restore data.', nmFreshYes: 'Start empty', nmBack: 'Back',
   impTitle: 'Check the backup before importing', impFile: 'A backup with {n} workouts, exported {d}.', impNew: 'New: will be added', impHere: 'Already in this app: skipped', impDeleted: 'Deleted in this app: stay deleted', impBad: 'Not valid: skipped',
@@ -4779,6 +4784,9 @@ Object.assign(T.he, {
   liveEx: 'תרגיל {a} מתוך {b}', liveNext: 'הבא: {x}', liveTitle: 'פעילות חיה (Live Activity)',
   liveOn: 'מציגה את האימון הפתוח במסך הנעילה וב־Dynamic Island.', liveOff: 'כבויה. אפשר להפעיל בהגדרות של iOS ← Iron Log ← פעילויות חיות.',
   remNative: 'תזכורות עדיין לא זמינות באפליקציית האייפון. הן ממשיכות לעבוד באפליקציית הרשת של Iron Log במסך הבית.',
+  remNativeDenied: 'ההתראות של Iron Log כבויות, ולכן אי אפשר להציג תזכורות. אפשר להפעיל אותן בהגדרות האייפון ← עדכונים (Notifications) ← Iron Log, ואז להפעיל כאן את התזכורות.',
+  remNativeFail: 'לא הצלחנו לתזמן את התזכורות. אפשר לנסות שוב.', remOpenSettings: 'פתיחת הגדרות האייפון',
+  remNativeOff: 'עד שלוש התראות בימי אימון: ב־18:00, ב־19:00 וב־20:00. הן נפסקות לאותו יום ברגע ששומרים אימון, כשהיום הופך ליום מנוחה או כשמשלימים את היעד השבועי. הן מתוזמנות באייפון עצמו, ושום דבר לא נשלח לשום מקום.',
   nmTitle: 'העברת האימונים לאפליקציית האייפון', nmBody: 'לאפליקציה הזו יש נתונים משלה, נפרדים מאפליקציית הרשת של Iron Log במסך הבית. ההיסטוריה שלך עדיין שם: פותחים אותה ממסך הבית ← הגדרות ← ייצוא נתונים ← שמירה בקבצים. אחר כך משחזרים את הקובץ כאן. שום דבר לא נדרס: אימונים שכבר כאן נשארים, כפילויות מדולגות וכל רשומה נבדקת קודם.',
   nmAuto: 'שחזור {n} אימונים שהאפליקציה שמרה ({d})', nmFreshTitle: 'להתחיל עם היסטוריה ריקה?', nmFreshBody: 'האימונים באפליקציית הרשת במסך הבית לא משתנים. אפשר להעביר אותם בהמשך מהגדרות ← שחזור נתונים.', nmFreshYes: 'להתחיל ריק', nmBack: 'חזרה',
   impTitle: 'בדיקת הגיבוי לפני הייבוא', impFile: 'גיבוי עם {n} אימונים, יוצא ב־{d}.', impNew: 'חדשים: יתווספו', impHere: 'כבר באפליקציה: ידולגו', impDeleted: 'נמחקו באפליקציה: יישארו מחוקים', impBad: 'לא תקינים: ידולגו',
@@ -4848,6 +4856,86 @@ function nativeBoot() {
   if (!NATIVE) return;
   nativeCall('readBackup').then((b) => { if (b && typeof b.json === 'string' && b.workouts > 0) { S.nativeBackup = { n: b.workouts, at: b.savedAt, json: b.json }; render(); } }, () => {});
 }
+/* ===== Workout reminders in the iPhone app: iOS local notifications, scheduled on the phone (no server, no push).
+   The same rules as the web reminders, read from the same code: pushSchedule() decides which of the next 7 days are training
+   days that still need a workout, REM_HOURS gives 18:00, 19:00 and 20:00 (the phone's own time zone), a day that has said "no"
+   stays off for the rest of that day (pushOff), and the text is the reminder service's own line for that date and hour.
+   The phone keeps up to 21 notifications (7 days × 3). Every change that could alter them (a saved workout, a new day, the
+   language, opening the app) replaces the whole set: anything no longer planned is removed and each one has a fixed id
+   (date + hour), so nothing is ever doubled. Reminders keep firing with the app closed; as on the web, they cover the next 7
+   days from the last time the app was opened. Stored in its own key, outside the app's data and outside backups. ===== */
+const NREM = { key: 'ironlog.rem.native',
+  get() { try { return JSON.parse(localStorage.getItem(NREM.key) || 'null'); } catch (e) { return null; } },
+  set(v) { try { if (v) localStorage.setItem(NREM.key, JSON.stringify(v)); else localStorage.removeItem(NREM.key); } catch (e) { /* */ } } };
+/* the reminder service's lines (netlify/lib/push-core.mjs LINES): line (day number + hour) % 6, as the server picks them */
+const REM_LINES = {
+  he: ['הגיע הזמן להתאמן. המשקולות לא ירימו את עצמן.', 'היום יום אימון. 19:00 זו שעה מצוינת להתחיל.', 'האימון של היום מחכה לך.', 'עוד לא התאמנת היום. יאללה, קום ותזוז.', 'קצת ברזל לפני הערב? האימון מוכן.', 'לא צריך מוטיבציה, צריך להתחיל. האימון מחכה.'],
+  en: ['Time to train. The weights won’t lift themselves.', 'Today is a training day. 19:00 is a fine time to start.', 'Today’s workout is waiting for you.', 'You haven’t trained yet today. Up you get.', 'A little iron before dinner? Your workout is ready.', 'You don’t need motivation, just a start. Your workout is waiting.'],
+};
+const remLine = (lang, d, h) => { const L = REM_LINES[lang === 'en' ? 'en' : 'he']; return L[(dayNoKey(d) + h) % L.length]; };
+/* what the phone should hold right now: { off, items: [{ id, date, hour, title, body }] }; times already past today are left out */
+function nremPlan(r, now) {
+  now = now == null ? Date.now() : now; const sched = pushSchedule(now); const today = sched[0].d;
+  const off = sched[0].n === false ? today : r && r.off === today ? today : null;
+  const d = new Date(now); const mins = d.getHours() * 60 + d.getMinutes(); const lang = S.lang === 'en' ? 'en' : 'he'; const items = [];
+  for (const x of sched) {
+    if (!x.n || x.d === off) continue;
+    for (const h of REM_HOURS) { if (x.d === today && h * 60 <= mins) continue;
+      items.push({ id: x.d.replace(/-/g, '') + '-' + h, date: x.d, hour: h, title: 'Iron Log', body: remLine(lang, x.d, h) }); }
+  }
+  return { off, items };
+}
+let nremT = null, nremBusyRun = null;
+function nremSoon() { if (!NATIVE) return; const r = NREM.get(); if (!r || !r.on) return; clearTimeout(nremT); nremT = setTimeout(() => nremSync(false), 1200); }
+/* replace what iOS holds with the current plan (only when it changed, or when forced: start, back in the foreground, switched on) */
+async function nremSync(force) {
+  const r = NREM.get(); if (!NATIVE || !r || !r.on || !S.storeReady) return;
+  const plan = nremPlan(r); const sig = JSON.stringify(plan.items);
+  if (!force && sig === r.sig && plan.off === (r.off || null)) return;
+  if (nremBusyRun) { await nremBusyRun.catch(() => {}); return nremSync(force); }   /* one sync at a time, the latest plan last */
+  nremBusyRun = nativeCall('remindersSync', { items: plan.items, clearDelivered: true });
+  try {
+    const res = await nremBusyRun; const n = NREM.get(); if (!n || !n.on) return;
+    if (res && res.status === 'denied') { NREM.set(null); S.pushMsg = 'nativeDenied'; render(); return; }   /* turned off in iOS Settings */
+    n.sig = sig; n.off = plan.off; n.n = res && typeof res.scheduled === 'number' ? res.scheduled : plan.items.length; n.err = null; NREM.set(n);
+  } catch (e) { const n = NREM.get(); if (n && n.on) { n.err = 'sync'; n.sig = null; NREM.set(n); } }   /* tried again on the next change or open */
+  finally { nremBusyRun = null; }
+}
+/* switched on from the Settings row: iOS asks for permission here, from the tap, and only the first time */
+async function nremEnable() {
+  S.pushBusy = true; S.pushMsg = null; render();
+  try {
+    let st = await nativeCall('remindersStatus');
+    if (st && st.status === 'notDetermined') st = await nativeCall('remindersRequest');
+    if (!st || !st.granted) { S.pushMsg = st && st.status === 'notDetermined' ? 'dismissed' : 'nativeDenied'; }
+    else { NREM.set({ on: true, at: Date.now() }); await nremSync(true); const n = NREM.get(); if (n && n.on && !n.err) toast(t('remOnToast')); else if (!S.pushMsg) S.pushMsg = 'nativeFail'; }
+  } catch (e) { S.pushMsg = 'nativeFail'; }
+  S.pushBusy = false; render();
+}
+async function nremDisable() {
+  S.pushBusy = true; S.pushMsg = null; render();
+  NREM.set(null);   /* off first: a sync that is still running cannot schedule again */
+  try { await nativeCall('remindersClear'); } catch (e) { /* cleared again on the next start */ }
+  S.pushBusy = false; toast(t('remOffToast')); render();
+}
+/* at start and back in the foreground: on → check iOS still allows notifications, then rebuild the set; off → make sure none is left */
+async function nremBoot() {
+  if (!NATIVE) return; const r = NREM.get();
+  if (!r || !r.on) { if (!S.nremCleared) { S.nremCleared = true; nativeCall('remindersClear').catch(() => {}); } return; }
+  try { const st = await nativeCall('remindersStatus'); if (st && !st.granted) { NREM.set(null); S.pushMsg = 'nativeDenied'; nativeCall('remindersClear').catch(() => {}); render(); return; } }
+  catch (e) { return; }
+  await nremSync(true); render();
+}
+function nremRow() {
+  const r = NREM.get(); const on = !!(r && r.on); const busy = !!S.pushBusy; let note;
+  if (busy) note = t('remBusy');
+  else if (S.pushMsg && !on) note = t({ nativeDenied: 'remNativeDenied', dismissed: 'remDismissed', nativeFail: 'remNativeFail' }[S.pushMsg] || 'remNativeFail');
+  else if (on) { const nx = pushNext(r); note = nx ? t('remOn', { d: dayWord(nx.day, dayNo(Date.now())), h: nx.h + ':00' }) : t('remNone'); }
+  else note = t('remNativeOff');
+  const settings = !busy && !on && S.pushMsg === 'nativeDenied' ? `<button class="btn" data-a="rem-settings" data-k="rem-settings">${t('remOpenSettings')}</button>` : '';
+  return `<div class="row" data-k="reminder"><span class="grow"><span class="rowt">${t('remTitle')}</span><div class="note" data-k="rem-note">${esc(note)}</div>${settings}</span>
+    <button class="toggle" role="switch" aria-checked="${on}" aria-label="${esc(t('remTitle'))}" data-a="push-toggle" ${busy ? 'disabled' : ''}></button></div>`;
+}
 /* Import in the iPhone app: the file is checked and summarised first (the same rules as importPayload, nothing written);
    importPayload runs only after "Import". The website keeps its one-step restore. */
 function importPreview(o) {
@@ -4913,10 +5001,10 @@ function hideSplash() {
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), reduce ? 0 : 320); }, Math.max(0, 450 - performance.now()));
 }
 setTimeout(hideSplash, 6000);   /* never left covering the app */
-Store.connect().then((cloud) => { if (!cloud) return migrateV1(null).then(() => { applyStored(); S.storeReady = true; render(); }); }).finally(() => { hideSplash(); pushBoot(); });
+Store.connect().then((cloud) => { if (!cloud) return migrateV1(null).then(() => { applyStored(); S.storeReady = true; render(); }); }).finally(() => { hideSplash(); pushBoot(); nremBoot(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) Store.flush(); });
-document.addEventListener('visibilitychange', () => { if (!NATIVE) return; if (document.hidden) { if (S.storeReady) nativeBackup(); } else liveSoon(true); });
-document.addEventListener('resume', () => { if (NATIVE) liveSoon(true); });   /* Capacitor: back in the foreground */
+document.addEventListener('visibilitychange', () => { if (!NATIVE) return; if (document.hidden) { if (S.storeReady) nativeBackup(); } else { liveSoon(true); nremBoot(); } });
+document.addEventListener('resume', () => { if (NATIVE) { liveSoon(true); nremBoot(); } });   /* Capacitor: back in the foreground */
 document.addEventListener('pause', () => { if (NATIVE && S.storeReady) nativeBackup(); });   /* Capacitor: going to the background */
 nativeBoot();
 window.addEventListener('pagehide', () => Store.flush());
