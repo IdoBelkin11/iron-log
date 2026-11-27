@@ -121,7 +121,8 @@ What you need: the **Apple Developer Program** (99 USD a year) and the **TestFli
    "Iron Log Ido"; the Home Screen name stays "Iron Log"), the first bundle ID, and any SKU. It is used for TestFlight only
    and is never published.
 4. **Create an API key** at App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → +.
-   Give it the role **Admin**, so the build can create its own signing certificate and profiles. Download the `.p8` file
+   Give it the role **Admin**. With a Developer or App Manager key, Xcode's cloud signing for distribution
+   fails with "Cloud signing permission error". Download the `.p8` file
    (you can download it only once), and note the **Key ID** and the **Issuer ID**.
 5. **Find your Team ID** at developer.apple.com → Account → Membership details.
 6. **Add four GitHub secrets** at repository → Settings → Secrets and variables → Actions → New repository secret:
@@ -136,6 +137,9 @@ What you need: the **Apple Developer Program** (99 USD a year) and the **TestFli
    The secrets are used only by the TestFlight job. The workflow deletes the key file at the end of every run.
 7. **Turn on uploads**: repository → Settings → Secrets and variables → Actions → **Variables** → New variable
    `IOS_TESTFLIGHT` = `true`. Push again, or run the workflow by hand with the TestFlight box ticked.
+   If the first upload fails at "Upload to TestFlight" with a sign-in error, the archive and signing worked, and only the
+   upload step needs to change to `xcrun altool --upload-app` with the same API key. Older Xcode versions did not use the
+   API key for `destination: upload`.
 8. **Install**: 5–30 minutes later the build appears in App Store Connect → TestFlight. Under **Internal Testing**,
    create a group, add yourself, and add the build. Then on the iPhone, open TestFlight → Iron Log → Install.
    TestFlight builds expire after 90 days, so install a newer build before then.
