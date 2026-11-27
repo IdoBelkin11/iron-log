@@ -127,10 +127,17 @@ test('JS ↔ Swift contract: the shared model has every field the widget draws',
 
 test('CI workflow: Xcode 26 runner, runs on the feature branch, simulator build needs no secrets, never deploys', () => {
   const y = readFileSync(join(REPO, '.github', 'workflows', 'ios-app.yml'), 'utf8');
-  const job = (name) => { const m = y.split(/\n  (?=[a-z]+:\n)/).find((b) => b.startsWith(name + ':')); assert.ok(m, name); return m; };
+  const job = (name) => { const m = y.split(/\n  (?=[a-z-]+:\n)/).find((b) => b.startsWith(name + ':')); assert.ok(m, name); return m; };
   assert.match(y, /push:\n\s+branches: \[ios-live-activity\]/);
   assert.doesNotMatch(y, /branches: \[[^\]]*production/, 'never runs for the production branch push');
-  for (const j of ['build', 'testflight']) assert.match(job(j), /runs-on: macos-26/);
+  for (const j of ['build', 'sideload-ipa', 'testflight']) assert.match(job(j), /runs-on: macos-26/);
+  /* SideStore IPA: unsigned iPhone build, no secrets, the extension is checked to be inside, kept as an artifact */
+  assert.match(job('sideload-ipa'), /CODE_SIGNING_ALLOWED=NO/);
+  assert.match(job('sideload-ipa'), /generic\/platform=iOS'/);
+  assert.doesNotMatch(job('sideload-ipa'), /secrets\./, 'the sideload IPA uses no secrets');
+  assert.match(job('sideload-ipa'), /PlugIns\/WorkoutActivity\.appex/);
+  assert.match(job('sideload-ipa'), /name: IronLog-unsigned-ipa/);
+  assert.doesNotMatch(job('sideload-ipa'), /releases|gh release|softprops/, 'kept as a run artifact, never published as a release');
   assert.match(job('build'), /CODE_SIGNING_ALLOWED=NO/);
   assert.doesNotMatch(job('build'), /secrets\./, 'the simulator build uses no secrets');
   assert.doesNotMatch(job('tests'), /secrets\./);
