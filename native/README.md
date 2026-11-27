@@ -8,8 +8,9 @@ it gives the same screens and the same stored data as the live v9.4.
 
 > **Status, honestly (27 Nov 2026):** all 29 tests pass. On GitHub Actions (macOS 26, Xcode 26.6) the app and the
 > Live Activity extension **compile with no errors**. The app **installs and runs in the iOS Simulator**, and the web app's
-> calls reach the Swift plugin there. It has **not** been installed on an iPhone yet, and the Live Activity has **not** been
-> seen on a real device. That needs TestFlight ([Step 2](#step-2-put-it-on-your-iphone-with-testflight-needs-the-apple-developer-program))
+> calls reach the Swift plugin there. A UI test drives a real workout in the iPhone 17 Pro simulator and the Live Activity
+> works on the Lock Screen and in the Dynamic Island (see [Simulator end-to-end](#simulator-end-to-end)). It has **not** been
+> installed on an iPhone yet, and the Live Activity has **not** been seen on a real device. That needs TestFlight ([Step 2](#step-2-put-it-on-your-iphone-with-testflight-needs-the-apple-developer-program))
 > or a Mac.
 
 Hebrew guide for using the app: [GUIDE.he.md](GUIDE.he.md).
@@ -225,6 +226,7 @@ npm test        # 29 tests; needs Chrome (set CHROME_PATH if it isn't found)
 | Web app + bridge in a real browser, with a simulated native plugin | **passed** | `live-activity.e2e.test.mjs` (16) |
 | Swift compile (types, iOS SDK) | **passed** (Xcode 26.6, all 7 Iron Log Swift files, no errors) | `build` job in GitHub Actions |
 | Simulator build, install and launch, JS → Swift bridge | **passed** | `build` job in GitHub Actions |
+| Live Activity end to end in the simulator (real workout through the app's UI) | **passed** | `uitests/` (XCUITest), `build` job |
 | Installed on an iPhone | **not done** | TestFlight or Xcode |
 | Live Activity / Dynamic Island on a real device | **not verified** | checklist below |
 
@@ -237,6 +239,26 @@ The browser tests cover these areas.
   rule.
 - **Other native features:** backup copy, share sheet, and Hebrew/English with right to left.
 - **Website parity:** the website and its restore give the same screens and the same stored data as v9.4.
+
+### Simulator end-to-end
+
+`uitests/` holds an XCUITest, generated on CI with XcodeGen. It installs the app fresh on an iPhone 17 Pro simulator, so
+it uses throwaway data, and drives a real workout through the app's own buttons:
+
+1. start a workout;
+2. lock the screen;
+3. tick a set and let the rest run out while the app is in the background;
+4. tick another set, then +15 s, −15 s and skip;
+5. go to the next exercise and finish its sets;
+6. finish the workout and wait 5 minutes;
+7. start a second workout, force-quit the app during a rest, relaunch it, then discard the workout.
+
+The test saves a screenshot at every step. The app logs one line per Live Activity change (`log show --predicate
+'subsystem == "io.github.idobelkin11.ironlog"'`), and the workflow prints that log.
+
+It cannot cover:
+- the **minimal** Dynamic Island, which iOS shows only when two apps have Live Activities at once;
+- real-device behaviour: redraw timing when the phone is asleep for a long time, Always On display, and battery.
 
 ### Checklist on the iPhone (first build)
 
