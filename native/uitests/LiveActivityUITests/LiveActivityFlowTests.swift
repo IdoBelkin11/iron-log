@@ -123,34 +123,69 @@ final class LiveActivityFlowTests: XCTestCase {
 
     // MARK: - Reminders (local notifications)
 
-    /// Runs after the workout test (alphabetical order), on the same install: switch on (iOS asks once), relaunch (same set,
-    /// no second prompt), switch off, switch on again. What iOS then holds is read from the app's log by the workflow.
+    /// Runs after the workout test (alphabetical order), on the same install. It taps the reminders *switch* itself (the
+    /// web view exposes `<button role="switch" aria-label="תזכורות לאימון">` as an XCUIElement of type switch; the row's
+    /// title text has the same words, so a plain label lookup is not enough): on (iOS asks once), relaunch (still on, no
+    /// second prompt), off, on again. What iOS then holds is read from the app's log by the workflow.
     func testRemindersOnOffAndRelaunch() throws {
         app.launch()
         tap(L.settings, "Settings", timeout: 60); sleep(1)
-        check("reminder switch present", waitFor(L.reminders, 10))
-        tap(L.reminders, "reminders: switch on"); sleep(2)
+        let sw = reminderSwitch()
+        check("reminders switch found as a switch element", sw.waitForExistence(timeout: 15), sw.exists ? "" : "only these switches: \(switchLabels())")
+        guard sw.exists else { dumpWebView("reminders switch"); return }
+        check("starts off", isOn(sw) == false, "value \(String(describing: sw.value))")
+
+        sw.tap()
         let allow = springboard.alerts.buttons["Allow"].firstMatch
         let asked = allow.waitForExistence(timeout: 15)
-        check("iOS asked for notification permission once, from the tap", asked)
-        if asked { allow.tap(); sleep(3) }
-        shot("app-reminders-on")
+        check("iOS asked for notification permission, from the tap", asked)
+        if asked { shot("permission-prompt"); allow.tap() }
+        check("the switch is on", waitUntil { self.isOn(self.reminderSwitch()) == true }, "value \(String(describing: reminderSwitch().value))")
         check("note says reminders are on", noteStarts(L.remOnPrefix), webNote())
+        shot("app-reminders-on")
 
         app.terminate(); sleep(2); app.launch(); sleep(8)
         tap(L.settings, "Settings after relaunch", timeout: 60); sleep(1)
-        check("still on after a relaunch", noteStarts(L.remOnPrefix), webNote())
+        check("still on after a relaunch", waitUntil { self.isOn(self.reminderSwitch()) == true })
+        check("note still says on", noteStarts(L.remOnPrefix), webNote())
         check("no second permission prompt", !springboard.alerts.firstMatch.waitForExistence(timeout: 3))
         shot("app-reminders-after-relaunch")
 
-        tap(L.reminders, "reminders: switch off"); sleep(3)
+        reminderSwitch().tap()
+        check("the switch is off", waitUntil { self.isOn(self.reminderSwitch()) == false })
         check("note says reminders are off", noteStarts(L.remOffPrefix), webNote())
         shot("app-reminders-off")
 
-        tap(L.reminders, "reminders: switch on again"); sleep(3)
-        check("no prompt the second time", !springboard.alerts.firstMatch.exists)
+        reminderSwitch().tap()
+        check("no prompt the second time", !springboard.alerts.firstMatch.waitForExistence(timeout: 3))
+        check("the switch is on again", waitUntil { self.isOn(self.reminderSwitch()) == true })
         check("on again", noteStarts(L.remOnPrefix), webNote())
         shot("app-reminders-on-again")
+    }
+
+    /// The reminders switch: an element of type switch whose label is the row's title. Never the title text itself.
+    private func reminderSwitch() -> XCUIElement {
+        app.webViews.switches.matching(NSPredicate(format: "label == %@", L.reminders)).firstMatch
+    }
+
+    private func switchLabels() -> String {
+        app.webViews.switches.allElementsBoundByIndex.map { "\($0.label)=\(String(describing: $0.value))" }.joined(separator: ", ")
+    }
+
+    /// aria-checked as XCUITest reports it: "1"/"0" (or a Bool/NSNumber on some versions); nil if unknown.
+    private func isOn(_ e: XCUIElement) -> Bool? {
+        guard e.exists else { return nil }
+        switch e.value {
+        case let s as String: return ["1", "true", "on"].contains(s.lowercased()) ? true : ["0", "false", "off"].contains(s.lowercased()) ? false : nil
+        case let n as NSNumber: return n.boolValue
+        default: return nil
+        }
+    }
+
+    private func waitUntil(_ timeout: TimeInterval = 10, _ ok: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat { if ok() { return true }; sleep(1) } while Date() < deadline
+        return ok()
     }
 
     private func webNote() -> String {

@@ -164,9 +164,16 @@ jobs:
           # each sync must leave iOS holding exactly the planned reminders (planned − already past), with no failures
           bad=$(grep -oE "sync wanted=[0-9]+ pending=[0-9]+ removed=[0-9]+ past=[0-9]+ failed=[0-9]+" "$LOG" | awk -F'[= ]' '{ if ($5 != $3 - $9 || $11 != 0) print }')
           if [ -n "$bad" ]; then echo "::error::a reminder sync did not leave exactly the planned set: $bad"; exit 1; fi
-          grep -qE "sync wanted=[0-9]+ pending=[1-9]" "$LOG" || { echo "::error::no reminders were ever scheduled"; exit 1; }
-          grep -q "cleared pending=" "$LOG" || { echo "::error::switching reminders off cleared nothing"; exit 1; }
-          echo "Reminder syncs: $(grep -c 'sync wanted=' "$LOG"), all exact; switch-off cleared them."
+          # the UI test's order: on → (relaunch) still scheduled → off clears them → on again. Read as a sequence of events:
+          #   S = a sync that left reminders scheduled, C = a switch-off that removed scheduled ones (cleared pending ≥ 1)
+          seq=$(grep -oE "sync wanted=[0-9]+ pending=[0-9]+|cleared pending=[0-9]+" "$LOG" | awk '
+            /^sync/ { split($3, p, "="); if (p[2] > 0) printf "S" }
+            /^cleared/ { split($2, p, "="); if (p[2] > 0) printf "C" }')
+          echo "event sequence: ${seq:-<none>}"
+          echo "$seq" | grep -qE "S{2,}C+S" || { echo "::error::expected reminders scheduled, still scheduled after the relaunch, removed when switched off, and scheduled again (S S… C S)"; exit 1; }
+          most=$(grep -oE "sync wanted=[0-9]+ pending=[0-9]+" "$LOG" | sed -E 's/.*pending=//' | sort -n | tail -1)
+          [ "${most:-0}" -le 21 ] || { echo "::error::$most reminders pending; the plan never has more than 21"; exit 1; }
+          echo "Reminder syncs: $(grep -c 'sync wanted=' "$LOG"), all exact, at most $most pending; on → relaunch → off (cleared) → on verified."
       - name: Evidence screenshots (also printed as base64 so the run log carries them)
         if: always() && env.UDID != ''
         run: |
