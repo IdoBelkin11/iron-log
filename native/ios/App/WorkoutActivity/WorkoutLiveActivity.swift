@@ -103,8 +103,8 @@ private struct RestBar: View {
 // MARK: - Lock Screen (also StandBy, and the banner on iPhones without a Dynamic Island)
 
 /// Kept within Apple's 160 pt Lock Screen height:
-///   row 1  phase badge · session                      (resting: workout time)
-///   row 2  exercise
+///   row 1  phase badge · session                      (resting: workout time; finished: badge only)
+///   row 2  exercise                                   (finished: session, so "Workout complete" shows once, in the badge)
 ///   row 3  big timer (rest left, or workout time)     set / next
 ///   row 4  rest progress bar (resting only)
 private struct LockScreenView: View {
@@ -117,10 +117,12 @@ private struct LockScreenView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 PhaseBadge(phase: phase, text: state.label(for: phase))
-                Text(state.session)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(IL.muted)
-                    .lineLimit(1)
+                if phase != .finished {
+                    Text(state.session)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(IL.muted)
+                        .lineLimit(1)
+                }
                 Spacer(minLength: 6)
                 if resting {
                     HStack(spacing: 4) {
@@ -133,7 +135,7 @@ private struct LockScreenView: View {
                 }
             }
 
-            Text(state.exercise)
+            Text(state.title(for: phase))
                 .font(.headline)
                 .foregroundStyle(IL.text)
                 .lineLimit(1)
@@ -184,6 +186,12 @@ private struct PhaseBadge: View {
         .padding(.vertical, 3)
         .background(Capsule().fill(phase.color.opacity(0.16)))
     }
+}
+
+private extension WorkoutActivityAttributes.ContentState {
+    /// The main line: the exercise; once finished, the session name. The app sends "Workout complete" as the exercise
+    /// when it finishes, and the badge already says it, so it is not repeated.
+    func title(for phase: Phase) -> String { phase == .finished && !session.isEmpty ? session : exercise }
 }
 
 // MARK: - Dynamic Island pieces
@@ -243,7 +251,7 @@ struct WorkoutLiveActivity: Widget {
                     if state.rtl { IslandPhaseLabel(state: state, phase: phase, edge: .trailing) } else { IslandClock(state: state, phase: phase, edge: .trailing) }
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(state.exercise)
+                    Text(state.title(for: phase))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(IL.text)
                         .lineLimit(1)

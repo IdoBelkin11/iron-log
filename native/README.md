@@ -27,7 +27,7 @@ Hebrew guide for using the app: [GUIDE.he.md](GUIDE.he.md).
 | Skip rest | Back to workout mode at once |
 | Rest runs out | Stops at 0:00 and returns to workout mode, even if the app is asleep (iOS redraws it at the rest end) |
 | Change exercise | New name, "Set k of n · Exercise i of N" |
-| Finish | Final time, frozen; disappears after 5 minutes |
+| Finish | "Workout complete" badge, the session name and the final time (frozen); disappears after 5 minutes |
 | Discard | Disappears at once |
 | App closed and reopened | Same workout: same card, not a second one. Old or orphaned cards are removed |
 | Workout open for more than 8 h | Card ends (Apple's limit). The workout itself stays in the app |

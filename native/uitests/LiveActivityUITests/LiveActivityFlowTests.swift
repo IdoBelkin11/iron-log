@@ -95,6 +95,8 @@ final class LiveActivityFlowTests: XCTestCase {
         tap(L.finish, "Finish"); tap(L.confirmFinish, "Finish and save"); sleep(3); shot("app-summary")
         lockScreen(); shot("lock-finished")
         observe("Lock Screen shows '\(L.liveDone)'", sbContains(L.liveDone))
+        let doneCount = springboardTexts().reduce(0) { $0 + $1.components(separatedBy: L.liveDone).count - 1 }
+        observe("'\(L.liveDone)' appears once on the finished card (seen \(doneCount)×)", doneCount == 1)
         unlockToApp()
         tap(L.backHome, "summary → Today"); sleep(2)
         goHome(); shot("island-after-finish")

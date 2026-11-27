@@ -80,6 +80,9 @@ test('Live Activity layout respects Apple limits: Lock Screen fixed rows within 
   assert.match(v, /ProgressView\(timerInterval:/, 'rest bar moves on its own');
   assert.match(v, /isStale/, 'a rest that ended while the app was asleep is not shown as running');
   assert.match(v, /layoutDirection/, 'Hebrew lays out right-to-left');
+  assert.match(v, /title\(for: phase\)/, 'Lock Screen and island use one title rule');
+  assert.match(v, /phase == \.finished && !session\.isEmpty \? session : exercise/, 'finished card: "Workout complete" only in the badge, the session as title');
+  assert.match(v, /if phase != \.finished \{\s*Text\(state\.session\)/, 'finished card does not repeat the session in the badge row');
   const sizes = [...v.matchAll(/\.system\(size:\s*(\d+)/g)].map((m) => +m[1]);
   assert.ok(Math.max(...sizes) <= 40, 'no font taller than the Lock Screen allows');
 });
