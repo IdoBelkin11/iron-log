@@ -62,7 +62,7 @@ test('workout screen: every control (−/+ weight and reps, set checks, timer bu
     const vals = await page.evaluate((sels) => sels.map((s) => { const els = [...document.querySelectorAll(s)]; return [s, els.length, [...new Set(els.map((e) => getComputedStyle(e).touchAction))]]; }), sels);
     for (const [s, n, ta] of vals) {
       assert.ok(n > 0, `${build}: ${s} is on the workout screen`);
-      if (build === 'new') assert.deepEqual(ta, ['pan-x pan-y'], `${s}: only panning (scrolling) allowed, no zoom gesture`);
+      if (build === 'new') assert.deepEqual(ta, ['manipulation'], `${s}: no double-tap zoom, fast separate taps (pinch: cancelled in JS, next test)`);
       else assert.deepEqual(ta, ['auto'], `previous iPhone build: ${s} allowed double-tap and pinch zoom`);
     }
     assert.equal(await page.evaluate(() => document.body.classList.contains('wk-open')), build === 'new');

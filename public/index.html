@@ -144,9 +144,10 @@ b { font-weight: 650; }
 
 /* workout */
 .wk { position: fixed; inset: 0; z-index: 40; background: var(--bg); display: flex; flex-direction: column; }
-/* Workout screen open (body.wk-open: the workout and any sheet over it, not the summary): no double-tap or pinch zoom, so every
-   quick tap on −/+, a set check or a timer button is a tap. Scrolling still pans. The 3D demo keeps its own touch handling. */
-.wk-open #layer, .wk-open #layer * { touch-action: pan-x pan-y; }
+/* Workout screen open (body.wk-open: the workout and any sheet over it, not the summary): no double-tap zoom, and every quick tap
+   on −/+, a set check or a timer button is its own tap (manipulation = WebKit's fast taps; pan-x pan-y also stopped the zoom, but
+   WebKit then swallowed a fast double tap). Pinch zoom is cancelled in JS (wkZoomOff). Scrolling still pans. 3D demo: its own. */
+.wk-open #layer, .wk-open #layer * { touch-action: manipulation; }
 .wk-open #layer .d3-stage, .wk-open #layer .d3-canvas { touch-action: none; }
 .wk-top { padding: calc(env(safe-area-inset-top) + 6px) 12px 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); }
 .wk-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
