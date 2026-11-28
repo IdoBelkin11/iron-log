@@ -831,7 +831,8 @@ ex('plshpress', { he: 'לחיצת כתפיים במכונת פלטות GYM80', e
   cue: { en: 'Seated against the inclined back pad, handles at ear level → both arms press up together to near lockout', he: 'בישיבה צמוד לכרית הגב המשופעת, ידיות בגובה האוזניים ← שתי הידיים לוחצות למעלה יחד עד כמעט נעילה' },
   avoid: { en: 'Lower back arching off the pad, half reps', he: 'קשת בגב התחתון מהכרית, חצאי חזרות' } });
 ex('highrow', { he: 'חתירה גבוהה (High Row) – GYM80', en: 'GYM80 High Row', cls: 'mach', zero: true, inc: 'mach', rc: 'mach', rir: '1–2', eq: ['g80highrow'], mus: [['back'], ['rdelt', 'biceps']], alts: [],
-  cue: { en: 'Seated, chest on the pad, arms reaching up and forward → pull the handles down and back to the sides of the chest', he: 'בישיבה, חזה על הכרית, ידיים מושטות למעלה וקדימה ← משיכת הידיות למטה ולאחור אל צידי החזה' },
+  perArm: true,   /* done one arm at a time: every weight for it (logged, suggested, step, history) is the load on ONE arm */
+  cue: { en: 'Seated, chest on the pad, one arm reaching up and forward → pull that handle down and back to the side of the chest; then the other arm', he: 'בישיבה, חזה על הכרית, יד אחת מושטת למעלה וקדימה ← משיכת הידית למטה ולאחור אל צד החזה; ואז היד השנייה' },
   avoid: { en: 'Leaning back to move the weight, shrugging', he: 'הישענות לאחור כדי להזיז את המשקל, הרמת כתפיים' } });
 /* Alternatives per slot, in fallback order (the first available one also fills the slot when the primary's equipment is missing).
    Same training purpose as the slot, spread across machines, cables, dumbbells, barbells and bodyweight. Leg press, hip thrust and
@@ -1102,17 +1103,23 @@ function prefillReps(st, id, reps, code, i) {
   return lo;
 }
 
-/* Block bookkeeping (rev 2.4): a block week = one full pass through the current program's sessions, counted from where the
-   week started (st.passLeft = sessions still to do this week). Week 5 is the deload; after it a new block starts at week 1. */
+/* Block bookkeeping (calendar weeks): a block week is a training week (Sunday–Saturday, the phone's local time) in which every
+   session of the program was completed: 4/4 in the 4-day program, each session once, logged or checked in the weekly tracker.
+   The block advances the moment a week first reaches that, and each week counts at most once (st.blockWk = the last week counted,
+   a "YYYY-MM-DD" Sunday key). A week left at 3/4, a repeated session and any workout after 4/4 never move it. Week 5 is the deload;
+   after it a new block starts at week 1. */
 const progLen = (st) => PROGRAMS[st.prog].sessions.length;
-function advanceQueue(st) {
-  const n = progLen(st); st.queue = (st.queue + 1) % n;
-  if (st.passLeft == null) st.passLeft = n;
-  st.passLeft--;
-  if (st.passLeft <= 0) { st.week = st.week % 5 + 1; st.passLeft = n; st.earlyDeload = false; if (st.week === 1) { st.blockId++; applyPending(st); } }
+function completeBlockWeek(st, key) {
+  if (st.blockWk && key <= st.blockWk) return false;
+  st.blockWk = key; st.week = st.week % 5 + 1; st.earlyDeload = false; if (st.week === 1) { st.blockId++; applyPending(st); }
+  return true;
 }
-/* Early deload accepted: the deload week starts with the next session and lasts one complete pass of the program. */
-function startEarlyDeload(st) { st.week = 5; st.passLeft = progLen(st); st.earlyDeload = true; }
+/* queue / passLeft: the pass counter of earlier builds. This build no longer uses it for anything, but it still moves exactly as
+   before (one step per saved workout), so an earlier build (a rollback) finds it where it expects it. It never changes the block. */
+function legacyPass(st) { const n = progLen(st); st.queue = ((st.queue || 0) + 1) % n; st.passLeft = (st.passLeft == null ? n : st.passLeft) - 1; if (st.passLeft <= 0) st.passLeft = n; }
+/* Early deload accepted: the deload starts with the next workout. The current training week cannot end it, so it runs until the
+   next week that reaches 4/4 (at least one complete training week). */
+function startEarlyDeload(st, key) { st.week = 5; st.passLeft = progLen(st); st.earlyDeload = true; if (key && !(st.blockWk && st.blockWk >= key)) st.blockWk = key; }
 /* Program switch (only with no active workout): the new program starts at its first session; the block week NUMBER carries on,
    and a fresh full pass of the new program completes that week. */
 function switchProgram(st, prog) { st.prog = prog; st.queue = 0; st.passLeft = progLen(st); }
@@ -2840,25 +2847,46 @@ function loop3(now) {
   if (more && D3.visible && !document.hidden) D3.raf = requestAnimationFrame(loop3);
 }
 const clampEl3 = (e) => Math.max(-55, Math.min(88, e));
-/* touch: one finger rotates (full 360° around, from below the floor to overhead), two fingers pinch-zoom, double-tap resets */
+/* touch: one finger rotates (full 360° around, from below the floor to overhead), two fingers pinch-zoom, double-tap resets.
+   iPhone (WKWebView): touch-action alone does not keep a two-finger touch away from WebKit's own pinch/zoom gesture, and once
+   WebKit starts that gesture it sends pointercancel and no more pointer events for those fingers, so a pointer-based pinch dies.
+   So the two-finger zoom runs on touch events, and their default action (and Safari's gesture events) is cancelled: WebKit never
+   starts its own gesture. One finger (rotation) and the mouse stay on pointer events, as before. A touch that had two fingers
+   down is never a tap (no accidental reset) and does not turn into a rotation while the fingers come off. */
 function bindOrbit3(cv) {
-  const pts = new Map(); let pinch = 0, lastTap = 0, moved = 0, lastMove = 0;
-  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); D3.drag = pts.size; D3.tween = null; D3.vaz = D3.vel = 0; moved = 0; lastMove = performance.now(); hideHint3(); kick3(); });
+  const pts = new Map(); let pinch = 0, lastTap = 0, moved = 0, lastMove = 0, multi = false, tpinch = 0;
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' && e.isPrimary) pts.clear();   /* a new first finger: no other finger can still be down (drops a lost one) */
+    if (!pts.size) { moved = 0; multi = false; }
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size > 1) multi = true;
+    D3.drag = pts.size; D3.tween = null; D3.vaz = D3.vel = 0; lastMove = performance.now(); hideHint3(); kick3(); });
   cv.addEventListener('pointermove', (e) => {
     if (!pts.has(e.pointerId)) return; const p = pts.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved += Math.abs(dx) + Math.abs(dy);
     const now = performance.now(); const dts = Math.max(0.008, (now - lastMove) / 1000); lastMove = now;
-    if (pts.size === 1) { const k = 0.42 * (360 / Math.max(320, cv.clientWidth)) * 0.9; D3.az -= dx * k; D3.el = clampEl3(D3.el + dy * 0.32); D3.vaz = (-dx * k) / dts; D3.vel = (dy * 0.32) / dts; }
-    else if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) D3.dist = zoomClamp3((D3.dist * pinch) / d); pinch = d; D3.vaz = D3.vel = 0; }
+    if (pts.size === 1 && !multi) { const k = 0.42 * (360 / Math.max(320, cv.clientWidth)) * 0.9; D3.az -= dx * k; D3.el = clampEl3(D3.el + dy * 0.32); D3.vaz = (-dx * k) / dts; D3.vel = (dy * 0.32) / dts; }
+    else if (pts.size === 2 && e.pointerType !== 'touch') { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch && d > 0) D3.dist = zoomClamp3((D3.dist * pinch) / d); pinch = d; D3.vaz = D3.vel = 0; }
     kick3();
   });
   const up = (e) => {
-    if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; D3.drag = pts.size;
-    if (performance.now() - lastMove > 90) { D3.vaz = D3.vel = 0; }
+    if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; D3.drag = Math.max(pts.size, tpinch ? 2 : 0);
+    if (performance.now() - lastMove > 90 || multi) { D3.vaz = D3.vel = 0; }
     D3.vaz = Math.max(-720, Math.min(720, D3.vaz)); D3.vel = Math.max(-300, Math.min(300, D3.vel));
-    if (moved < 8 && !pts.size) { const now = e.timeStamp || performance.now(); if (now - lastTap < 350) { camHome3(false); lastTap = 0; } else lastTap = now; }
+    if (moved < 8 && !pts.size && !multi) { const now = e.timeStamp || performance.now(); if (now - lastTap < 350) { camHome3(false); lastTap = 0; } else lastTap = now; }
     kick3();
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+  /* two fingers: zoom by the change in finger distance (spread = closer, pinch = farther), within the same limits as before */
+  const tdist = (tl) => Math.hypot(tl[0].clientX - tl[1].clientX, tl[0].clientY - tl[1].clientY);
+  cv.addEventListener('touchstart', (e) => {
+    if (e.touches.length < 2) return; e.preventDefault(); multi = true; tpinch = tdist(e.touches);
+    D3.drag = 2; D3.tween = null; D3.vaz = D3.vel = 0; hideHint3(); kick3(); }, { passive: false });
+  cv.addEventListener('touchmove', (e) => {
+    if (e.touches.length < 2) return; e.preventDefault(); const d = tdist(e.touches);
+    if (tpinch && d > 0) D3.dist = zoomClamp3((D3.dist * tpinch) / d); tpinch = d; D3.vaz = D3.vel = 0; kick3(); }, { passive: false });
+  const tend = (e) => { tpinch = e.touches.length >= 2 ? tdist(e.touches) : 0; if (!tpinch) D3.drag = pts.size; kick3(); };
+  cv.addEventListener('touchend', tend); cv.addEventListener('touchcancel', tend);
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => cv.addEventListener(n, (e) => e.preventDefault(), { passive: false }));
   cv.addEventListener('wheel', (e) => { e.preventDefault(); D3.dist = zoomClamp3(D3.dist * (1 + e.deltaY * 0.001)); hideHint3(); kick3(); }, { passive: false });
 }
 const zoomClamp3 = (d) => { const f = D3.fit || 3.3; return Math.max(Math.max(0.9, f * 0.35), Math.min(f * 2.5, d)); };
@@ -3133,7 +3161,7 @@ const toU = (kg) => (S.unit === 'kg' ? kg : kg * KG_LB);
 const fromU = (v) => (S.unit === 'kg' ? v : v / KG_LB);
 const dispW = (kg) => (S.unit === 'kg' ? Math.round(kg * 100) / 100 : Math.round(kg * KG_LB * 2) / 2);
 const fmtE = (kg) => nf(Math.round(toU(kg) * 2) / 2, 1) + ' ' + unitL();
-const fmtW = (kg, id) => { const e = X[id]; if (e && e.inc === 'none') return S.lang === 'he' ? 'משקל גוף' : 'Bodyweight'; if (kg == null) return '—'; return (e && e.added ? '+' : '') + nf(dispW(kg)) + ' ' + unitL(); };
+const fmtW = (kg, id) => { const e = X[id]; if (e && e.inc === 'none') return S.lang === 'he' ? 'משקל גוף' : 'Bodyweight'; if (kg == null) return '—'; return (e && e.added ? '+' : '') + nf(dispW(kg)) + ' ' + unitL() + (e && e.perArm ? ' ' + t('perArm') : ''); };
 /* workout clock: h:mm:ss from one hour on */
 const clockHTML = (sec) => hmss(sec).split(':').join('<i>:</i>');   /* the big stopwatch: accent colons */
 const hmss = (sec) => { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
@@ -3176,6 +3204,10 @@ Object.assign(T.en, {
   gWho_chest: 'chest', gWho_back: 'back', gWho_shoulders: 'shoulders', gWho_arms: 'arms', gWho_legs: 'legs', gWho_core: 'core', gAnd: ' and ',
   wtMarked: 'Checked for today', wtMarkedDay: 'Checked for {d}', wtChangeDay: 'Change day', wtDayQ: 'Which day did you do {x}?', wtDaySub: 'Only the day is kept, not the time. It sets when these muscles count as recovered.',
  wtProgress: '{n} of {p} workouts done', d3About: 'About this demonstration',
+  perArm: 'per arm', perArmNote: 'One arm at a time: enter the weight on one arm, not both arms added together. Reps are per arm.', perArmKv: 'Per arm (one arm’s load)',
+  wkDoneEyebrow: 'This week', wkDoneTitle: 'Weekly target complete', wkDoneCount: '{n}/{p} workouts this week',
+  wkDoneNext: 'Next workout: {x} · {d}', wkDoneExtra: 'Train anyway: {x}', wkDoneExtraNote: 'Optional. An extra workout is saved in your history and counts for progress, but not toward 4/4, next week’s order or the training block.',
+  wkDoneRest: 'Rest until the new week starts.', recRest: 'Rest recommended until {d}.', recRestWhy: 'Rest recommended until {d}: {g} still recovering.', recTomorrow: 'tomorrow',
 });
 Object.assign(T.he, {
   wtThisWeek: 'השבוע', wtRange: '{a} – {b}', wtPastRO: 'שבוע קודם · לצפייה בלבד', wtPrev: 'שבוע קודם', wtNext: 'שבוע הבא',
@@ -3195,8 +3227,12 @@ Object.assign(T.he, {
   gWho_chest: 'החזה', gWho_back: 'הגב', gWho_shoulders: 'הכתפיים', gWho_arms: 'הידיים', gWho_legs: 'הרגליים', gWho_core: 'הבטן', gAnd: ' ו',
   wtMarked: 'סומן כבוצע היום', wtMarkedDay: 'סומן כבוצע ב{d}', wtChangeDay: 'שינוי יום', wtDayQ: 'באיזה יום עשית {x}?', wtDaySub: 'נשמר רק היום, בלי שעה. לפיו נקבע מתי השרירים האלה נחשבים מוכנים שוב.',
  wtProgress: '{n} מתוך {p} אימונים בוצעו', d3About: 'על ההדגמה',
+  perArm: 'לכל יד', perArmNote: 'יד אחת בכל פעם: מזינים את המשקל של יד אחת, לא של שתי הידיים יחד. החזרות הן לכל יד.', perArmKv: 'לכל יד (המשקל של יד אחת)',
+  wkDoneEyebrow: 'השבוע', wkDoneTitle: 'היעד השבועי הושלם', wkDoneCount: '{n}/{p} אימונים השבוע',
+  wkDoneNext: 'האימון הבא: {x} · {d}', wkDoneExtra: 'להתאמן בכל זאת: {x}', wkDoneExtraNote: 'לא חובה. אימון נוסף נשמר בהיסטוריה ונספר בהתקדמות, אבל לא ביעד 4/4, לא בסדר של השבוע הבא ולא בבלוק.',
+  wkDoneRest: 'מנוחה עד שהשבוע החדש מתחיל.', recRest: 'מומלץ לנוח עד {d}.', recRestWhy: 'מומלץ לנוח עד {d}: שרירי {g} עדיין בהתאוששות.', recTomorrow: 'מחר',
 });
-const STATE_KEYS = ['prog', 'queue', 'week', 'blockId', 'passLeft', 'earlyDeload', 'unit', 'machStep', 'incKg', 'incLb', 'rest', 'equip', 'pending', 'slotSwap', 'resetDue', 'keep', 'comfort', 'dropped', 'libView', 'lang', 'logRir', 'spacing', 'progLift', 'warmups', 'bodyWeight', 'onboarded', 'progRange', 'migNote', 'notes', 'phase', 'histView', 'plateBar', 'weekly'];
+const STATE_KEYS = ['prog', 'queue', 'week', 'blockId', 'passLeft', 'earlyDeload', 'unit', 'machStep', 'incKg', 'incLb', 'rest', 'equip', 'pending', 'slotSwap', 'resetDue', 'keep', 'comfort', 'dropped', 'libView', 'lang', 'logRir', 'spacing', 'progLift', 'warmups', 'bodyWeight', 'onboarded', 'progRange', 'migNote', 'notes', 'phase', 'histView', 'plateBar', 'weekly', 'blockWk'];
 const cloneJ = (o) => JSON.parse(JSON.stringify(o));
 function syncFromStore() { S.history = cloneJ(Store.live()); S.trash = Store.trash(30).map((r) => ({ w: cloneJ(r), deletedAt: r.deletedAt })); }
 function persist() { const d = {}; STATE_KEYS.forEach((k) => { if (S[k] !== undefined) d[k] = S[k]; }); Store.setState(d); Store.setDraft(S.workout || null); }
@@ -3300,9 +3336,12 @@ function finishWorkout() {
   const items = w.items.filter((it) => it.id && it.sets.some((s) => s.done)).map((it) => ({ id: it.id, slot: it.slot, presc: it.presc, reps: it.reps, planned: PLANNED.includes(it.sug && it.sug.code), ...(it.intro ? { intro: true, comfort: it.comfort || null } : {}),
     sets: it.sets.filter((s) => s.done).map((s) => ({ w: s.w, r: s.r, rir: s.rir, drop: s.drop && s.drop.done ? { w: s.drop.w, r: s.drop.r } : null })), ...((it.warmDone || []).some(Boolean) ? { warm: it.warmDone.filter(Boolean).length } : {}) }));
   const end = Date.now(); const durSec = Math.max(0, Math.round((end - w.startedAt) / 1000));   /* real elapsed time, from the two timestamps */
+  /* a planned completion: the first time this session is done in its training week (by its start time), before the week is 4/4 */
+  const wkey = wtKey(finiteIn(w.startedAt, end - 2 * DAY, end) ? w.startedAt : end); const ws = wtStatus(wkey, w.prog); const sx0 = sessionInfo(w.prog, w.si);
+  const planned = ws.done < ws.n && !!sx0 && !ws.items.some((x) => x.id === sx0.id && (x.manual || x.logged));
   const rec = { id: w.id || Store.newId(), date: end, unit: S.unit, prog: w.prog, si: w.si, name: { he: sess.he, en: sess.en }, week: w.week, blockId: w.blockId, deload: w.deload, reentry: w.reentry, demo: false,
     minutes: Math.max(1, Math.round(durSec / 60)), durSec, startedAt: w.startedAt, items, v: 1 };
-  const beforeRecs = repRecords(S.history).length; const prevRec = S.history[0];
+  const beforeRecs = repRecords(S.history).length; const prevRec = planned ? S.history.find((r) => plannedRecords(w.prog).has(r)) : null;   /* the previous PLANNED workout: extras and repeats never take part in the early-deload check */
   const bestBefore = {}; items.forEach((it) => (bestBefore[it.id] = bestE1(it.id)));
   items.forEach((it) => { if (it.intro && !(S.comfort[it.id] && S.comfort[it.id].since)) S.comfort[it.id] = { st: 'intro', since: rec.date - 1 }; });
   S.history.unshift(rec);
@@ -3310,11 +3349,12 @@ function finishWorkout() {
   const saved = Store.put(rec) !== false;   /* the draft is cleared on the next render, and only once this record is safe */
   const recs = repRecords(S.history).slice(beforeRecs).filter((r) => r.date === rec.date);
   const e1 = []; if (!rec.deload) items.forEach((it) => { const b = Math.max(0, ...it.sets.filter((s) => s.r <= 10 && s.w > 0).map((s) => e1rm(s.w, s.r))); if (bestBefore[it.id] > 0 && b > bestBefore[it.id] + 0.01) e1.push({ id: it.id, v: b }); });
-  advanceQueue(S);
-  const offerDeload = rec.regressed && prevRec && prevRec.regressed && S.week !== 5 && !rec.deload;
+  if (planned && wtStatus(wkey, w.prog).done >= ws.n && w.prog === S.prog) completeBlockWeek(S, wkey);   /* this workout completed the week: 4/4 */
+  legacyPass(S);
+  const offerDeload = planned && rec.regressed && prevRec && prevRec.regressed && S.week !== 5 && !rec.deload;
   const vol = items.reduce((a, it) => a + it.sets.reduce((b, s) => b + s.w * s.r, 0), 0);
   const np = nextPlan();
-  S.summary = { saved, id: rec.id, win: strHash(rec.id) % motiveList('win').length, cheer: strHash(rec.id + '·') % motiveList('cheer').length, name: rec.name, minutes: rec.minutes, durSec: rec.durSec, sets: items.reduce((a, i) => a + i.sets.length, 0), vol, recs, e1, offerDeload, next: sessionInfo(S.prog, np.si), nextDay: np.rest ? np.freeDay : np.day, today: np.today };
+  S.summary = { saved, id: rec.id, win: strHash(rec.id) % motiveList('win').length, cheer: strHash(rec.id + '·') % motiveList('cheer').length, name: rec.name, minutes: rec.minutes, durSec: rec.durSec, sets: items.reduce((a, i) => a + i.sets.length, 0), vol, recs, e1, offerDeload, next: sessionInfo(S.prog, np.si), nextDay: np.rest ? np.freeDay : np.day, today: np.today, weekDone: np.weekDone || null };
   S.workout = null; S.workoutOpen = false; S.sheet = null; syncFromStore();
   if (saved) setTimeout(confetti, 60);
 }
@@ -3447,8 +3487,23 @@ function wtMerge(src) {   /* a restore adds checks it does not have yet; it neve
 }
 function wtLogged(key, prog) {
   const out = {}; const P = PROGRAMS[prog];
-  for (const r of S.history) { if (!r || r.demo || r.prog !== +prog || !finiteIn(r.date, 0, Infinity) || wtKey(r.date) !== key) continue;
+  for (const r of S.history) { if (!r || r.demo || r.prog !== +prog || !finiteIn(r.date, 0, Infinity) || wtKey(recStart(r)) !== key) continue;
     const sx = P.sessions[r.si]; if (sx && r.name && r.name.en === sx.en && setCount(r) > 0) out[sx.id] = true; }
+  return out;
+}
+/* A workout belongs to the training week in which it STARTED (a Saturday-night session that ends after midnight is Saturday's).
+   Records without a usable start time use their save time, as before. */
+const recStart = (r) => (finiteIn(r.startedAt, r.date - 2 * DAY, r.date) ? r.startedAt : r.date);
+const weekFull = (ts, prog) => { const w = wtStatus(wtKey(ts), prog); return w.done >= w.n; };
+/* Which saved workouts were PLANNED completions: the first time a session was done in its training week, while that week was not
+   yet complete. Worked out from History and the tracker checks in time order (nothing extra is stored on a workout); a repeated
+   session and anything after 4/4 are extra workouts: normal history, but outside the weekly target, the block and the deload check. */
+function plannedRecords(prog) {
+  const ev = []; const P = PROGRAMS[prog]; const out = new Set(); if (!P) return out;
+  for (const r of S.history) { if (!r || r.demo || r.prog !== +prog || !finiteIn(r.date, 0, Infinity) || setCount(r) === 0) continue; const sx = sessOf(r); if (sx) ev.push({ t: recStart(r), k: wtKey(recStart(r)), id: sx.id, r }); }
+  const W = S.weekly || {}; for (const k of Object.keys(W)) { const m = W[k] && W[k][prog]; if (m) for (const id of Object.keys(m)) if (m[id] && m[id].at) ev.push({ t: m[id].at, k, id }); }
+  ev.sort((a, b) => a.t - b.t); const done = {};
+  for (const e of ev) { const d = done[e.k] = done[e.k] || new Set(); if (e.r && !d.has(e.id) && d.size < P.sessions.length) out.add(e.r); d.add(e.id); }
   return out;
 }
 function wtStatus(key, prog) {
@@ -3542,7 +3597,7 @@ function motiveLine(plan) {
   if (S.workout) return '';
   const n = savedToday(); const line = (kind, text) => `<p class="motive ${kind}" data-k="motive" data-kind="${kind}">${esc(text)}</p>`;
   if (n > 0) return line('done', pickLine('done', n));
-  if (plan.tomorrow) return '';
+  if (plan.tomorrow || plan.weekDone) return '';
   return plan.rest ? line('rest', pickLine('rest', 0)) : line('go', pickLine('go', plan.si));
 }
 
@@ -3704,12 +3759,14 @@ function confetti() {
    3. Recovery. A muscle significantly worked on a day is ready again two calendar days later (about 48 hours): trained Sunday,
       ready Tuesday. A session is held back only if one of ITS significantly worked muscles is still recovering; small overlaps do not
       count. All recent completions count here, whatever program they belong to.
-   4. Order. Within the selected program: sessions never done come first, in program order after the last one done; then the others,
-      the one done longest ago first. So a skipped session moves up rather than being lost, and a new week changes nothing.
-      With no completion at all in this program, the program position kept by the app (S.queue) is the starting point.
-   5. Choice. The plan is for today, or for tomorrow when something was already done today. The first session in that order whose
-      muscles are ready is recommended. If none is ready: a rest day, which muscles are still recovering, and the first day a session
-      will be ready. Same data, same clock: same answer. */
+   4. Order (calendar weeks). The training week is Sunday–Saturday, the phone's local time. The next workout is the first session,
+      in program order (Upper A → Lower A → Upper B → Lower B), not yet done in that week, counted exactly as the weekly tracker
+      counts it (each session once; repeats and extra workouts add nothing). Every week starts again with the first session: a
+      session missed by Saturday is not carried over. When every session of the week is done, the week is complete (4/4): nothing
+      more is planned until Sunday, and the next workout is the first session on Sunday.
+   5. Choice. The plan is for today, or for tomorrow when something was already done today. The order is never changed for recovery:
+      if the next session still needs muscles that are recovering, it stays the next workout and rest is recommended until the day
+      they are ready (rest: true, freeDay). Same data, same clock: same answer. */
 const SCH = { SIG: 3, SEC: 0.5, REC: 2 };
 const dayNo = (ts) => { const d = new Date(ts); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); };
 const dayNoKey = (k) => { const [y, m, d] = k.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / DAY); };
@@ -3725,7 +3782,7 @@ function schedCompletions() {
      they are the same session on the same calendar day; on different days they are two workouts, even in the same week. */
   const rot = [], rec = [], logged = new Set();
   for (const r of S.history) { if (!r || r.demo || !finiteIn(r.date, 0, Infinity) || setCount(r) === 0) continue;
-    const c = { prog: r.prog, si: r.si, day: dayNo(r.date), at: r.date, src: 'log', load: loggedLoad(r) }; rec.push(c);
+    const c = { prog: r.prog, si: r.si, day: dayNo(recStart(r)), at: r.date, src: 'log', load: loggedLoad(r) }; rec.push(c);   /* the training day = the day it started */
     const sx = sessOf(r); if (!sx) continue; rot.push(c); logged.add(r.prog + '|' + sx.id + '|' + c.day); }
   const W = S.weekly || {};
   for (const wk of Object.keys(W)) for (const p of Object.keys(W[wk])) for (const sid of Object.keys(W[wk][p])) {
@@ -3741,52 +3798,33 @@ function schedBlockers(L, day, rec) {   /* muscle -> first day it is ready again
     for (const m of Object.keys(L)) if (L[m] >= SCH.SIG && (c.load[m] || 0) >= SCH.SIG) out[m] = Math.max(out[m] || 0, c.day + SCH.REC); }
   return out;
 }
-/* Return priority. Replaying this program's completions in order, each is compared with what the plan recommended at that moment.
-   Doing a session the plan did not recommend (by check or by log) creates a return priority for that session. It is armed once one
-   other session has been completed after it, and it ends with the next completion, whatever that is: used if it is that session,
-   dropped if it is another. While armed, it is recommended first, but only if its muscles are ready; otherwise the normal choice
-   (or a rest day) applies and the priority keeps waiting. A completion that follows the plan never creates one, so it cannot repeat
-   itself. The very first completion in a program is compared with the program's first session. Only one priority exists at a time. */
-function planCore(P, mine, rec, target, startSi, tok, LOAD) {
-  const n = P.sessions.length; let order;
-  if (!mine.length) { const q = ((startSi || 0) % n + n) % n; order = Array.from({ length: n }, (_, k) => (q + k) % n); }
-  else { const last = mine[mine.length - 1]; const lastOf = {}; mine.forEach((c) => { lastOf[c.si] = c; });
-    const cyc = Array.from({ length: n }, (_, k) => (last.si + 1 + k) % n);
-    order = cyc.slice().sort((a, b) => { const A = lastOf[a], B = lastOf[b];
-      if (!A !== !B) return A ? 1 : -1; if (A && B && (A.day !== B.day || A.at !== B.at)) return A.day - B.day || A.at - B.at; return cyc.indexOf(a) - cyc.indexOf(b); }); }
-  /* This week's plan comes first: while a session of the target day's week is still open, only the open sessions are offered (a
-     session done that week, checked or logged, is closed, exactly as in the weekly tracker). A closed session is never recommended
-     again, not even by return priority; when the open ones are still recovering, it is a rest day. Nothing done yet, or everything
-     done: the order above applies unchanged. */
-  const wkOf = (d) => wtKey(dayNoTs(d)); const doneWk = new Set(mine.filter((c) => wkOf(c.day) === wkOf(target)).map((c) => c.si));
-  if (doneWk.size && doneWk.size < n) order = order.filter((si) => !doneWk.has(si));
-  const near = rec.filter((r) => r.day <= target && r.day > target - SCH.REC);
-  const cands = order.map((si) => { const b = schedBlockers(LOAD[si], target, near); return { si, b, free: Math.max(target, ...Object.values(b)) }; });
-  const base = { day: target, order: order.slice() };
-  if (tok && tok.armed && order.includes(tok.si)) { const c = cands.find((x) => x.si === tok.si); if (c && c.free === target) return { ...base, si: c.si, rest: false, viaReturn: true }; }
-  const pick = cands.find((c) => c.free === target);
-  if (pick) return { ...base, si: pick.si, rest: false };
-  const soon = cands.reduce((a, c) => (c.free < a.free ? c : a));
-  return { ...base, si: soon.si, rest: true, freeDay: soon.free, why: Object.keys(cands[0].b), dueSi: cands[0].si };
-}
-function schedReturn(P, mine, rec, LOAD) {
-  let tok = null;
-  for (let i = 0; i < mine.length; i++) {
-    const c = mine[i]; const recB = rec.filter((r) => r.day < c.day || (r.day === c.day && r.at < c.at));
-    const target = recB.some((r) => r.day === c.day) ? c.day + 1 : c.day;
-    const said = planCore(P, mine.slice(0, i), recB, target, 0, tok, LOAD).si;
-    if (tok) { if (tok.armed || c.si === tok.si) tok = null; else tok.armed = true; }
-    if (c.si !== said) tok = { si: c.si, armed: false, from: i };
-  }
-  return tok;
-}
 function nextPlan(now) {
   now = now == null ? Date.now() : now;
-  const P = PROGRAMS[S.prog]; const today = dayNo(now); const C = schedCompletions();
+  const P = PROGRAMS[S.prog]; const n = P.sessions.length; const today = dayNo(now); const C = schedCompletions();
   const target = C.rec.some((c) => c.day === today) ? today + 1 : today;
-  const mine = C.rot.filter((c) => c.prog === S.prog); const LOAD = P.sessions.map((_, si) => plannedLoad(S.prog, si));
-  const tok = schedReturn(P, mine, C.rec, LOAD);
-  return { ...planCore(P, mine, C.rec, target, S.queue, tok, LOAD), today, tomorrow: target > today, tok };
+  const wk = wtStatus(wtKey(dayNoTs(target)), S.prog); const full = wk.done >= n;
+  const day = full ? dayNo(wkStart(dayNoTs(target))) + 7 : target;   /* week complete: the first day of the next week (Sunday) */
+  const si = full ? 0 : wk.items.findIndex((x) => !x.manual && !x.logged);
+  /* recovery never reorders: the same session waits, with rest recommended until its significantly worked muscles are ready */
+  const L = plannedLoad(S.prog, si); let free = day, why = [];
+  for (let k = 0; k < 4; k++) { const b = schedBlockers(L, free, C.rec); const f = Math.max(free, ...Object.values(b)); if (f === free) break; why = Object.keys(b); free = f; }
+  return { si, day, today, tomorrow: !full && target > today, rest: free > day, freeDay: free, why, weekDone: full ? { done: wk.done, n } : null };
+}
+/* "Rest recommended until Monday: chest and back still recovering." */
+function recNote(plan) { const g = groupsOf(plan.why); const d = plan.freeDay === plan.today + 1 ? t('recTomorrow') : dayWord(plan.freeDay, plan.today);
+  return g.length ? t('recRestWhy', { d, g: groupList(g) }) : t('recRest', { d }); }
+function weekDoneHero(plan) {
+  const nx = PROGRAMS[S.prog].sessions[plan.si]; const wd = plan.weekDone;
+  return `<section class="next hero restday weekdone" aria-labelledby="nx" data-k="weekdone">
+      <div class="hero-top"><span class="eyebrow">${t('wkDoneEyebrow')}</span><span class="chip acc">${weekChipTxt(S.week)}</span></div>
+      <h2 class="next-name" id="nx">${t('wkDoneTitle')}</h2>
+      <div class="rest-why" data-k="weekdone-count">${t('wkDoneCount', { n: `<bdi dir="ltr">${wd.done}</bdi>`, p: `<bdi dir="ltr">${wd.n}</bdi>` })}</div>
+      <div class="rest-why" data-k="weekdone-rest">${t('wkDoneRest')}</div>
+      <div class="meta"><span data-k="weekdone-next">${esc(t('wkDoneNext', { x: nm(nx), d: dayWord(plan.day, plan.today) }))}</span></div>
+      ${plan.rest ? `<div class="note" data-k="rest-why">${esc(recNote(plan))}</div>` : ''}
+      <button class="btn big" data-a="start" data-v="${plan.si}">${esc(t('wkDoneExtra', { x: nm(nx) }))}</button>
+      <div class="note">${t('wkDoneExtraNote')}</div>
+    </section>`;
 }
 /* the session's significantly worked muscle groups */
 function focusGroups(prog, si) {
@@ -3798,13 +3836,11 @@ function groupsOf(muscles) { const out = []; for (const k of Object.keys(GROUPS)
 function groupList(keys) { const w = keys.map((k) => t('gWho_' + k)); if (w.length < 2) return w.join(''); return w.slice(0, -1).join(', ') + t('gAnd') + w[w.length - 1]; }
 function dayWord(n, today) { if (n === today) return t('restToday'); if (n === today + 1) return t('restTomorrow'); return new Date(dayNoTs(n)).toLocaleDateString(loc(), { weekday: 'long' }); }
 function restHero(plan) {
-  const nx = PROGRAMS[S.prog].sessions[plan.si]; const g = groupsOf(plan.why);
-  const why = g.length ? t('restWhy', { g: groupList(g) }) : '';
-  return `<section class="next hero restday" aria-labelledby="nx" data-k="rest">
-      <div class="hero-top"><span class="eyebrow">${plan.tomorrow ? t('restTomorrow') : t('restToday')}</span><span class="chip acc">${weekChipTxt(S.week)}</span></div>
-      <h2 class="next-name" id="nx">${t('restDay')}</h2>
-      ${why ? `<div class="rest-why" data-k="rest-why">${why}</div>` : ''}
-      <div class="meta"><span data-k="rest-next">${esc(t('restNext', { x: nm(nx), d: dayWord(plan.freeDay, plan.today) }))}</span></div>
+  const nx = PROGRAMS[S.prog].sessions[plan.si];
+  return `<section class="next hero restday" aria-labelledby="nx" data-k="rest" data-si="${plan.si}">
+      <div class="hero-top"><span class="eyebrow">${t('nextWorkout')}</span><span class="chip acc">${weekChipTxt(S.week)}</span></div>
+      <h2 class="next-name" id="nx">${esc(nm(nx))}</h2>
+      <div class="rest-why" data-k="rest-why">${esc(recNote(plan))}</div>
       <button class="btn big" data-a="start" data-v="${plan.si}">${esc(t('restAnyway', { x: nm(nx) }))}</button>
     </section>`;
 }
@@ -3920,6 +3956,7 @@ function exerciseInfo(id) {
   return `<div class="exinfo">
     <div class="kv"><span>${t('mainMuscles')}</span><b>${e.mus[0].map(musName).join(', ')}</b></div>
     ${e.mus[1] && e.mus[1].length ? `<div class="kv"><span>${t('alsoWorks')}</span><b>${e.mus[1].map(musName).join(', ')}</b></div>` : ''}
+    ${e.perArm ? `<div class="kv" data-k="perarm"><span>${t('weight')}</span><b>${t('perArmKv')}</b></div>` : ''}
     <div class="kv"><span>${t('equipmentL')}</span><b>${esc(kitOf(id, S.lang).join(' · ') || t('eqGeneric'))}</b></div><div class="kvchip">${eqBadge(id, true)}</div>
     <div class="steps cue"><div class="step"><span class="stepn">1</span><div><div class="eyebrow">${t('setup')}</div>${esc(cap1((setup || '').trim()))}</div></div>
       <div class="step"><span class="stepn">2</span><div><div class="eyebrow">${t('movement')}</div>${esc(cap1((move || '').trim()))}</div></div>
@@ -3943,9 +3980,9 @@ function vToday() {
     ${migBanner()}${storageBanner()}${notes.map((n) => `<div class="banner">${n}</div>`).join('')}
     ${nextDayCheck()}
     ${motiveLine(plan)}
-    ${plan.rest && !S.workout ? restHero(plan) : `<section class="next hero" aria-labelledby="nx" data-si="${si}">
+    ${plan.weekDone && !S.workout ? weekDoneHero(plan) : plan.rest && !S.workout ? restHero(plan) : `<section class="next hero" aria-labelledby="nx" data-si="${si}">
       <div class="hero-top"><span class="eyebrow">${plan.tomorrow && !S.workout ? t('nextTomorrow') : t('nextWorkout')}</span><span class="chip acc">${weekChipTxt(S.week)}</span></div>
-      <h2 class="next-name" id="nx">${esc(nm(sess))}</h2>${plan.viaReturn && !S.workout ? `<div class="ret" data-k="return">${esc(t('retLabel', { x: nm(sess) }))}</div>` : ''}
+      <h2 class="next-name" id="nx">${esc(nm(sess))}</h2>
       <div class="meta"><span>${B(sess.items.length)} ${t('exercises')}</span><span>${B(nSetsLive)} ${t('sets')}</span><span>${t('estMin', { n: B(sessMinutes(S, sess)) })}</span></div>
       <div class="focus" aria-label="${t('focusL')}" data-k="focus">${focusGroups(S.prog, si).map((g) => `<span class="chip">${t('grp_' + g)}</span>`).join('')}</div>
       <ol class="exlist">${exl}</ol>
@@ -3980,7 +4017,7 @@ function progRow(s, it, k) {
     sl.why === 'unavailable' ? `<span class="chip sm">${t('usingAlt')}</span>` : '', sl.why === 'swap' ? `<span class="chip sm">${t('usingSwap')}</span>` : '',
     sl.why === 'dropped' ? `<span class="chip bad sm">${t('droppedChip')}</span>` : '', sl.why === 'none' ? `<span class="chip bad sm">${it.avail ? t('skipNoEq') : t('noOption')}</span>` : ''].join('');
   const row = `<button class="prog-ex ${off ? 'off' : ''}" data-a="lib-open" data-v="${id}">
-    <div class="l1"><span class="exn">${it.pair ? `<span class="pairtag">${pairName(s.items, it.pair)} ${B(pairPos(s.items, it) + '/2')}</span>` : ''}${esc(nm(X[off ? it.ex : id]))}</span><b>${off ? '—' : B(presc + '×' + r.reps)}${e.perLeg && !off ? ` <span class="sub">${isHe() ? 'לכל רגל' : 'per leg'}</span>` : ''}</b></div>
+    <div class="l1"><span class="exn">${it.pair ? `<span class="pairtag">${pairName(s.items, it.pair)} ${B(pairPos(s.items, it) + '/2')}</span>` : ''}${esc(nm(X[off ? it.ex : id]))}</span><b>${off ? '—' : B(presc + '×' + r.reps)}${e.perLeg && !off ? ` <span class="sub">${isHe() ? 'לכל רגל' : 'per leg'}</span>` : ''}${e.perArm && !off ? ` <span class="sub">${t('perArm')}</span>` : ''}</b></div>
     ${off ? '' : `<div class="l2"><span>${t('keyRest')} ${B(mmss(restSec(S, r.rule)))}</span><span>RIR ${isIntro(S, id) ? t('introRir') : B(rirLine(r.rule, presc, S.week, false, id, r.rirOv))}</span></div>`}
     ${it.n && sl.id === it.ex ? `<div class="note">${esc(nm(NOTES[it.n]))}</div>` : ''}
     ${tags ? `<div class="l3">${tags}</div>` : ''}</button>`;
@@ -4040,7 +4077,7 @@ function vExercise(id) {
     ${uses.length ? `<div class="section-label">${t('inProgram')}</div><div class="group">${uses.map(({ s, it }) => `<div class="row"><div class="grow"><div class="rowt">${esc(nm(s))}</div></div>${it.avail ? `<span class="chip sm warn">${t('availChip')}</span>` : ''}<span class="sub">${B(it.sets + '×' + it.reps)}</span></div>`).join('')}</div>` : ''}
     <div class="section-label">${t('yourHistory')}</div>
     <div class="card">${pts.length >= 2 ? `<div class="eyebrow">${t('e1rmShort')}</div>${lineChart(pts, 340, 150)}` : ''}
-      ${ex.length ? `<div class="hlist">${ex.map(({ w, it }) => `<div class="hl"><span>${relDay(w.date)}${w.demo ? ` <span class="chip warn sm">${t('demoChip')}</span>` : ''}</span><b>${B(mainSets(it).map((s) => (X[id].inc === 'none' ? '' : nf(dispW(s.w)) + '×') + s.r).join('  '))}</b></div>`).join('')}</div><div class="note">${unitL()}</div>` : `<div class="note">${t('noHistoryEx')}</div>`}</div>
+      ${ex.length ? `<div class="hlist">${ex.map(({ w, it }) => `<div class="hl"><span>${relDay(w.date)}${w.demo ? ` <span class="chip warn sm">${t('demoChip')}</span>` : ''}</span><b>${B(mainSets(it).map((s) => (X[id].inc === 'none' ? '' : nf(dispW(s.w)) + '×') + s.r).join('  '))}</b></div>`).join('')}</div><div class="note">${unitL()}${X[id].perArm ? ' ' + t('perArm') : ''}</div>` : `<div class="note">${t('noHistoryEx')}</div>`}</div>
   </div>`;
 }
 
@@ -4170,7 +4207,7 @@ function vHistDetail() {
     <div class="topbar">${ed ? `<button class="btn ghost" data-a="hist-cancel">${t('cancel')}</button><button class="btn primary small" data-a="hist-save">${t('save')}</button>` : `<button class="btn ghost" data-a="hist-back"><span class="chev back" aria-hidden="true"></span> ${t('histTitle')}</button><button class="btn small" data-a="hist-edit">${t('editWorkout')}</button>`}</div>
     <div><div class="eyebrow">${esc(p.wd)} ${B(p.day)} ${esc(p.mon)} · ${relDay(w.date)}${w.demo ? ' · ' + t('demoChip') : ''}${w.deload ? ' · ' + t('deloadChip') : ''}${w.edited ? ' · ' + t('edited') : ''}</div><h1 class="title">${esc(nm(w.name))}</h1></div>
     ${ed ? `<div class="banner soft">${t('editHint')}</div>` : `<div class="stats"><div class="stat"><b data-k="dur">${fmtDur(recDurSec(w))}</b><span>${t('durationL')}</span></div><div class="stat"><b>${B(n)}</b><span>${t('sets')}</span></div><div class="stat"><b>${B(nf(Math.round(toU(vol))))}</b><span>${t('volumeL')} (${unitL()})</span></div></div>`}
-    <div class="group">${w.items.map((it, x) => `<div class="detail-ex"><div class="dx"><b>${esc(nm(X[it.id]))}</b>${it.id !== it.slot ? `<span class="chip sm">${t('swapped')}</span>` : ''}${it.intro ? `<span class="chip acc sm">${t('introChip')}</span>${cChip(it.comfort, 'cDuring')}${cChip(it.comfortNext, 'cNext')}` : ''}</div>
+    <div class="group">${w.items.map((it, x) => `<div class="detail-ex"><div class="dx"><b>${esc(nm(X[it.id]))}</b>${X[it.id] && X[it.id].perArm ? `<span class="chip sm" data-k="perarm">${unitL()} ${t('perArm')}</span>` : ''}${it.id !== it.slot ? `<span class="chip sm">${t('swapped')}</span>` : ''}${it.intro ? `<span class="chip acc sm">${t('introChip')}</span>${cChip(it.comfort, 'cDuring')}${cChip(it.comfortNext, 'cNext')}` : ''}</div>
       ${ed ? `<div class="esets">${editSets(it, x)}</div>` : `<div class="detail-sets">${it.sets.map((s) => `<span>${B(setTxt(it, s))}</span>`).join('')}</div>`}</div>`).join('')}</div>
     ${ed ? '' : `<div class="note">${unitL()}${w.items.some((it) => it.sets.some((s) => s.rir != null)) ? ' · @ = RIR' : ''}</div><button class="btn big danger-t" data-a="hist-delete">${IC.trash} ${t('deleteWorkout')}</button>`}
   </div>`;
@@ -4262,7 +4299,7 @@ function exerciseCard(w, it) {
   const last = it.intro ? (introLog(S, it.id)[0] || null) : exposures(S.history, it.id)[0]; const stall = !it.intro && stalled(S.history, it.id) && it.id === it.slot;
   const sugTxt = t('sug_' + it.sug.code, { lo: B(lo), inc: B(step ? '+' + nf(dispW(step)) + ' ' + unitL() : '') });
   const pIdx = it.pair ? w.items.findIndex((x) => x !== it && x.pair === it.pair && x.id) : -1; const hasDrop = it.sets.some((s) => s.drop);
-  const restS = it.pair && partner >= 0 ? pairRestSec(S, rule) : restSec(S, rule); const perLeg = e.perLeg ? ' · ' + (isHe() ? 'לכל רגל' : 'per leg') : '';
+  const restS = it.pair && partner >= 0 ? pairRestSec(S, rule) : restSec(S, rule); const perLeg = e.perLeg ? ' · ' + (isHe() ? 'לכל רגל' : 'per leg') : e.perArm ? ' · ' + t('perArm') : '';
   const chips = [it.pair && pIdx >= 0 ? `<span class="tech ss">${pairName(w.items, it.pair)} ${B(pairPos(w.items, it) + '/2')}</span>` : '', hasDrop ? `<span class="tech dr">${t('dropChip')}</span>` : '', it.id !== it.slot ? `<span class="tech">${t('swapped')}</span>` : ''].join('');
   const n = noteOf(it.id); const noteable = n || e.cls === 'mach' || e.eq.includes('smith');
   const more = [
@@ -4282,9 +4319,9 @@ function exerciseCard(w, it) {
       ${S.cueOpen ? `<div class="cuebox">${demoPanel(it.id)}${exerciseInfo(it.id)}</div>` : ''}</section>
     <div class="hint cmp"><div class="sugg"><span class="k">${t('suggested')}</span><b>${it.sug.code === 'intro' ? t('introLoad') : it.sug.w == null ? '—' : fmtW(it.sug.w, it.id)}</b></div>
       <div class="lastl"><span class="k">${t('lastTime')}</span> <span class="lv">${last ? B(mainSets(last.it).map((s) => (e.inc === 'none' ? '' : nf(dispW(s.w)) + '×') + s.r).join('  ')) : '—'}</span></div></div>
-    ${it.straps ? `<div class="note safe">${t('straps')}</div>` : ''}${it.n && it.id === it.slot ? `<div class="note safe slotnote">${esc(nm(NOTES[it.n]))}</div>` : ''}
+    ${e.perArm ? `<div class="note safe" data-k="perarm">${t('perArmNote')}</div>` : ''}${it.straps ? `<div class="note safe">${t('straps')}</div>` : ''}${it.n && it.id === it.slot ? `<div class="note safe slotnote">${esc(nm(NOTES[it.n]))}</div>` : ''}
     ${it.intro ? gateBlock(it) : ''}${pairBlock(w, it)}${stall ? stallCard(it) : ''}${n ? `<div class="note mnote"><span class="k">${t('machNote')}</span> ${esc(n)}</div>` : ''}${warmBlock(it)}
-    <div class="colhead"><span>${t('set')}</span><span>${t('weight')} (${unitL()})</span><span>${t('reps')}</span><span></span></div>
+    <div class="colhead"><span>${t('set')}</span><span>${t('weight')} (${unitL()}${e.perArm ? ' · ' + t('perArm') : ''})</span><span>${t('reps')}</span><span></span></div>
     <div class="sets">${it.sets.map((s, i) => setRow(it, s, i, ci)).join('')}</div>
     <button class="linkbtn" data-a="addset">${IC.plus}${t('addSetShort')}</button>
     <details class="more"${S.moreOpen ? ' open' : ''}><summary data-a="more-t">${t('moreInfo')}</summary><div class="more-b">${more}</div></details>`;
@@ -4305,7 +4342,7 @@ function setRow(it, s, i, ci) {
   const e = X[it.id]; const w = S.workout; const isLast = i === it.sets.length - 1; const tgt = rirTarget(it.rule || it.slot, w.week, isLast && i < it.presc, w.reentry, it.id, it.rirOv);
   const cls = s.done ? 'done' : i === ci ? 'cur' : 'up'; const bw = e.inc === 'none';
   const wInput = bw ? `<div class="stepper ro"><input value="${isHe() ? 'משקל גוף' : 'BW'}" readonly aria-label="${t('weight')}"></div>`
-    : `<div class="stepper"><button data-a="w-" data-i="${i}" aria-label="${t('weight')} −">−</button><input inputmode="decimal" value="${nf(dispW(s.w))}" data-a="w-in" data-i="${i}" aria-label="${t('weight')} ${i + 1}" dir="ltr"><button data-a="w+" data-i="${i}" aria-label="${t('weight')} +">+</button></div>`;
+    : `<div class="stepper"><button data-a="w-" data-i="${i}" aria-label="${t('weight')} −">−</button><input inputmode="decimal" value="${nf(dispW(s.w))}" data-a="w-in" data-i="${i}" aria-label="${t('weight')}${e.perArm ? ' ' + t('perArm') : ''} ${i + 1}" dir="ltr"><button data-a="w+" data-i="${i}" aria-label="${t('weight')} +">+</button></div>`;
   let html = `<div class="set ${cls}"><div class="set-n">${B(i + 1)}${i >= it.presc ? '<small>+</small>' : ''}</div>${wInput}
     <div class="stepper"><button data-a="r-" data-i="${i}" aria-label="${t('reps')} −">−</button><input inputmode="numeric" value="${s.r}" data-a="r-in" data-i="${i}" aria-label="${t('reps')} ${i + 1}" dir="ltr"><button data-a="r+" data-i="${i}" aria-label="${t('reps')} +">+</button></div>
     <button class="tick" data-a="tick" data-i="${i}" aria-pressed="${s.done}" aria-label="${t('set')} ${i + 1}">${IC.check}</button></div>`;
@@ -4332,7 +4369,8 @@ function dayEnd(s) {
   const d = s.nextDay != null && s.today != null ? s.nextDay - s.today : 0;
   const day = (o) => new Date(dayNoTs(s.nextDay)).toLocaleDateString(loc(), o);
   const when = d === 1 ? t('dayEndTmr') : d > 1 ? t('dayEndOn', { d: d < 7 ? day({ weekday: 'long' }) : day({ weekday: 'long', day: 'numeric', month: 'short' }) }) : '';
-  return `<div class="dayend" data-k="dayend"><b>${t('dayEndTitle')}</b>${when ? `<span data-k="dayend-next">${esc(when)}</span>` : ''}</div>`;
+  const wk = s.weekDone ? `<span data-k="dayend-week">${t('wkDoneTitle')} · <bdi dir="ltr">${s.weekDone.done}/${s.weekDone.n}</bdi></span>` : '';
+  return `<div class="dayend" data-k="dayend"><b>${t('dayEndTitle')}</b>${wk}${when ? `<span data-k="dayend-next">${esc(when)}</span>` : ''}</div>`;
 }
 function vSummary() {
   const s = S.summary;
@@ -4526,7 +4564,9 @@ function vOnboard() {
     <div class="note">${t('obData')}</div><button class="btn big primary" data-a="ob-done">${t('obStart')}</button>
     <div class="note">${t('obRestoreSub')}</div><button class="btn big" data-a="sheet" data-v="restore">${t('obRestore')}</button></div></div>`;
 }
-function render() { if (rendering) { renderAgain = true; return; } rendering = true; try { renderNow(); } finally { rendering = false; } if (renderAgain) { renderAgain = false; render(); } }
+function render() { if (rendering) { renderAgain = true; return; } rendering = true; shownDay = dayNo(Date.now()); try { renderNow(); } finally { rendering = false; } if (renderAgain) { renderAgain = false; render(); } }
+/* the calendar day the screen was drawn for: back in the app on a later day (a new week, too), Today is drawn again */
+let shownDay = null;
 function renderNow() {
   const h = document.documentElement; h.lang = S.lang; h.dir = isHe() ? 'rtl' : 'ltr';
   const y = window.scrollY; const body0 = document.querySelector('.wk-body'); const wkTop = body0 ? body0.scrollTop : 0;
@@ -4593,6 +4633,7 @@ document.addEventListener('click', (ev) => {
       S.weekly = wtClean(S.weekly); S.weekly[key] = S.weekly[key] || {}; S.weekly[key][p] = S.weekly[key][p] || {};
       if (S.weekly[key][p][v]) { delete S.weekly[key][p][v]; break; }
       S.weekly[key][p][v] = { d: wtDayKey(Date.now()), at: Date.now() }; S.wtLast = v;
+      if (+p === S.prog && weekFull(Date.now(), S.prog)) completeBlockWeek(S, key);   /* the check completed the week: 4/4 */
       if (new Date().getDay() > 0) { toast(t('wtMarked'), 'wt-day'); S.toast.actL = t('wtChangeDay'); } else toast(t('wtMarked'));
       break; }
     case 'wt-day': { const key = wtKey(Date.now()); const p = String(S.prog); if (!(S.weekly[key] && S.weekly[key][p] && S.weekly[key][p][S.wtLast])) return; S.toast = null; S.sheet = { kind: 'wtday', id: S.wtLast }; break; }
@@ -4667,7 +4708,7 @@ document.addEventListener('click', (ev) => {
     case 'discard': S.sheet = { kind: 'discard' }; break;
     case 'discard-yes': S.workout = null; S.workoutOpen = false; S.sheet = null; break;
     case 'summary-done': S.summary = null; S.toast = null; S.tab = 'today'; window.scrollTo(0, 0); break;
-    case 'early-deload': startEarlyDeload(S); S.summary.offerDeload = false; S.summary.deloadStarted = true; break;
+    case 'early-deload': startEarlyDeload(S, wtKey(Date.now())); S.summary.offerDeload = false; S.summary.deloadStarted = true; break;
     case 'dismiss-deload': S.summary.offerDeload = false; break;
     case 'switch': if (+v !== S.prog) S.sheet = { kind: 'switch', v: +v }; else return; break;
     case 'switch-yes': if (!S.workout) switchProgram(S, +v); S.progOpen = 0; S.sheet = null; break;
@@ -4743,7 +4784,7 @@ if (reduceMotion) S.demoPlay = false;
    at once (redrawn on return), and after a reload the open workout comes back from its saved draft with its own start time. */
 function tickClock() { const w = S.workout; if (!w) return; const v = B(hmss((Date.now() - w.startedAt) / 1000));
   const el = document.getElementById('elapsed'); if (el) el.innerHTML = clockHTML((Date.now() - w.startedAt) / 1000); const me = document.getElementById('minielapsed'); if (me) me.innerHTML = v; }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { tickClock(); pushSoon(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tickClock(); pushSoon(); if (shownDay !== null && shownDay !== dayNo(Date.now())) render(); } });
 window.addEventListener('pageshow', () => tickClock());
 setInterval(() => {
   const w = S.workout; if (!w) return;
