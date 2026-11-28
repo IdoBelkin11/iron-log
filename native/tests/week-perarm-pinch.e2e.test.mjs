@@ -6,21 +6,20 @@
  * still has to be tried on the phone. */
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
-import { FakeNative, REPO, click, ev, findChrome, openApp, serve, testSite, tick } from './helpers.mjs';
+import { FakeNative, click, committedIndexHtml, ev, findChrome, openApp, serve, testSite, tick } from './helpers.mjs';
 
 const chrome = await findChrome();
 const skip = chrome ? false : 'no Chrome/Chromium found (set CHROME_PATH)';
 let browser, cur, head;
-/* the iPhone app as it was before these changes (this branch's last commit), for "nothing else changed" comparisons */
-const headHtml = () => execFileSync('git', ['-C', REPO, 'show', 'HEAD:public/index.html'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+/* The previous code for "nothing else changed" comparisons: the v9.4 release (WEB_BASELINE, fetched by CI). Its 3D pinch handling,
+   High Row definition and progression are identical to the iPhone app before these changes (fb71563). A fixed commit, never HEAD. */
 
 before(async () => {
   if (skip) return;
   browser = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
   cur = await serve(testSite());
-  head = await serve(testSite(headHtml()));
+  head = await serve(testSite(committedIndexHtml()));
 });
 after(async () => { if (browser) await browser.close(); if (cur) await cur.close(); if (head) await head.close(); });
 
@@ -198,7 +197,8 @@ async function open3D(site) {
   const cdp = await ctx.newCDPSession(page);
   const touch = async (type, pts) => { await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) }); await tick(page, 16); };
   const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
-  const cam = () => ev(page, () => ({ dist: D3.dist, az: D3.az, el: D3.el, fit: D3.fit, tween: !!D3.tween }));
+  /* zoom = distance relative to the framed distance: re-framing (a resize, late web fonts) rescales both and keeps the zoom */
+  const cam = () => ev(page, () => ({ dist: D3.dist, zoom: D3.dist / D3.fit, az: D3.az, el: D3.el, fit: D3.fit, tween: !!D3.tween }));
   /* two fingers from ±a to ±b px around the centre, in steps */
   const pinch = async (a, b, mid) => {
     await touch('touchStart', [[cx - a, cy], [cx + a, cy]]);
@@ -214,11 +214,11 @@ test('pinch: spreading two fingers zooms in, pinching zooms out; rotation does n
   const c0 = await cam();
   await pinch(20, 70);
   const c1 = await cam();
-  assert.ok(c1.dist < c0.dist * 0.75, `spread zooms in (${c0.dist.toFixed(2)} → ${c1.dist.toFixed(2)})`);
+  assert.ok(c1.zoom < c0.zoom * 0.75, `spread zooms in (${c0.zoom.toFixed(2)} → ${c1.zoom.toFixed(2)})`);
   assert.ok(Math.abs(c1.az - c0.az) < 0.01 && Math.abs(c1.el - c0.el) < 0.01, 'no rotation during a pinch');
   await pinch(70, 25);
   const c2 = await cam();
-  assert.ok(c2.dist > c1.dist * 1.6, `pinch zooms out (${c1.dist.toFixed(2)} → ${c2.dist.toFixed(2)})`);
+  assert.ok(c2.zoom > c1.zoom * 1.6, `pinch zooms out (${c1.zoom.toFixed(2)} → ${c2.zoom.toFixed(2)})`);
   assert.ok(Math.abs(c2.az - c0.az) < 0.01);
   /* limits unchanged: zoom stays within 0.35–2.5 × the framed distance */
   await pinch(10, 150); await pinch(10, 150); const cIn = await cam(); assert.ok(cIn.dist >= cIn.fit * 0.35 - 1e-9 || cIn.dist >= 0.9);
@@ -236,11 +236,12 @@ test('pinch keeps zooming when the browser cancels the pointers mid-gesture (wha
     await page.evaluate(() => { window.__ids = new Set(); document.querySelector('.d3-canvas').addEventListener('pointerdown', (e) => window.__ids.add(e.pointerId), true); });
     const c0 = await cam(); let cMid;
     await pinch(30, 60, async () => {
-      cMid = await cam();
-      await page.evaluate(() => { const cv = document.querySelector('.d3-canvas'); for (const id of window.__ids) cv.dispatchEvent(new PointerEvent('pointercancel', { pointerId: id, pointerType: 'touch', bubbles: true })); });
+      /* read the zoom and cancel the pointers in one step, so no queued touch move can land between the two */
+      cMid = await ev(page, () => { const z = { dist: D3.dist, zoom: D3.dist / D3.fit }; const cv = document.querySelector('.d3-canvas');
+        for (const id of window.__ids) cv.dispatchEvent(new PointerEvent('pointercancel', { pointerId: id, pointerType: 'touch', bubbles: true })); return z; });
     });
     const c1 = await cam();
-    res.push({ before: c0.dist, mid: cMid.dist, after: c1.dist });
+    res.push({ before: c0.zoom, mid: cMid.zoom, after: c1.zoom });
     await ctx.close();
   }
   const [old, now] = res;
@@ -257,7 +258,7 @@ test('one finger still rotates; a pinch never counts as a tap; double-tap still 
   await tick(page, 1500);
   const c1 = await cam();
   assert.ok(Math.abs(c1.az - c0.az) > 20, `one finger rotates (az ${c0.az.toFixed(1)} → ${c1.az.toFixed(1)})`);
-  assert.ok(Math.abs(c1.dist - c0.dist) < 1e-9, 'one finger does not zoom');
+  assert.ok(Math.abs(c1.zoom - c0.zoom) < 1e-9, 'one finger does not zoom');
   /* lifting the fingers of a pinch one at a time: no rotation from the last finger */
   await touch('touchStart', [[cx - 30, cy], [cx + 30, cy]]); await touch('touchMove', [[cx - 50, cy], [cx + 50, cy]]);
   const p0 = await cam(); await touch('touchEnd', [[cx - 50, cy]]); await touch('touchMove', [[cx + 40, cy]]); await touch('touchMove', [[cx + 120, cy]]); await touch('touchEnd', []);
