@@ -137,7 +137,7 @@ test('recovery never reorders: Upper A stays next and rest is recommended; remin
   assert.equal(p.day, await dayOf(page, '2026-12-06')); assert.equal(p.freeDay, await dayOf(page, '2026-12-07'));
   assert.equal(await page.locator('[data-k="rest"] h2').textContent(), 'Upper A');
   assert.match(await page.locator('[data-k="rest-why"]').textContent(), /Rest recommended until tomorrow: .*still recovering/);
-  assert.match(await page.locator('[data-k="rest"] [data-a="start"]').textContent(), /Start anyway/);
+  assert.match(await page.locator('[data-k="rest"] [data-a="start"]').textContent(), /^Train anyway: Upper A$/, 'the existing "Train anyway" button (the iPhone UI test taps it)');
   const sched = await ev(page, () => pushSchedule());
   assert.deepEqual(sched.slice(0, 2).map((x) => [x.d, x.n]), [['2026-12-06', false], ['2026-12-07', true]], 'no reminder while rest is recommended');
   /* on Saturday the week-complete card already says so */

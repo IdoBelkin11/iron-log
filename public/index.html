@@ -3207,7 +3207,7 @@ Object.assign(T.en, {
   perArm: 'per arm', perArmNote: 'One arm at a time: enter the weight on one arm, not both arms added together. Reps are per arm.', perArmKv: 'Per arm (one arm’s load)',
   wkDoneEyebrow: 'This week', wkDoneTitle: 'Weekly target complete', wkDoneCount: '{n}/{p} workouts this week',
   wkDoneNext: 'Next workout: {x} · {d}', wkDoneExtra: 'Train anyway: {x}', wkDoneExtraNote: 'Optional. An extra workout is saved in your history and counts for progress, but not toward 4/4, next week’s order or the training block.',
-  wkDoneRest: 'Rest until the new week starts.', recRest: 'Rest recommended until {d}.', recRestWhy: 'Rest recommended until {d}: {g} still recovering.', recTomorrow: 'tomorrow', startAnyway: 'Start anyway',
+  wkDoneRest: 'Rest until the new week starts.', recRest: 'Rest recommended until {d}.', recRestWhy: 'Rest recommended until {d}: {g} still recovering.', recTomorrow: 'tomorrow',
 });
 Object.assign(T.he, {
   wtThisWeek: 'השבוע', wtRange: '{a} – {b}', wtPastRO: 'שבוע קודם · לצפייה בלבד', wtPrev: 'שבוע קודם', wtNext: 'שבוע הבא',
@@ -3230,7 +3230,7 @@ Object.assign(T.he, {
   perArm: 'לכל יד', perArmNote: 'יד אחת בכל פעם: מזינים את המשקל של יד אחת, לא של שתי הידיים יחד. החזרות הן לכל יד.', perArmKv: 'לכל יד (המשקל של יד אחת)',
   wkDoneEyebrow: 'השבוע', wkDoneTitle: 'היעד השבועי הושלם', wkDoneCount: '{n}/{p} אימונים השבוע',
   wkDoneNext: 'האימון הבא: {x} · {d}', wkDoneExtra: 'להתאמן בכל זאת: {x}', wkDoneExtraNote: 'לא חובה. אימון נוסף נשמר בהיסטוריה ונספר בהתקדמות, אבל לא ביעד 4/4, לא בסדר של השבוע הבא ולא בבלוק.',
-  wkDoneRest: 'מנוחה עד שהשבוע החדש מתחיל.', recRest: 'מומלץ לנוח עד {d}.', recRestWhy: 'מומלץ לנוח עד {d}: שרירי {g} עדיין בהתאוששות.', recTomorrow: 'מחר', startAnyway: 'להתחיל בכל זאת',
+  wkDoneRest: 'מנוחה עד שהשבוע החדש מתחיל.', recRest: 'מומלץ לנוח עד {d}.', recRestWhy: 'מומלץ לנוח עד {d}: שרירי {g} עדיין בהתאוששות.', recTomorrow: 'מחר',
 });
 const STATE_KEYS = ['prog', 'queue', 'week', 'blockId', 'passLeft', 'earlyDeload', 'unit', 'machStep', 'incKg', 'incLb', 'rest', 'equip', 'pending', 'slotSwap', 'resetDue', 'keep', 'comfort', 'dropped', 'libView', 'lang', 'logRir', 'spacing', 'progLift', 'warmups', 'bodyWeight', 'onboarded', 'progRange', 'migNote', 'notes', 'phase', 'histView', 'plateBar', 'weekly', 'blockWk'];
 const cloneJ = (o) => JSON.parse(JSON.stringify(o));
@@ -3843,7 +3843,7 @@ function restHero(plan) {
       <div class="hero-top"><span class="eyebrow">${t('nextWorkout')}</span><span class="chip acc">${weekChipTxt(S.week)}</span></div>
       <h2 class="next-name" id="nx">${esc(nm(nx))}</h2>
       <div class="rest-why" data-k="rest-why">${esc(recNote(plan))}</div>
-      <button class="btn big" data-a="start" data-v="${plan.si}">${t('startAnyway')}</button>
+      <button class="btn big" data-a="start" data-v="${plan.si}">${esc(t('restAnyway', { x: nm(nx) }))}</button>
     </section>`;
 }
 
