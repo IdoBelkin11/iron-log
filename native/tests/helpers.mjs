@@ -47,13 +47,20 @@ export function testSite(html) {
   return dir;
 }
 
+/** Several builds side by side on ONE origin (shared localStorage): { folder: html } → a folder per build, each a test copy. */
+export function testSites(builds) {
+  const root = mkdtempSync(join(tmpdir(), 'ironlog-sites-'));
+  for (const [sub, html] of Object.entries(builds)) cpSync(testSite(html), join(root, sub), { recursive: true });
+  return root;
+}
+
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 /** Static server on a free port. Resolves { url, close }. */
 export function serve(dir) {
   return new Promise((resolve) => {
     const server = createServer((req, res) => {
       const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-      const file = join(dir, path === '/' ? 'index.html' : path);
+      const file = join(dir, path.endsWith('/') ? path + 'index.html' : path);
       if (!file.startsWith(dir) || !existsSync(file)) { res.writeHead(404); res.end(); return; }
       res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
       res.end(readFileSync(file));

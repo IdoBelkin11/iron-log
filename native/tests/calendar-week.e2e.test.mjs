@@ -1,7 +1,8 @@
 /* Calendar training weeks (Sunday–Saturday, phone time) in the 4-day program: the next workout, the 4/4 target, extra workouts,
  * recovery, the training block / deload and the early-deload offer. End to end in a real Chrome, iPhone-app code path
  * (FakeNative), Israel time. Rules under test:
- *  - every week starts with Upper A, then Lower A → Upper B → Lower B (first session not done this week); no carry-over;
+ *  - the next workout follows the continuous rotation (Upper/Lower alternate, A/B per body part: Upper A → Lower A → Upper B →
+ *    Lower B → …), never reset by a new week or 4/4 (since v9.6 / production 75a0dfd; before, every week restarted at Upper A);
  *  - 4/4 = the four distinct sessions; repeats and extra workouts never raise it;
  *  - the block advances once per week that reaches 4/4 (on the completing session); 3/4 weeks, repeats and extras never;
  *  - only planned workouts (first completion of a session in its week) take part in the early-deload offer;
@@ -42,7 +43,7 @@ const tracker = (page) => ev(page, () => { const w = wtStatus(wtKey(Date.now()),
 const dayOf = (page, d) => ev(page, (d) => dayNo(Date.parse(d + 'T12:00:00+02:00')), d);
 async function week(page, days, order = [0, 1, 2, 3], o) { const out = []; for (let i = 0; i < days.length; i++) { await goTo(page, at(days[i])); out.push(await log(page, order[i], o)); } return out; }
 
-test('extra workout after 4/4: normal history, counts for progression; 4/4, next week\'s Upper A and the block are untouched', { skip }, async () => {
+test('extra workout after 4/4: normal history, counts for progression and the rotation; 4/4 and the block are untouched', { skip }, async () => {
   const runs = {};
   for (const extra of [false, true]) {
     const { page, ctx, errors } = await app();
@@ -60,13 +61,14 @@ test('extra workout after 4/4: normal history, counts for progression; 4/4, next
     }
     for (const [d, hm] of [['2026-12-04', '10:00'], ['2026-12-05', '20:00']]) { await goTo(page, at(d, hm)); assert.equal(await tracker(page), '4/4'); assert.ok((await plan(page)).weekDone); }
     await goTo(page, at('2026-12-06', '10:00'));
-    const sun = await plan(page); assert.equal(sun.name, 'Upper A'); assert.equal(sun.rest, false); assert.equal(await tracker(page), '0/4');
+    const sun = await plan(page); assert.equal(sun.name, extra ? 'Lower A' : 'Upper A', 'the rotation continues from the last workout (no Sunday reset)'); assert.equal(sun.rest, false); assert.equal(await tracker(page), '0/4');
     const sug = await ev(page, () => { startWorkout(0); const it = S.workout.items.find((x) => x.id === 'lyingchest'); const r = { w: it.sug.w, code: it.sug.code }; S.workout = null; return r; });
     const seq = []; for (const d of [...W2, ...W3]) { await goTo(page, at(d)); const p = await plan(page); seq.push(p.name); await log(page, N.indexOf(p.name)); }
     runs[extra] = { sug, seq, block: await block(page), errors };
     await ctx.close();
   }
-  assert.deepEqual(runs[true].seq, [...N, ...N], 'Upper A → Lower A → Upper B → Lower B every week');
+  assert.deepEqual(runs[false].seq, [...N, ...N], 'Upper A → Lower A → Upper B → Lower B → …');
+  assert.deepEqual(runs[true].seq, ['Lower A', 'Upper B', 'Lower B', 'Upper A', 'Lower A', 'Upper B', 'Lower B', 'Upper A'], 'after the extra Upper A the rotation simply continues');
   assert.deepEqual(runs[true].block, runs[false].block, 'same block position as without the extra workout');
   assert.deepEqual(runs[false].sug, { w: 42.5, code: 'up' });
   assert.deepEqual(runs[true].sug, { w: 45, code: 'same' }, 'the extra workout counts for progression');
@@ -84,8 +86,8 @@ test('block: advances once per 4/4 week, on the completing session; never for 3/
   await step('2026-12-06', 0, 'B-UA'); await step('2026-12-07', 0, 'B-UA again'); await step('2026-12-08', 1, 'B-LA'); await step('2026-12-10', 2, 'B-UB');
   await goTo(page, at('2026-12-12', '10:00')); assert.equal(await tracker(page), '3/4', 'a repeat does not raise the counter'); assert.equal((await plan(page)).name, 'Lower B');
   assert.equal((await block(page)).week, 2, '3/4: no advance');
-  /* week C (13 Dec): starts with Upper A again (no carry-over); complete → 2 → 3; an extra after 4/4 → no advance */
-  await goTo(page, at('2026-12-13', '10:00')); assert.equal((await plan(page)).name, 'Upper A');
+  /* week C (13 Dec): the rotation is not reset (Lower B is still next); complete → 2 → 3; an extra after 4/4 → no advance */
+  await goTo(page, at('2026-12-13', '10:00')); assert.equal((await plan(page)).name, 'Lower B');
   for (const [i, d] of ['2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16'].entries()) await step(d, i, `C${i}`);
   assert.equal((await block(page)).week, 3);
   await step('2026-12-17', 2, 'C extra'); assert.equal((await block(page)).week, 3, 'extra after 4/4: no advance');
@@ -127,22 +129,22 @@ test('early-deload offer: only planned workouts count; an extra in between neith
   assert.deepEqual((await offers([...base, ['2026-12-03', 0, 8], ['2026-12-06', 0, 6]])).slice(4), [false, false]);
 });
 
-test('recovery never reorders: Upper A stays next and rest is recommended; reminders wait; the week keeps its order', { skip }, async () => {
+test('recovery never reorders: Upper B stays next and rest is recommended; reminders wait; the rotation keeps its order', { skip }, async () => {
   const { page, ctx, errors } = await app();
   for (const [i, d] of W1.entries()) { await goTo(page, at(d)); await log(page, i); }
-  await goTo(page, at('2026-12-05', '11:00')); await log(page, 2);   /* an extra Upper B on Saturday */
+  await goTo(page, at('2026-12-05', '11:00')); await log(page, 0);   /* extras on Saturday: Upper A, then Lower A → next Upper B */
+  await goTo(page, at('2026-12-05', '18:00')); await log(page, 1);
   await goTo(page, at('2026-12-06', '09:00')); await ev(page, () => render()); await tick(page, 60);
   const p = await plan(page);
-  assert.equal(p.name, 'Upper A', 'still Upper A, not Lower A'); assert.equal(p.rest, true);
+  assert.equal(p.name, 'Upper B', 'still Upper B (upper body trained yesterday), not Lower B'); assert.equal(p.rest, true);
   assert.equal(p.day, await dayOf(page, '2026-12-06')); assert.equal(p.freeDay, await dayOf(page, '2026-12-07'));
-  assert.equal(await page.locator('[data-k="rest"] h2').textContent(), 'Upper A');
+  assert.equal(await page.locator('[data-k="rest"] h2').textContent(), 'Upper B');
   assert.match(await page.locator('[data-k="rest-why"]').textContent(), /Rest recommended until tomorrow: .*still recovering/);
-  assert.match(await page.locator('[data-k="rest"] [data-a="start"]').textContent(), /^Train anyway: Upper A$/, 'the existing "Train anyway" button (the iPhone UI test taps it)');
+  assert.match(await page.locator('[data-k="rest"] [data-a="start"]').textContent(), /^Train anyway: Upper B$/, 'the existing "Train anyway" button (the iPhone UI test taps it)');
   const sched = await ev(page, () => pushSchedule());
   assert.deepEqual(sched.slice(0, 2).map((x) => [x.d, x.n]), [['2026-12-06', false], ['2026-12-07', true]], 'no reminder while rest is recommended');
-  /* on Saturday the week-complete card already says so */
   const seq = []; for (const d of ['2026-12-07', '2026-12-08', '2026-12-10', '2026-12-11']) { await goTo(page, at(d)); const q = await plan(page); assert.equal(q.rest, false, d); seq.push(q.name); await log(page, N.indexOf(q.name)); }
-  assert.deepEqual(seq, N);
+  assert.deepEqual(seq, ['Upper B', 'Lower B', 'Upper A', 'Lower A']);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

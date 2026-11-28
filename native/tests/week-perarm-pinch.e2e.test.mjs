@@ -101,21 +101,21 @@ test('the same after an app restart, and in Hebrew', { skip }, async () => {
   await ctx.close();
 });
 
-test('a normal week (Sun, Mon, Wed, Thu); a missed session is not carried over; a target finished on Saturday', { skip }, async () => {
+test('a normal week (Sun, Mon, Wed, Thu); a week left at 3/4 does not reset the rotation; a target finished on Saturday', { skip }, async () => {
   const ctx = await context();
   const { page, errors } = await openApp(browser, cur.url, { context: ctx, time: at('2026-11-29', '10:00'), native: new FakeNative(), lang: 'en', prog: 4 });
   /* week 1: Sun, Mon, Wed, Thu → Friday and Saturday closed; Sunday Upper A */
   for (const [i, d] of ['2026-11-29', '2026-11-30', '2026-12-02', '2026-12-03'].entries()) { await goTo(page, at(d)); const p = await plan(page); assert.equal(p.si, i); await logSession(page, i); }
   for (const d of ['2026-12-04', '2026-12-05']) { await goTo(page, at(d, '10:00')); assert.ok((await plan(page)).weekDone, d); }
-  /* week 2: only three (Sun, Mon, Wed) → Thursday to Saturday still offer Lower B; the next week starts again with Upper A */
+  /* week 2: only three (Sun, Mon, Wed) → Thursday to Saturday still offer Lower B; Sunday too (the rotation is never reset) */
   for (const [i, d] of ['2026-12-06', '2026-12-07', '2026-12-09'].entries()) { await goTo(page, at(d)); const p = await plan(page); assert.equal(p.si, i, `${d}`); await logSession(page, i); }
   for (const d of ['2026-12-10', '2026-12-11', '2026-12-12']) { await goTo(page, at(d, '10:00')); const p = await plan(page); assert.equal(p.name, 'Lower B', d); assert.equal(p.weekDone, null); }
-  await goTo(page, at('2026-12-13', '10:00')); assert.equal((await plan(page)).name, 'Upper A', 'no carry-over: a new week starts with Upper A');
+  await goTo(page, at('2026-12-13', '10:00')); assert.equal((await plan(page)).name, 'Lower B', 'a new week keeps the rotation: Lower B, not Upper A');
   /* week 3: Sun, Tue, Thu, Sat → 4/4 on Saturday; the next day is a new week */
-  const wk3 = [['2026-12-13', 'Upper A'], ['2026-12-15', 'Lower A'], ['2026-12-17', 'Upper B'], ['2026-12-19', 'Lower B']];
+  const wk3 = [['2026-12-13', 'Lower B'], ['2026-12-15', 'Upper A'], ['2026-12-17', 'Lower A'], ['2026-12-19', 'Upper B']];
   let last; for (const [d, name] of wk3) { await goTo(page, at(d)); const p = await plan(page); assert.equal(p.name, name, d); last = await logSession(page, p.si); }
   assert.equal(last.summary.weekDone, null, 'Saturday: the target week is over, the plan is for tomorrow');
-  const p = await plan(page); assert.equal(p.tomorrow, true); assert.equal(p.name, 'Upper A'); assert.equal(p.weekDone, null);
+  const p = await plan(page); assert.equal(p.tomorrow, true); assert.equal(p.name, 'Lower B'); assert.equal(p.weekDone, null);
   assert.match(await text(page, '[data-k="dayend-next"]'), /tomorrow/);
   assert.deepEqual(errors, []);
   await ctx.close();

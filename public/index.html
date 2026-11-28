@@ -144,6 +144,10 @@ b { font-weight: 650; }
 
 /* workout */
 .wk { position: fixed; inset: 0; z-index: 40; background: var(--bg); display: flex; flex-direction: column; }
+/* Workout screen open (body.wk-open: the workout and any sheet over it, not the summary): no double-tap or pinch zoom, so every
+   quick tap on −/+, a set check or a timer button is a tap. Scrolling still pans. The 3D demo keeps its own touch handling. */
+.wk-open #layer, .wk-open #layer * { touch-action: pan-x pan-y; }
+.wk-open #layer .d3-stage, .wk-open #layer .d3-canvas { touch-action: none; }
 .wk-top { padding: calc(env(safe-area-inset-top) + 6px) 12px 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); }
 .wk-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .wk-title { text-align: center; flex: 1; min-width: 0; } .wk-title b { font-size: 17px; font-family: var(--font-d); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1122,7 +1126,7 @@ function legacyPass(st) { const n = progLen(st); st.queue = ((st.queue || 0) + 1
 function startEarlyDeload(st, key) { st.week = 5; st.passLeft = progLen(st); st.earlyDeload = true; if (key && !(st.blockWk && st.blockWk >= key)) st.blockWk = key; }
 /* Program switch (only with no active workout): the new program starts at its first session; the block week NUMBER carries on,
    and a fresh full pass of the new program completes that week. */
-function switchProgram(st, prog) { st.prog = prog; st.queue = 0; st.passLeft = progLen(st); }
+function switchProgram(st, prog) { st.prog = prog; st.queue = 0; st.passLeft = progLen(st); st.progAt = { prog, at: Date.now() }; }   /* progAt: the rotation counts from here */
 function applyPending(st) {
   for (const [id, v] of Object.entries(st.pending)) { if (v === 'swap') st.slotSwap[id] = slotAltFor(st, id); if (v === 'reset') st.resetDue[id] = st.blockId; }
   st.pending = {};
@@ -3206,7 +3210,7 @@ Object.assign(T.en, {
  wtProgress: '{n} of {p} workouts done', d3About: 'About this demonstration',
   perArm: 'per arm', perArmNote: 'One arm at a time: enter the weight on one arm, not both arms added together. Reps are per arm.', perArmKv: 'Per arm (one arm’s load)',
   wkDoneEyebrow: 'This week', wkDoneTitle: 'Weekly target complete', wkDoneCount: '{n}/{p} workouts this week',
-  wkDoneNext: 'Next workout: {x} · {d}', wkDoneExtra: 'Train anyway: {x}', wkDoneExtraNote: 'Optional. An extra workout is saved in your history and counts for progress, but not toward 4/4, next week’s order or the training block.',
+  wkDoneNext: 'Next workout: {x} · {d}', wkDoneExtra: 'Train anyway: {x}', wkDoneExtraNote: 'Optional. It is saved in your history and counts for progress and the workout order, but not toward 4/4 or the training block.',
   wkDoneRest: 'Rest until the new week starts.', recRest: 'Rest recommended until {d}.', recRestWhy: 'Rest recommended until {d}: {g} still recovering.', recTomorrow: 'tomorrow',
 });
 Object.assign(T.he, {
@@ -3229,10 +3233,10 @@ Object.assign(T.he, {
  wtProgress: '{n} מתוך {p} אימונים בוצעו', d3About: 'על ההדגמה',
   perArm: 'לכל יד', perArmNote: 'יד אחת בכל פעם: מזינים את המשקל של יד אחת, לא של שתי הידיים יחד. החזרות הן לכל יד.', perArmKv: 'לכל יד (המשקל של יד אחת)',
   wkDoneEyebrow: 'השבוע', wkDoneTitle: 'היעד השבועי הושלם', wkDoneCount: '{n}/{p} אימונים השבוע',
-  wkDoneNext: 'האימון הבא: {x} · {d}', wkDoneExtra: 'להתאמן בכל זאת: {x}', wkDoneExtraNote: 'לא חובה. אימון נוסף נשמר בהיסטוריה ונספר בהתקדמות, אבל לא ביעד 4/4, לא בסדר של השבוע הבא ולא בבלוק.',
+  wkDoneNext: 'האימון הבא: {x} · {d}', wkDoneExtra: 'להתאמן בכל זאת: {x}', wkDoneExtraNote: 'לא חובה. האימון נשמר בהיסטוריה ונספר בהתקדמות ובסדר האימונים, אבל לא ביעד 4/4 ולא בבלוק.',
   wkDoneRest: 'מנוחה עד שהשבוע החדש מתחיל.', recRest: 'מומלץ לנוח עד {d}.', recRestWhy: 'מומלץ לנוח עד {d}: שרירי {g} עדיין בהתאוששות.', recTomorrow: 'מחר',
 });
-const STATE_KEYS = ['prog', 'queue', 'week', 'blockId', 'passLeft', 'earlyDeload', 'unit', 'machStep', 'incKg', 'incLb', 'rest', 'equip', 'pending', 'slotSwap', 'resetDue', 'keep', 'comfort', 'dropped', 'libView', 'lang', 'logRir', 'spacing', 'progLift', 'warmups', 'bodyWeight', 'onboarded', 'progRange', 'migNote', 'notes', 'phase', 'histView', 'plateBar', 'weekly', 'blockWk'];
+const STATE_KEYS = ['prog', 'queue', 'week', 'blockId', 'passLeft', 'earlyDeload', 'unit', 'machStep', 'incKg', 'incLb', 'rest', 'equip', 'pending', 'slotSwap', 'resetDue', 'keep', 'comfort', 'dropped', 'libView', 'lang', 'logRir', 'spacing', 'progLift', 'warmups', 'bodyWeight', 'onboarded', 'progRange', 'migNote', 'notes', 'phase', 'histView', 'plateBar', 'weekly', 'blockWk', 'progAt'];
 const cloneJ = (o) => JSON.parse(JSON.stringify(o));
 function syncFromStore() { S.history = cloneJ(Store.live()); S.trash = Store.trash(30).map((r) => ({ w: cloneJ(r), deletedAt: r.deletedAt })); }
 function persist() { const d = {}; STATE_KEYS.forEach((k) => { if (S[k] !== undefined) d[k] = S[k]; }); Store.setState(d); Store.setDraft(S.workout || null); }
@@ -3761,11 +3765,13 @@ function confetti() {
    3. Recovery. A muscle significantly worked on a day is ready again two calendar days later (about 48 hours): trained Sunday,
       ready Tuesday. A session is held back only if one of ITS significantly worked muscles is still recovering; small overlaps do not
       count. All recent completions count here, whatever program they belong to.
-   4. Order (calendar weeks). The training week is Sunday–Saturday, the phone's local time. The next workout is the first session,
-      in program order (Upper A → Lower A → Upper B → Lower B), not yet done in that week, counted exactly as the weekly tracker
-      counts it (each session once; repeats and extra workouts add nothing). Every week starts again with the first session: a
-      session missed by Saturday is not carried over. When every session of the week is done, the week is complete (4/4): nothing
-      more is planned until Sunday, and the next workout is the first session on Sunday.
+   4. Order (continuous rotation, never reset by the calendar). The next session follows the completed workouts of the current
+      program (logged workouts and tracker checks, in the order they were done; since the last program switch). 4-day program: Upper
+      and Lower alternate after every completed workout, and each body part alternates its own A/B variation, so Upper A → Lower A
+      → Upper B → Lower B → Upper A … Other programs: the session after the last completed one. A repeat of the session just done
+      changes nothing; missed days, rest days, a new week and 4/4 change nothing. No history yet: the first session.
+      The weekly tracker (Sunday–Saturday, 4/4) is separate: when the week is complete nothing more is planned until Sunday, and
+      the next workout then is simply the next session of the rotation.
    5. Choice. The plan is for today, or for tomorrow when something was already done today. The order is never changed for recovery:
       if the next session still needs muscles that are recovering, it stays the next workout and rest is recommended until the day
       they are ready (rest: true, freeDay). Same data, same clock: same answer. */
@@ -3800,13 +3806,24 @@ function schedBlockers(L, day, rec) {   /* muscle -> first day it is ready again
     for (const m of Object.keys(L)) if (L[m] >= SCH.SIG && (c.load[m] || 0) >= SCH.SIG) out[m] = Math.max(out[m] || 0, c.day + SCH.REC); }
   return out;
 }
+/* The next session of the continuous rotation (see 4. above), from the completions (schedCompletions().rot, day then time order). */
+function rotNext(prog, C) {
+  const ss = PROGRAMS[prog].sessions; const pa = S.progAt; const from = pa && pa.prog === +prog && finiteIn(pa.at, 0, Infinity) ? pa.at : -Infinity;
+  const done = C.rot.filter((c) => c.prog === +prog && (finiteIn(c.at, 0, Infinity) ? c.at : dayNoTs(c.day + 1)) > from);
+  if (!done.length) return 0;
+  const last = done[done.length - 1].si;
+  if (!ss.every((x) => /^[UL][AB]$/.test(x.id))) return (last + 1) % ss.length;
+  const part = ss[last].id[0] === 'U' ? 'L' : 'U';   /* rule A: the other body part */
+  let prev = null; for (let i = done.length - 1; i >= 0 && !prev; i--) if (ss[done[i].si].id[0] === part) prev = ss[done[i].si].id[1];
+  return ss.findIndex((x) => x.id === part + (prev === 'A' ? 'B' : 'A'));   /* rule B: that body part's other variation (A first) */
+}
 function nextPlan(now) {
   now = now == null ? Date.now() : now;
   const P = PROGRAMS[S.prog]; const n = P.sessions.length; const today = dayNo(now); const C = schedCompletions();
   const target = C.rec.some((c) => c.day === today) ? today + 1 : today;
   const wk = wtStatus(wtKey(dayNoTs(target)), S.prog); const full = wk.done >= n;
   const day = full ? dayNo(wkStart(dayNoTs(target))) + 7 : target;   /* week complete: the first day of the next week (Sunday) */
-  const si = full ? 0 : wk.items.findIndex((x) => !x.manual && !x.logged);
+  const si = rotNext(S.prog, C);   /* the rotation never resets: not on Sunday, not at 4/4 */
   /* recovery never reorders: the same session waits, with rest recommended until its significantly worked muscles are ready */
   const L = plannedLoad(S.prog, si); let free = day, why = [];
   for (let k = 0; k < 4; k++) { const b = schedBlockers(L, free, C.rec); const f = Math.max(free, ...Object.values(b)); if (f === free) break; why = Object.keys(b); free = f; }
@@ -4582,6 +4599,7 @@ function renderNow() {
   document.getElementById('app').innerHTML = `<nav class="rail" aria-label="Iron Log"><div class="brand"><span class="logo">IL</span>Iron Log</div>${nav()}<div style="flex:1"></div><button class="tab" data-a="tab" data-v="settings" aria-current="${S.tab === 'settings' ? 'page' : 'false'}">${IC.settings}<span>${t('settings')}</span></button></nav><main class="main ${S.workout && !S.workoutOpen ? 'hasmini' : ''}">${view}</main><nav class="tabbar" aria-label="Iron Log">${nav()}</nav>
     ${S.workout && !S.workoutOpen ? `<button class="minibar" data-a="open-workout"><span class="pulse"></span><span class="grow"><span class="eyebrow">${t('inProgress')} · <span id="minielapsed">${B(hmss((Date.now() - S.workout.startedAt) / 1000))}</span></span><b>${esc(nm(sessionInfo(S.workout.prog, S.workout.si)))}</b></span>${S.workout.rest ? `<span class="chip acc" id="minirest">${B(mmss(Math.abs((S.workout.rest.end - Date.now()) / 1000)))}</span>` : ''}<span class="btn primary small">${t('resume')}</span></button>` : ''}`;
   document.getElementById('layer').innerHTML = (needOnboard() ? vOnboard() : '') + (S.summary ? vSummary() : S.workout && S.workoutOpen ? vWorkout() : '') + vSheet() + (S.toast ? `<div class="toast" role="status"><div>${S.toast.msg}${S.toast.act ? `<button class="toast-act" data-a="${S.toast.act}">${S.toast.actL || t('undo')}</button>` : ''}</div></div>` : '');
+  document.body.classList.toggle('wk-open', !!(S.workout && S.workoutOpen && !S.summary));
   document.body.style.overflow = (S.workout && S.workoutOpen) || S.summary || S.sheet || S.demoFull || needOnboard() ? 'hidden' : '';
   if (S.keepScroll) window.scrollTo(0, y); S.keepScroll = false;
   const body = document.querySelector('.wk-body');
@@ -4619,6 +4637,12 @@ let pointerIsDown = false, renderAfterTap = false;
 document.addEventListener('pointerdown', () => { pointerIsDown = true; }, true);
 const endPointer = () => { pointerIsDown = false; if (renderAfterTap) setTimeout(flushRender, 350); };
 document.addEventListener('pointerup', endPointer, true); document.addEventListener('pointercancel', endPointer, true);
+/* Workout screen open: WebKit can still start its own page pinch from a two-finger touch even with touch-action set (see the CSS for
+   body.wk-open), so that is cancelled here as well. Other screens zoom as before. The 3D demo's two-finger zoom runs first, on its
+   canvas (bindOrbit3), and is unaffected. */
+const wkZoomOff = () => !!(S.workout && S.workoutOpen && !S.summary);
+['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, (e) => { if (wkZoomOff()) e.preventDefault(); }, { passive: false }));
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && wkZoomOff()) e.preventDefault(); }, { passive: false });
 const flushRender = () => { if (renderAfterTap) { renderAfterTap = false; render(); } };
 /* mouse: the blur comes on press, so wait for the release; touch: the blur comes just before the click in the same task, so a 0 ms timer lets the click land first */
 function renderSoon() { renderAfterTap = true; if (!pointerIsDown) setTimeout(flushRender, 0); }

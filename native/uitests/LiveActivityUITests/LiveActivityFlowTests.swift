@@ -21,6 +21,7 @@ final class LiveActivityFlowTests: XCTestCase {
         static let finish = "סיום", confirmFinish = "לסיים ולשמור", backHome = "חזרה למסך הבית"
         static let discard = "ביטול אימון", confirmDiscard = "לבטל"
         static let settings = "הגדרות", reminders = "תזכורות לאימון", remOnPrefix = "פועלת", remOffPrefix = "עד שלוש התראות"
+        static let today = "היום", repsPlus = "חזרות +", repsMinus = "חזרות −", reps1 = "חזרות 1"
         // Live Activity labels the app sends
         static let liveRest = "מנוחה", liveWorkout = "אימון", liveDone = "האימון הושלם"
     }
@@ -119,6 +120,56 @@ final class LiveActivityFlowTests: XCTestCase {
         lockScreen(); shot("lock-after-discard")
         observe("no workout card after discard", !sbContains(L.liveRest) && !sbContains(L.liveDone))
         unlockToApp()
+    }
+
+    // MARK: - Workout screen: no page zoom (the real WKWebView)
+
+    /// Runs last (alphabetical order), on the same install. On the workout screen a double tap and a pinch must not zoom the page
+    /// (the "+" button keeps its on-screen frame) and every tap must count: a double tap on Reps "+" is two taps (+2), five quick
+    /// taps are +5, five on "−" bring it back. For comparison it then pinches on Today, where the page may still zoom (observed,
+    /// not required: it shows whether this web view zooms at all). Disposable simulator data; the workout is discarded.
+    func testWorkoutScreenNoZoom() throws {
+        app.launch(); waitForeground()
+        if waitFor(L.discard, 3) == false && waitFor(L.resume, 3) { tap(L.resume, "resume an open workout") }
+        if !waitFor(L.discard, 3) {
+            tap(L.today, "Today", timeout: 60); sleep(1)
+            startWorkout("no-zoom check")
+        }
+        check("workout screen is open", waitFor(L.set1, 20))
+        let plus = app.webViews.buttons[L.repsPlus].firstMatch, minus = app.webViews.buttons[L.repsMinus].firstMatch
+        let reps = app.webViews.textFields[L.reps1].firstMatch
+        let found = plus.waitForExistence(timeout: 15) && minus.exists && reps.exists
+        check("Reps −/+ and the set 1 reps field found", found)
+        guard found else { dumpWebView("reps stepper"); return }
+        func value() -> Int? { Int(((reps.value as? String) ?? "").trimmingCharacters(in: .whitespaces)) }
+        func same(_ a: CGRect, _ b: CGRect) -> Bool { abs(a.width - b.width) < 1 && abs(a.height - b.height) < 1 && abs(a.midX - b.midX) < 2 && abs(a.midY - b.midY) < 2 }
+        let v0 = value(), f0 = plus.frame
+        check("reps value readable", v0 != nil, "value \(String(describing: reps.value))")
+        guard let v0 else { return }
+        shot("app-nozoom-before")
+
+        plus.doubleTap(); sleep(1)
+        check("double tap on + : no zoom (button frame unchanged)", same(plus.frame, f0), "\(f0) → \(plus.frame)")
+        check("double tap on + = two taps (+2)", value() == v0 + 2, "\(v0) → \(String(describing: value()))")
+        for _ in 0..<5 { plus.tap() }
+        sleep(1)
+        check("5 quick taps on + = +5", value() == v0 + 7, "\(v0) → \(String(describing: value()))")
+        app.webViews.firstMatch.pinch(withScale: 2.5, velocity: 2); sleep(1)
+        check("pinch on the workout screen: no zoom (button frame unchanged)", same(plus.frame, f0), "\(f0) → \(plus.frame)")
+        shot("app-nozoom-after-pinch")
+        for _ in 0..<7 { minus.tap() }
+        sleep(1)
+        check("7 quick taps on − = back to the start", value() == v0, "\(v0) → \(String(describing: value()))")
+
+        tap(L.discard, "Discard workout"); tap(L.confirmDiscard, "confirm discard"); sleep(2)
+        let todayTitle = app.webViews.buttons[L.start].firstMatch.exists ? app.webViews.buttons[L.start].firstMatch : app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", L.trainAnyway)).firstMatch
+        if todayTitle.waitForExistence(timeout: 10) {
+            let t0 = todayTitle.frame
+            app.webViews.firstMatch.pinch(withScale: 2.5, velocity: 2); sleep(1)
+            observe("for comparison, Today (no workout) still zooms with a pinch", !same(todayTitle.frame, t0))
+            shot("app-today-after-pinch")
+            app.webViews.firstMatch.pinch(withScale: 0.3, velocity: -2); sleep(1)
+        }
     }
 
     // MARK: - Reminders (local notifications)
