@@ -47,7 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Fetch the web baseline commit
-        run: git fetch --depth=1 origin "$WEB_BASELINE"
+        run: git fetch --depth=1 origin "$WEB_BASELINE" 2fd6114c2637bffa2d33a2bacf1eae624ae7e8a2   # + the previous iPhone build (zoom-rotation tests)
       - uses: actions/setup-node@v4
         with:
           node-version: 22
