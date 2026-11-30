@@ -186,14 +186,13 @@ b { font-weight: 650; }
 .stepgrid .opt { justify-content: center; text-align: center; min-height: 56px; padding: 8px 6px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .stepgrid .opt .grow { display: flex; flex-direction: column; align-items: center; }
 .opt .stepdef { display: block; color: var(--muted); font-weight: 500; font-size: 11.5px; }
-.swrow { position: relative; border-radius: 16px; overflow: hidden; }
-.swrow > .set { position: relative; z-index: 1; touch-action: pan-y; transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
-.swrow.drag > .set { transition: none; }
-.swrow.open > .set { transform: translateX(-88px); } [dir="rtl"] .swrow.open > .set { transform: translateX(88px); }
-.swdel { position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 84px; border-radius: 16px; background: var(--bad); color: #fff; font-size: 13px; font-weight: 700;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; visibility: hidden; }
-.swdel svg { inline-size: 20px; block-size: 20px; }
-.swrow.open > .swdel, .swrow.drag > .swdel { visibility: visible; }
+.set.extra { position: relative; }
+/* Remove control: only on a set added with "+ Add set" (never a prescribed set). A small quiet ⊖ on the row's leading corner
+   (right in Hebrew, left in English); the visible disc is 22 px, the touch area 44 × 44. */
+.setdel { position: absolute; inset-inline-start: -9px; inset-block-start: -9px; inline-size: 44px; block-size: 44px; margin: -11px; display: grid; place-items: center; z-index: 2; }
+.setdel i { inline-size: 22px; block-size: 22px; border-radius: 50%; background: var(--surface-3); color: var(--text); box-shadow: 0 0 0 2px var(--bg); display: grid; place-items: center; }
+.setdel i::before { content: ''; inline-size: 10px; block-size: 2px; border-radius: 1px; background: currentColor; }
+.setdel:active i { background: var(--bad); color: #fff; }
 .prbadge { display: block; margin: 2px auto 0; inline-size: max-content; font-size: 9px; font-weight: 800; letter-spacing: .02em; color: var(--accent-ink); background: var(--accent); border-radius: 6px; padding: 1px 4px; animation: popin .35s cubic-bezier(.2, 1.4, .4, 1) both; }
 .set { display: grid; grid-template-columns: 16px minmax(134px, 1.1fr) minmax(132px, 1fr) 44px; align-items: center; gap: 4px; background: var(--surface); border-radius: 16px; padding: 6px; border: 1.5px solid transparent; transition: background .15s; }
 .set.cur { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
@@ -378,6 +377,9 @@ b { font-weight: 650; }
 .toast { position: fixed; inset-inline: 0; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 90; display: flex; justify-content: center; pointer-events: none; padding: 0 16px; }
 .toast div { background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.35); display: flex; align-items: center; gap: 12px; pointer-events: auto; }
 .toast-act { color: var(--accent); font-weight: 750; min-height: 32px; }
+/* the "set removed · Undo" note: small and quiet, it never covers the workout's controls */
+.toast.quiet div { background: var(--surface-3); color: var(--text); font-size: 13px; font-weight: 500; padding: 4px 6px 4px 14px; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+.toast.quiet .toast-act { padding: 0 10px; min-height: 36px; }
 .rail { display: none; }
 @media (max-width: 420px) { .wk-col { padding-inline: 10px; } .screen { padding-inline: 14px; } .chips.scroll { margin-inline: -14px; padding-inline: 14px; } .kv { grid-template-columns: 100px 1fr; } .kvchip { padding-inline-start: 110px; } .title { font-size: 30px; } }
 @media (min-width: 960px) {
@@ -3379,6 +3381,10 @@ function workoutDedupe(w) {
   }
 }
 const partnerIdx = (w, idx) => { const p = w.items[idx].pair; if (!p || (w.seq && w.seq[p])) return -1; return w.items.findIndex((x, k) => k !== idx && x.pair === p && x.id); };
+/* A set the person added with "+ Add set": it carries added:true (set only by that button) AND sits after the prescribed sets (the first
+   presc sets of an item are always the program's). Both must hold, so a prescribed set can never count as added. A set added in an
+   older build has no mark and stays as it is. The mark lives in the open workout only; saved records keep { w, r, rir, drop }. */
+const isAddedSet = (it, i) => { const s = it && it.sets && it.sets[i]; return !!s && s.added === true && Number.isInteger(i) && i >= (it.presc || 0); };
 const undone = (it) => it.sets.some((s) => !s.done || (s.drop && !s.drop.done));
 /* Superset safeguard: a heavy free-weight lift in a pair that falls 2+ reps below the same set last time, at the same load,
    offers to run the pair one after the other with full rest. */
@@ -4621,11 +4627,10 @@ function setRow(it, s, i, ci, pr) {
   const cls = s.done ? 'done' : i === ci ? 'cur' : 'up'; const bw = e.inc === 'none';
   const wInput = bw ? `<div class="stepper ro"><input value="${isHe() ? 'משקל גוף' : 'BW'}" readonly aria-label="${t('weight')}"></div>`
     : `<div class="stepper"><button data-a="w-" data-i="${i}" aria-label="${t('weight')} −">−</button><input inputmode="decimal" value="${nf(dispW(s.w))}" data-a="w-in" data-i="${i}" aria-label="${t('weight')}${e.perArm ? ' ' + t('perArm') : ''} ${i + 1}" dir="ltr"><button data-a="w+" data-i="${i}" aria-label="${t('weight')} +">+</button></div>`;
-  const swo = S.swOpen === w.cur + ':' + i;   /* swipe-to-delete: the row slides toward its start and shows Delete at its end */
-  let html = `<div class="swrow ${swo ? 'open' : ''}" data-sw="${i}"><button class="swdel" data-a="set-del" data-i="${i}" tabindex="${swo ? 0 : -1}" aria-label="${esc(t('setDelAria', { n: i + 1 }))}">${IC.trash}<span>${t('setDelete')}</span></button>
-    <div class="set ${cls}"><div class="set-n">${B(i + 1)}${i >= it.presc ? '<small>+</small>' : ''}${pr ? `<span class="prbadge" data-k="livepr" aria-label="${esc(t('prAria'))}">${t('prShort')}</span>` : ''}</div>${wInput}
+  const add = isAddedSet(it, i);   /* only a set added with "+ Add set" can be removed; prescribed rows are drawn exactly as before */
+  let html = `<div class="set ${cls}${add ? ' extra' : ''}">${add ? `<button class="setdel" data-a="set-del" data-i="${i}" data-k="setdel" aria-label="${esc(t('setDelAria', { n: i + 1 }))}"><i aria-hidden="true"></i></button>` : ''}<div class="set-n">${B(i + 1)}${i >= it.presc ? '<small>+</small>' : ''}${pr ? `<span class="prbadge" data-k="livepr" aria-label="${esc(t('prAria'))}">${t('prShort')}</span>` : ''}</div>${wInput}
     <div class="stepper"><button data-a="r-" data-i="${i}" aria-label="${t('reps')} −">−</button><input inputmode="numeric" value="${s.r}" data-a="r-in" data-i="${i}" aria-label="${t('reps')} ${i + 1}" dir="ltr"><button data-a="r+" data-i="${i}" aria-label="${t('reps')} +">+</button></div>
-    <button class="tick" data-a="tick" data-i="${i}" aria-pressed="${s.done}" aria-label="${t('set')} ${i + 1}">${IC.check}</button></div></div>`;
+    <button class="tick" data-a="tick" data-i="${i}" aria-pressed="${s.done}" aria-label="${t('set')} ${i + 1}">${IC.check}</button></div>`;
   if (s.done && S.logRir && !it.intro) html += `<div class="rirrow" role="group" aria-label="${t('rirLog')}"><span class="k">${t('rirQuick')}</span>${[0, 1, 2, 3, 4].map((v) => `<button class="rirc ${v >= tgt.lo && v <= tgt.hi ? 'tg' : ''}" data-a="rir" data-i="${i}" data-v="${v}" aria-pressed="${s.rir === v}" dir="ltr">${v === 4 ? '4+' : v}</button>`).join('')}<span class="sub">${t('onTarget')} ${B(rirStr(tgt))}</span></div>`;
   if (s.drop && s.done) {
     const dw = s.drop.w ?? 0;
@@ -4867,7 +4872,7 @@ function renderNow() {
   const nav = () => TABS.map((k) => `<button class="tab" data-a="tab" data-v="${k}" aria-current="${S.tab === k ? 'page' : 'false'}">${IC[k]}<span>${t(k)}</span></button>`).join('');
   document.getElementById('app').innerHTML = `<nav class="rail" aria-label="Iron Log"><div class="brand"><span class="logo">IL</span>Iron Log</div>${nav()}<div style="flex:1"></div><button class="tab" data-a="tab" data-v="settings" aria-current="${S.tab === 'settings' ? 'page' : 'false'}">${IC.settings}<span>${t('settings')}</span></button></nav><main class="main ${S.workout && !S.workoutOpen ? 'hasmini' : ''}">${view}</main><nav class="tabbar" aria-label="Iron Log">${nav()}</nav>
     ${S.workout && !S.workoutOpen ? `<button class="minibar" data-a="open-workout"><span class="pulse"></span><span class="grow"><span class="eyebrow">${t('inProgress')} · <span id="minielapsed">${B(hmss((Date.now() - S.workout.startedAt) / 1000))}</span></span><b>${esc(nm(sessionInfo(S.workout.prog, S.workout.si)))}</b></span>${S.workout.rest ? `<span class="chip acc" id="minirest">${B(mmss(Math.abs((S.workout.rest.end - Date.now()) / 1000)))}</span>` : ''}<span class="btn primary small">${t('resume')}</span></button>` : ''}`;
-  document.getElementById('layer').innerHTML = (needOnboard() ? vOnboard() : '') + (S.summary ? vSummary() : S.workout && S.workoutOpen ? vWorkout() : '') + vSheet() + (S.toast ? `<div class="toast" role="status"><div>${S.toast.msg}${S.toast.act ? `<button class="toast-act" data-a="${S.toast.act}">${S.toast.actL || t('undo')}</button>` : ''}</div></div>` : '');
+  document.getElementById('layer').innerHTML = (needOnboard() ? vOnboard() : '') + (S.summary ? vSummary() : S.workout && S.workoutOpen ? vWorkout() : '') + vSheet() + (S.toast ? `<div class="toast${S.toast.quiet ? ' quiet' : ''}" role="status"><div>${S.toast.msg}${S.toast.act ? `<button class="toast-act" data-a="${S.toast.act}">${S.toast.actL || t('undo')}</button>` : ''}</div></div>` : '');
   document.body.classList.toggle('wk-open', !!(S.workout && S.workoutOpen && !S.summary));
   document.body.style.overflow = (S.workout && S.workoutOpen) || S.summary || S.sheet || S.demoFull || needOnboard() ? 'hidden' : '';
   if (S.keepScroll) window.scrollTo(0, y); S.keepScroll = false;
@@ -4890,7 +4895,7 @@ function fixRanges(root) {
   while ((n = tw.nextNode())) { if (n.parentNode && /^(SCRIPT|STYLE|text)$/i.test(n.parentNode.nodeName)) continue; if (/\d[\s⁠]?[–\-×/][\s⁠]?\d/.test(n.nodeValue)) nodes.push(n); }
   for (const x of nodes) { const v = x.nodeValue.replace(/[⁦⁩]/g, '').replace(NUMX, (m) => '⁦' + m + '⁩'); if (v !== x.nodeValue) x.nodeValue = v; }
 }
-function toast(msg, act, ms) { S.toast = { msg, act }; clearTimeout(toast.h); toast.h = setTimeout(() => { if (S.toast && S.toast.msg === msg) { S.toast = null; render(); } }, ms || (act ? 5000 : 2200)); }
+function toast(msg, act, ms, quiet) { S.toast = { msg, act, quiet: !!quiet }; clearTimeout(toast.h); toast.h = setTimeout(() => { if (S.toast && S.toast.msg === msg) { S.toast = null; render(); } }, ms || (act ? 5000 : 2200)); }
 function download(name, text) {
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); return true; } catch (e) { return false; }
 }
@@ -4913,35 +4918,11 @@ document.addEventListener('pointerup', endPointer, true); document.addEventListe
 const wkZoomOff = () => !!(S.workout && S.workoutOpen && !S.summary);
 ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, (e) => { if (wkZoomOff()) e.preventDefault(); }, { passive: false }));
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && wkZoomOff()) e.preventDefault(); }, { passive: false });
-/* Swipe a set row (workout screen) toward its start to show Delete at its end: left in English, right in Hebrew (as iOS mirrors it).
-   Vertical movement scrolls as usual; only a clearly sideways drag moves the row. Release past half the button keeps it open. */
-const SW_W = 88; const swipe = { el: null, x0: 0, y0: 0, base: 0, on: false, rev: 0, eat: false, id: null };
-document.addEventListener('pointerdown', (e) => {
-  const row = e.target.closest && e.target.closest('.swrow'); if (!row || !S.workout || e.target.closest('.swdel') || (e.pointerType === 'mouse' && e.button !== 0)) { swipe.el = null; return; }
-  const k = S.workout.cur + ':' + row.dataset.sw;
-  Object.assign(swipe, { el: row, x0: e.clientX, y0: e.clientY, base: S.swOpen === k ? SW_W : 0, on: false, rev: 0, id: e.pointerId, k });
-}, true);
-document.addEventListener('pointermove', (e) => {
-  const sw = swipe; if (!sw.el || e.pointerId !== sw.id) return; const dx = e.clientX - sw.x0, dy = e.clientY - sw.y0;
-  if (!sw.on) { if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { sw.el = null; return; } if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return; sw.on = true; sw.el.classList.add('drag'); }
-  const toward = isHe() ? dx : -dx; sw.rev = Math.max(0, Math.min(SW_W + 36, sw.base + toward));
-  const set = sw.el.querySelector('.set'); if (set) set.style.transform = `translateX(${isHe() ? sw.rev : -sw.rev}px)`;
-  if (e.cancelable) e.preventDefault();
-}, { capture: true, passive: false });
-const swipeEnd = (e) => {
-  const sw = swipe; if (!sw.el || (e && e.pointerId !== sw.id)) return; const was = sw.on; sw.el.classList.remove('drag'); sw.el = null;
-  /* a mouse drag ends with a click on the row; a touch drag does not (iOS), so only the mouse's is swallowed */
-  if (!was) return; sw.eat = !!e && e.type === 'pointerup' && e.pointerType === 'mouse'; setTimeout(() => { swipe.eat = false; }, 400);
-  S.swOpen = sw.rev > SW_W / 2 ? sw.k : null; render();
-};
-document.addEventListener('pointerup', swipeEnd, true); document.addEventListener('pointercancel', swipeEnd, true);
 const flushRender = () => { if (renderAfterTap) { renderAfterTap = false; render(); } };
 /* mouse: the blur comes on press, so wait for the release; touch: the blur comes just before the click in the same task, so a 0 ms timer lets the click land first */
 function renderSoon() { renderAfterTap = true; if (!pointerIsDown) setTimeout(flushRender, 0); }
 document.addEventListener('click', (ev) => {
   renderAfterTap = false;
-  if (swipe.eat) { swipe.eat = false; return; }   /* the click that ends a swipe is not a tap */
-  if (S.swOpen) { const e0 = ev.target.closest('[data-a]'); if (!e0 || e0.dataset.a !== 'set-del') { const inRow = ev.target.closest('.swrow.open'); S.swOpen = null; if (inRow || !e0) { render(); return; } } }
   const el = ev.target.closest('[data-a]'); if (!el || el.disabled) { if (renderAfterTap === false && el === null) { /* nothing to do */ } return; }
   const a = el.dataset.a, v = el.dataset.v, i = el.dataset.i !== undefined ? +el.dataset.i : null;
   if (a === 'scrim') { if (ev.target === el) { S.sheet = null; render(); } return; }
@@ -5008,13 +4989,14 @@ document.addEventListener('click', (ev) => {
       break; }
     case 'dtick': { const d = it.sets[i].drop; d.done = !d.done; if (d.done) afterSet(w.cur); break; }
     case 'rir': { const s = it.sets[i]; s.rir = s.rir === +v ? null : +v; break; }
-    /* Delete a set of the open workout (swipe, then Delete). Only the workout in progress changes: a deleted set is simply not there when
-       the workout is saved, so saved records keep their format. Undo puts it back where it was, for 6 s. */
-    case 'set-del': { const s0 = it && it.sets[i]; if (!s0) break; it.sets.splice(i, 1); S.swOpen = null;
-      S.setUndo = { wid: w.id, x: w.cur, i, set: cloneJ(s0) }; toast(t('setDeleted', { n: B(i + 1) }), 'set-undo', 6000); break; }
+    /* Remove a set added with "+ Add set" (its ⊖). A prescribed set is never removed, whatever sends the action: the handler checks the
+       set itself. Only the workout in progress changes, and a removed set is simply not in the saved record (format unchanged).
+       Undo puts the same set back where it was, for 6 s. */
+    case 'set-del': { if (!w || !it || !isAddedSet(it, i)) break; const s0 = it.sets[i]; it.sets.splice(i, 1);
+      S.setUndo = { wid: w.id, x: w.cur, i, set: cloneJ(s0) }; toast(`<span>${t('setDeleted', { n: i + 1 })}</span>`, 'set-undo', 6000, true); break; }
     case 'set-undo': { const u = S.setUndo; S.toast = null; S.setUndo = null; if (!u || !w || w.id !== u.wid || !w.items[u.x]) break;
       const xi = w.items[u.x]; xi.sets.splice(Math.min(u.i, xi.sets.length), 0, u.set); w.cur = u.x; break; }
-    case 'addset': { const l = it.sets[it.sets.length - 1] || { w: 0, r: range(it.reps)[0] }; it.sets.push({ w: l.w, r: l.r, rir: null, done: false, drop: null }); S.scrollToCur = true; break; }
+    case 'addset': { const l = it.sets[it.sets.length - 1] || { w: 0, r: range(it.reps)[0] }; it.sets.push({ w: l.w, r: l.r, rir: null, done: false, drop: null, added: true }); S.scrollToCur = true; break; }
     case 'rest-adj': w.rest.end += +v * 1000; w.rest.total = Math.max(15, w.rest.total + +v); restAlerted = false; break;
     case 'rest-skip': w.rest = null; break;
     case 'sheet': S.sheet = { kind: v }; break;
@@ -5171,7 +5153,7 @@ Object.assign(T.he, {
 });
 /* ===== Strings for Phase Two (set delete, weight step, completion facts, live PR, Coach notes, weekly sets) ===== */
 Object.assign(T.en, {
-  setDelete: 'Delete', setDelAria: 'Delete set {n}', setDeleted: 'Set {n} deleted', dupChip: 'Already in the squat slot', dupToday: 'Already in this workout: the leg extension is in another slot today.',
+  setDelAria: 'Remove set {n}', setDeleted: 'Set {n} removed', dupChip: 'Already in the squat slot', dupToday: 'Already in this workout: the leg extension is in another slot today.',
   stepNoteFw: 'Used by + and −, and for the suggested jump when you top out the reps.', stepDefault: 'default', stepKeep: 'Weights already entered or saved never change.',
   stepReset: 'Back to the default ({v})', stepAria: 'Weight step for + and −',
   prShort: 'PR', prAria: 'New personal record',
@@ -5188,7 +5170,7 @@ Object.assign(T.en, {
   wsNote: 'Logged working sets (warm-ups not counted). The current week is still in progress.',
 });
 Object.assign(T.he, {
-  setDelete: 'מחיקה', setDelAria: 'מחיקת סט {n}', setDeleted: 'סט {n} נמחק', dupChip: 'כבר במקום הסקוואט', dupToday: 'כבר באימון הזה: פשיטת הברכיים נמצאת היום במקום אחר.',
+  setDelAria: 'הסרת סט {n}', setDeleted: 'סט {n} הוסר', dupChip: 'כבר במקום הסקוואט', dupToday: 'כבר באימון הזה: פשיטת הברכיים נמצאת היום במקום אחר.',
   stepNoteFw: 'משמש את + ו־−, ואת הקפיצה המוצעת כשמגיעים לראש טווח החזרות.', stepDefault: 'ברירת מחדל', stepKeep: 'משקלים שכבר הוזנו או נשמרו לא משתנים.',
   stepReset: 'חזרה לברירת המחדל ({v})', stepAria: 'צעד המשקל של + ו־−',
   prShort: 'שיא', prAria: 'שיא אישי חדש',

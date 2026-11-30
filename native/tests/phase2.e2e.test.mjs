@@ -111,55 +111,75 @@ test('rotation, 4/4 weeks, block weeks and the deload are unchanged with the new
   assert.deepEqual(errors, []); await ctx.close();
 });
 
-/* ---------------- set delete + undo ---------------- */
-async function swipeRow(page, i, he) {
-  const box = await page.locator(`.swrow[data-sw="${i}"] .set`).first().boundingBox();
-  const y = box.y + box.height / 2; const x0 = box.x + box.width / 2; const dir = he ? 1 : -1;
-  await page.mouse.move(x0, y); await page.mouse.down();
-  for (let k = 1; k <= 10; k++) await page.mouse.move(x0 + dir * k * 11, y + 1);
-  await page.mouse.up(); await tick(page, 300);
-  await page.mouse.click(2, 2, { button: 'right' }).catch(() => {}); await tick(page, 150);   /* lets the mouse's own end-of-drag click window pass */
-}
+/* ---------------- removing an added set (⊖) + undo ---------------- */
+/* Only a set added with "+ Add set" shows ⊖ and can be removed; a prescribed set never can, by any route. No swipe. */
+const rowsInfo = (page) => page.evaluate(() => [...document.querySelectorAll('.sets > .set:not(.drop)')].map((r) => {
+  const b = r.querySelector('[data-k="setdel"]'); const rb = r.getBoundingClientRect(); const bb = b && b.getBoundingClientRect();
+  return { del: !!b, side: bb ? (bb.left + bb.width / 2 > rb.left + rb.width / 2 ? 'right' : 'left') : null, hit: bb ? Math.round(Math.min(bb.width, bb.height)) : 0 }; }));
 for (const lang of ['he', 'en']) {
-  test(`delete a set by swiping (${lang === 'he' ? 'Hebrew, right-to-left' : 'English'}), Undo for 6 s, counts + Live Activity, not saved`, { skip }, async () => {
+  test(`remove an added set with ⊖ (${lang === 'he' ? 'Hebrew, right-to-left' : 'English'}): prescribed sets never; counts, Live Activity, Undo, not saved`, { skip }, async () => {
     const n = new FakeNative(); const { page, ctx, errors } = await app(lang, at('2026-11-29', '10:00'), n);
     await ev(page, () => { startWorkout(0); S.workout.items[0].sets.forEach((s) => { s.w = 50; s.r = 8; }); render(); });
+    /* prescribed sets: no control at all, and no swipe */
+    assert.deepEqual((await rowsInfo(page)).map((r) => r.del), [false, false, false]);
+    assert.equal(await page.locator('.swrow, .swdel').count(), 0, 'the swipe and its hidden button are gone');
+    const box = await page.locator('.sets > .set').nth(1).boundingBox();
+    await page.mouse.move(box.x + 200, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + 80, box.y + box.height / 2, { steps: 8 }); await page.mouse.up(); await tick(page, 200);
+    assert.equal(await ev(page, () => S.workout.items[0].sets.length), 3, 'a sideways drag removes nothing');
+    /* any other route to a prescribed set is refused: a crafted button, a forged mark on a prescribed set */
+    await page.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'set-del'; b.dataset.i = '0'; b.id = 'forged'; b.textContent = 'remove'; document.querySelector('.sets').append(b); });
+    await page.locator('#forged').click(); await tick(page, 60);
+    await ev(page, () => { S.workout.items[0].sets[1].added = true; render(); });
+    assert.deepEqual((await rowsInfo(page)).map((r) => r.del), [false, false, false], 'a prescribed set with a forged mark still shows no ⊖');
+    await page.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'set-del'; b.dataset.i = '1'; b.id = 'forged2'; b.textContent = 'remove'; document.querySelector('.sets').append(b); });
+    await page.locator('#forged2').click(); await tick(page, 60);
+    assert.equal(await ev(page, () => S.workout.items[0].sets.length), 3, 'prescribed sets cannot be removed');
+    assert.equal(await ev(page, () => S.toast), null);
+    await ev(page, () => { delete S.workout.items[0].sets[1].added; render(); });
+    /* add two sets: only they show ⊖, on the row's leading corner, with a full touch area */
     await click(page, '[data-a="tick"][data-i="0"]'); await click(page, '[data-a="rest-skip"]');
-    const total0 = await ev(page, () => totals(S.workout));
-    assert.equal((await n.alive()).length, 1);
-    /* a vertical drag never opens a row; a sideways one toward the row's start does */
-    const box = await page.locator('.swrow[data-sw="1"] .set').boundingBox();
-    await page.mouse.move(box.x + 200, box.y + 20); await page.mouse.down(); await page.mouse.move(box.x + 202, box.y + 90, { steps: 6 }); await page.mouse.up(); await tick(page, 200);
-    assert.ok(!(await ev(page, () => S.swOpen)), 'a vertical drag opens nothing');
-    await swipeRow(page, 0, lang === 'he');
-    assert.equal(await ev(page, () => S.swOpen), '0:0');
-    const side = await page.evaluate(() => { const d = document.querySelector('.swrow.open .swdel').getBoundingClientRect(); const r = document.querySelector('.swrow.open').getBoundingClientRect(); return d.left - r.left < 4 ? 'left' : 'right'; });
-    assert.equal(side, lang === 'he' ? 'left' : 'right', 'Delete sits at the end of the row (left in Hebrew)');
-    /* a tap elsewhere on the row closes it and does nothing else */
-    await page.locator('.swrow.open [data-a="tick"]').click(); await tick(page, 60);   /* even its tick button */
-    assert.equal(await ev(page, () => S.swOpen), null); assert.equal(await ev(page, () => S.workout.items[0].sets[0].done), true);
-    /* delete the ticked set 1 */
-    await swipeRow(page, 0, lang === 'he'); await click(page, '.swrow.open .swdel');
-    let st = await ev(page, () => ({ sets: S.workout.items[0].sets.map((s) => s.done), t: totals(S.workout), toast: !!S.toast, sub: document.querySelector('.wk-title .sub').textContent }));
-    assert.deepEqual(st.sets, [false, false]); assert.deepEqual(st.t, { d: total0.d - 1, n: total0.n - 1 }); assert.ok(st.toast);
-    assert.match(st.sub, new RegExp(`0/${total0.n - 1}`));
-    const live = n.liveCalls().at(-1).opts.state; assert.match(live.detail, lang === 'he' ? /1.*2/ : /Set 1 of 2/, 'Live Activity: set 1 of 2');
-    /* Undo within 6 s puts it back where it was, ticked */
-    await tick(page, 5500); assert.ok(await ev(page, () => !!S.toast), 'Undo still offered at 5.5 s');
-    await click(page, '.toast-act');
-    st = await ev(page, () => ({ sets: S.workout.items[0].sets.map((s) => `${s.w}x${s.r}:${s.done}`), t: totals(S.workout) }));
-    assert.deepEqual(st.sets, ['50x8:true', '50x8:false', '50x8:false']); assert.deepEqual(st.t, total0);
-    /* delete an unticked set and an added set; after 6 s there is no Undo any more */
-    await click(page, '[data-a="addset"]'); await swipeRow(page, 3, lang === 'he'); await click(page, '.swrow.open .swdel');
-    await swipeRow(page, 2, lang === 'he'); await click(page, '.swrow.open .swdel');
-    await tick(page, 6200); assert.equal(await ev(page, () => S.toast), null, 'Undo gone after 6 s');
-    /* save: the deleted sets are not in the record; the record has the usual shape */
-    await ev(page, () => { const it = S.workout.items[0]; it.sets[1].done = true; finishWorkout(); render(); });
+    await click(page, '[data-a="addset"]'); await click(page, '[data-a="addset"]');
+    let rows = await rowsInfo(page);
+    assert.deepEqual(rows.map((r) => r.del), [false, false, false, true, true]);
+    assert.equal(rows[3].side, lang === 'he' ? 'right' : 'left', 'leading corner: right in Hebrew, left in English');
+    assert.ok(rows[3].hit >= 44, `touch area ${rows[3].hit} px`);
+    assert.match(await page.locator('[data-k="setdel"]').first().getAttribute('aria-label'), lang === 'he' ? /הסרת סט 4/ : /Remove set 4/);
+    await ev(page, () => { const it = S.workout.items[0]; it.sets[3].w = 60; it.sets[3].r = 10; render(); });
+    await click(page, '[data-a="tick"][data-i="3"]'); await click(page, '[data-a="rest-skip"]');
+    const t0 = await ev(page, () => totals(S.workout));
+    /* remove the ticked added set 4 */
+    await click(page, '[data-k="setdel"][data-i="3"]');
+    let st = await ev(page, () => ({ sets: S.workout.items[0].sets.map((s) => `${s.w}x${s.r}:${s.done}:${!!s.added}`), t: totals(S.workout), sub: document.querySelector('.wk-title .sub').textContent, quiet: !!document.querySelector('.toast.quiet .toast-act') }));
+    assert.deepEqual(st.sets, ['50x8:true:false', '50x8:false:false', '50x8:false:false', '60x8:false:true'], 'the prescribed sets and the other added set remain (ticking set 4 carried its 60 kg forward, as always)');
+    assert.deepEqual(st.t, { d: t0.d - 1, n: t0.n - 1 }); assert.match(st.sub, new RegExp(`${t0.d - 1}/${t0.n - 1}`)); assert.ok(st.quiet, 'a small Undo note');
+    assert.match(n.liveCalls().at(-1).opts.state.detail, lang === 'he' ? /2.*4/ : /Set 2 of 4/, 'Live Activity follows the new count');
+    /* Undo (within 6 s) restores that exact set, in its place */
+    await tick(page, 5500); await click(page, '.toast-act');
+    st = await ev(page, () => ({ s: S.workout.items[0].sets[3], n: S.workout.items[0].sets.length, t: totals(S.workout) }));
+    assert.deepEqual({ w: st.s.w, r: st.s.r, done: st.s.done, added: st.s.added }, { w: 60, r: 10, done: true, added: true }); assert.equal(st.n, 5); assert.deepEqual(st.t, t0);
+    /* remove both added sets; the note goes away by itself after 6 s */
+    await click(page, '[data-k="setdel"][data-i="4"]'); await click(page, '[data-k="setdel"][data-i="3"]');
+    assert.equal(await ev(page, () => S.workout.items[0].sets.length), 3);
+    await tick(page, 6200); assert.equal(await ev(page, () => S.toast), null);
+    /* save: removed sets are not in the record; the record keeps its format (no mark) */
+    await click(page, '[data-a="addset"]'); await click(page, '[data-a="tick"][data-i="3"]');
+    await ev(page, () => { finishWorkout(); render(); });
     const rec = await ev(page, () => S.history[0].items[0]);
-    assert.equal(rec.sets.length, 2); assert.deepEqual(Object.keys(rec.sets[0]).sort(), ['drop', 'r', 'rir', 'w']);
+    assert.equal(rec.sets.length, 2); assert.equal(rec.presc, 3); assert.deepEqual(Object.keys(rec.sets[1]).sort(), ['drop', 'r', 'rir', 'w']);
     assert.deepEqual(errors, []); await ctx.close();
   });
 }
+test('an added set without the mark (open workout from an older build) is not removable; deload: only the added set', { skip }, async () => {
+  const { page, ctx, errors } = await app();
+  await ev(page, () => { startWorkout(0); S.workout.items[0].sets.push({ w: 40, r: 8, rir: null, done: false, drop: null }); render(); });
+  assert.equal(await page.locator('[data-k="setdel"]').count(), 0, 'unmarked: kept as it is');
+  await ev(page, () => { S.workout = null; S.week = 5; persist(); startWorkout(0); render(); });
+  assert.equal(await ev(page, () => S.workout.items[0].presc), 2, 'deload halves the prescription (3 → 2)');
+  await click(page, '[data-a="addset"]');
+  assert.deepEqual((await rowsInfo(page)).map((r) => r.del), [false, false, true]);
+  await click(page, '[data-k="setdel"]'); assert.equal(await ev(page, () => S.workout.items[0].sets.length), 2);
+  assert.deepEqual(errors, []); await ctx.close();
+});
 
 /* ---------------- weight step ---------------- */
 test('weight step per exercise: chip → sheet, + and − use it, entered weights untouched, saved, exported, jump follows it', { skip }, async () => {
@@ -257,11 +277,11 @@ test('live PR badge: shown when a ticked set beats every earlier set; not twice 
   await ev(page, () => { startWorkout(0); S.workout.cur = 0; S.workout.items[0].sets.forEach((s) => { s.w = 50; s.r = 8; }); render(); });
   await click(page, '[data-a="tick"][data-i="0"]'); assert.equal(await page.locator('[data-k="livepr"]').count(), 0, 'same as before: no PR');
   await ev(page, () => { S.workout.rest = null; S.workout.items[0].sets[1].r = 9; render(); });
-  await click(page, '[data-a="tick"][data-i="1"]'); assert.equal(await page.locator('.swrow[data-sw="1"] [data-k="livepr"]').count(), 1);
+  await click(page, '[data-a="tick"][data-i="1"]'); assert.equal(await page.locator('.sets > .set').nth(1).locator('[data-k="livepr"]').count(), 1);
   await ev(page, () => { S.workout.rest = null; S.workout.items[0].sets[2].r = 9; render(); });
   await click(page, '[data-a="tick"][data-i="2"]'); assert.equal(await page.locator('[data-k="livepr"]').count(), 1, 'repeating 50 × 9 is not a second PR');
   await click(page, '[data-a="tick"][data-i="1"]'); assert.equal(await page.locator('[data-k="livepr"]').count(), 1, 'unticked set 2 → set 3 is now the record');
-  assert.equal(await page.locator('.swrow[data-sw="2"] [data-k="livepr"]').count(), 1);
+  assert.equal(await page.locator('.sets > .set').nth(2).locator('[data-k="livepr"]').count(), 1);
   await ev(page, () => { S.workout.deload = true; render(); }); assert.equal(await page.locator('[data-k="livepr"]').count(), 0, 'deload: no PRs');
   await ev(page, () => { S.workout = null; render(); });
   assert.deepEqual(errors, []); await ctx.close();

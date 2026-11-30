@@ -54,12 +54,11 @@ test('web app unchanged: same screens and same stored data as the live v9.4 page
   assert.equal(now.hasCapacitor, false);
   assert.deepEqual(now.errors, []); assert.deepEqual(before.errors, []);
   assert.equal(now.shots.length, before.shots.length);
-  /* Phase Two (approved 30 Nov 2026) adds exactly two things to the workout screen: the weight-step chip in the Weight column header and
-     the swipe-to-delete wrapper around each set row (a hidden Delete button + the row). Those are taken out of the current screen, and
-     everything else must still be byte-identical to v9.4. Nothing is removed from the v9.4 side. */
-  const phase2 = (h) => h.replace(/<span class="wcol">/g, '<span>').replace(/<button class="stepchip"[^>]*>.*?<\/button>/g, '')
-    .replace(/<div class="swrow[^"]*" data-sw="\d+"><button class="swdel"[^>]*>.*?<\/button>\s*/g, '').replace(/(<button class="tick" data-a="tick"[^>]*>.*?<\/button><\/div>)<\/div>/g, '$1');
-  for (let i = 0; i < now.shots.length; i++) assert.equal(phase2(now.shots[i][1]), before.shots[i][1], `screen "${now.shots[i][0]}" differs from v9.4 (beyond the two Phase Two additions)`);
+  /* Phase Two (approved 30 Nov 2026) adds one thing to the screens of this flow: the weight-step chip in the workout's Weight column
+     header. It is taken out of the current screen, and everything else must still be byte-identical to v9.4. Nothing is removed from
+     the v9.4 side. (A set's ⊖ shows only on sets added with "+ Add set"; this flow adds none.) */
+  const phase2 = (h) => h.replace(/<span class="wcol">/g, '<span>').replace(/<button class="stepchip"[^>]*>.*?<\/button>/g, '');
+  for (let i = 0; i < now.shots.length; i++) assert.equal(phase2(now.shots[i][1]), before.shots[i][1], `screen "${now.shots[i][0]}" differs from v9.4 (beyond the Phase Two step chip)`);
   assert.deepEqual(now.data, before.data, 'stored workout data differs from v9.4');
   assert.ok(JSON.parse(now.data['ironlog.v2.records'] || '{}') && Object.keys(now.data).length >= 3);
 });
