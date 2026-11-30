@@ -149,7 +149,7 @@ private struct LockScreenView: View {
                         WorkoutClock(state: state)
                     }
                 }
-                .font(.system(size: 36, weight: .bold, design: .rounded))
+                .font(.system(size: 36, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(phase.color)
                 .lineLimit(1)
@@ -222,7 +222,7 @@ private struct IslandClock: View {
     let edge: HorizontalEdge
     var body: some View {
         WorkoutClock(state: state)
-            .font(.system(size: 17, weight: .semibold, design: .rounded))
+            .font(.system(size: 17, weight: .semibold))
             .monospacedDigit()
             .foregroundStyle(phase == .resting ? IL.text : phase.color)
             .multilineTextAlignment(edge == .leading ? .leading : .trailing)
@@ -269,7 +269,7 @@ struct WorkoutLiveActivity: Widget {
                                     .minimumScaleFactor(0.8)
                                 Spacer(minLength: 8)
                                 RestClock(range: range)
-                                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                                    .font(.system(size: 28, weight: .bold))
                                     .monospacedDigit()
                                     .foregroundStyle(IL.rest)
                                     .multilineTextAlignment(.trailing)
@@ -292,7 +292,7 @@ struct WorkoutLiveActivity: Widget {
                 // (a live timer otherwise reserves room for its widest value).
                 if phase == .resting, let range = state.restRange {
                     RestClock(range: range)
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(.system(size: 15, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(IL.rest)
                         .multilineTextAlignment(.trailing)
@@ -301,7 +301,7 @@ struct WorkoutLiveActivity: Widget {
                         .frame(width: 44, alignment: .trailing)
                 } else {
                     WorkoutClock(state: state)
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(.system(size: 15, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(phase.color)
                         .multilineTextAlignment(.trailing)
@@ -312,7 +312,7 @@ struct WorkoutLiveActivity: Widget {
             } minimal: {
                 if phase == .resting, let range = state.restRange {
                     RestClock(range: range)
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .font(.system(size: 12, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(IL.rest)
                         .multilineTextAlignment(.center)

@@ -1,0 +1,372 @@
+/* Phase Two (approved 30 Nov 2026), end to end in a real Chrome on the iPhone-app code path (FakeNative), Israel time:
+ *  - set delete (swipe → Delete, Hebrew and English) with a 6 s Undo; counts, progress, Live Activity; deleted sets are not saved;
+ *  - the per-exercise weight step (chip in the Weight column): + and −, entered/saved weights untouched, saved and exported,
+ *    the suggested jump follows it, defaults unchanged;
+ *  - the 4-day program: Lower A adds 3 leg-extension sets after the RDL, Lower B starts with its 3 leg-extension sets
+ *    (quads 9 direct sets a week); never twice in one workout; 3-day and 5-day unchanged; rotation, blocks and deload unchanged;
+ *  - completion: one PR per exercise, the factual headline order, "vs last time", deload/re-entry without comparisons, confetti rule;
+ *  - live PR badge; Coach notes with too little and with enough data; exercise list; weekly working sets (deload marked);
+ *  - one font (system), no web-font request; the Live Activity uses the same system font design;
+ *  - backward compatibility: storage written by build 1.0 (18) (fixtures/build18-storage.json, produced by running commit 8704725)
+ *    loads unchanged: records byte-identical, settings, program position, block week, the open workout. */
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { chromium } from 'playwright-core';
+import { FakeNative, IOS, PUBLIC, REPO, click, ev, findChrome, openApp, serve, testSite, tick } from './helpers.mjs';
+
+const chrome = await findChrome();
+const skip = chrome ? false : 'no Chrome/Chromium found (set CHROME_PATH)';
+let browser, cur;
+before(async () => { if (skip) return; browser = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] }); cur = await serve(testSite()); });
+after(async () => { if (browser) await browser.close(); if (cur) await cur.close(); });
+
+const at = (d, hm = '19:00') => Date.parse(`${d}T${hm}:00+02:00`);
+async function app(lang = 'en', time = at('2026-10-31', '10:00'), native = new FakeNative()) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Jerusalem' });
+  const o = await openApp(browser, cur.url, { context: ctx, time, native, lang, prog: 4 });
+  await ev(o.page, () => { switchProgram(S, 4); persist(); });
+  return { ...o, ctx, native };
+}
+const goTo = async (page, ts) => { await page.clock.pauseAt(ts); await tick(page, 60); };
+/* one whole session through the app's own start and finish code; o.ex[id] = { w, r } per exercise, o.w / o.r for all */
+const log = (page, si, o = {}) => ev(page, ({ si, o }) => {
+  startWorkout(si);
+  S.workout.items.forEach((it) => { if (!it.id) return; const x = (o.ex && o.ex[it.id]) || {}; it.sets.forEach((s) => { const w = x.w != null ? x.w : o.w; const r = x.r != null ? x.r : o.r; if (w != null) s.w = w; else if (!(s.w > 0)) s.w = 20; if (r != null) s.r = r; s.done = true; }); });
+  finishWorkout(); const sm = S.summary; S.summary = null; S.sheet = null; S.tab = 'today'; S.workoutOpen = false; render();
+  return { head: sm.head, prs: sm.prs, cmp: sm.cmp, light: sm.light, celebrate: sm.celebrate, weekDone: sm.weekDone };
+}, { si, o });
+const WEEKS = [['2026-11-01', '2026-11-02', '2026-11-04', '2026-11-05'], ['2026-11-08', '2026-11-09', '2026-11-11', '2026-11-12'], ['2026-11-15', '2026-11-16', '2026-11-18', '2026-11-19'],
+  ['2026-11-22', '2026-11-23', '2026-11-25', '2026-11-26'], ['2026-11-29', '2026-11-30', '2026-12-02', '2026-12-03'], ['2026-12-06', '2026-12-07', '2026-12-09', '2026-12-10']];
+const html18 = () => { try { return execFileSync('git', ['-C', REPO, 'show', '8704725:public/index.html'], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return null; } };
+
+/* ---------------- program ---------------- */
+test('4-day program: Lower A adds 3 leg-extension sets after the RDL; Lower B starts with its 3; 3-day and 5-day unchanged', { skip }, async () => {
+  const { page, ctx, errors } = await app();
+  const p = await ev(page, () => ({
+    la: PROGRAMS[4].sessions[1].items.map((i) => `${i.ex}:${i.sets}:${i.reps}`), lb: PROGRAMS[4].sessions[3].items.map((i) => `${i.ex}:${i.sets}:${i.reps}`),
+    ua: PROGRAMS[4].sessions[0].items.map((i) => `${i.ex}:${i.sets}`), ub: PROGRAMS[4].sessions[2].items.map((i) => `${i.ex}:${i.sets}`),
+    total: PROGRAMS[4].total, sets: PROGRAMS[4].sessions.map(sessSets), min: PROGRAMS[4].sessions.map((s) => sessMinutes(S, s)),
+    quads: plannedSplit(4).d.quads, five: JSON.stringify(PROGRAMS[5]), three: JSON.stringify(PROGRAMS[3]) }));
+  assert.deepEqual(p.la, ['squat:3:5–8', 'rdl:3:6–10', 'legext:3:10–15', 'hipadd:3:10–15', 'seatcurl:3:8–12', 'calf:4:8–12', 'crunch:3:10–15']);
+  assert.deepEqual(p.lb, ['legext:3:10–15', 'lyingcurl:3:8–12', 'hipabd:3:10–15', 'seatcurl:3:8–12', 'seatcalf:4:10–15', 'hlr:3:10–15']);
+  assert.deepEqual(p.ub.filter((x) => x.startsWith('vbarpush')), ['vbarpush:2'], 'Upper B keeps its straight-bar pushdown');
+  assert.equal(p.total, 87); assert.deepEqual(p.sets, [24, 22, 22, 19]); assert.equal(p.quads, 9, '9 direct quad sets a week (squat 3 + leg extension 3 + 3)');
+  assert.deepEqual(p.min, [79, 74, 68, 51]);
+  const old = html18();
+  if (old) {   /* the 3-day and 5-day programs are exactly those of build 18 */
+    const s18 = await serve(testSite(old)); const c18 = await browser.newContext();
+    const o = await openApp(browser, s18.url, { context: c18, time: at('2026-11-29', '10:00') });
+    const q = await ev(o.page, () => ({ five: JSON.stringify(PROGRAMS[5]), three: JSON.stringify(PROGRAMS[3]), ua: JSON.stringify(PROGRAMS[4].sessions[0]), ub: JSON.stringify(PROGRAMS[4].sessions[2]) }));
+    assert.equal(p.five, q.five, '5-day program unchanged'); assert.equal(p.three, q.three, '3-day program unchanged');
+    assert.equal(JSON.stringify(await ev(page, () => PROGRAMS[4].sessions[0])), q.ua); assert.equal(JSON.stringify(await ev(page, () => PROGRAMS[4].sessions[2])), q.ub);
+    await c18.close(); await s18.close();
+  }
+  /* the workout itself */
+  await goTo(page, at('2026-11-30'));
+  const w = await ev(page, () => { startWorkout(1); return S.workout.items.map((i) => `${i.id}:${i.sets.length}`); });
+  assert.deepEqual(w, ['squat:3', 'rdl:3', 'legext:3', 'hipadd:3', 'seatcurl:3', 'calf:4', 'crunch:3']);
+  await ev(page, () => { S.workout = null; render(); });
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test('the added leg extension is never done twice: squat slot swapped (next block) or swapped in the workout', { skip }, async () => {
+  const { page, ctx, errors } = await app();
+  await goTo(page, at('2026-11-30'));
+  /* a standing swap of the squat slot to the leg extension: Lower A has it once, with the time estimate of that case */
+  const a = await ev(page, () => { S.slotSwap.squat = 'legext'; const s = PROGRAMS[4].sessions[1]; startWorkout(1);
+    const r = { ids: S.workout.items.map((i) => i.id), min: sessMinutes(S, s), sets: sessSets(s), quads: muscleSplit(s.items.filter((i) => !dupSlot(S, s, i)).map((i) => [slotExercise(S, i.ex).id, i.sets])).d.quads };
+    S.workout = null; delete S.slotSwap.squat; render(); return r; });
+  assert.deepEqual(a.ids, ['legext', 'rdl', 'hipadd', 'seatcurl', 'calf', 'crunch']); assert.equal(a.ids.filter((x) => x === 'legext').length, 1);
+  assert.equal(a.min, 57); assert.equal(a.sets, 19); assert.equal(a.quads, 3);
+  /* in the open workout: the squat swapped to the leg extension → the added slot steps aside; swapped back → it returns */
+  await ev(page, () => { startWorkout(1); S.workout.cur = 0; render(); });
+  await click(page, '[data-a="sheet"][data-v="swap"]'); await click(page, '[data-a="swap-pick"][data-v="legext"]');
+  let st = await ev(page, () => S.workout.items.map((i) => `${i.id}:${i.why || ''}`));
+  assert.deepEqual(st.slice(0, 3), ['legext:', 'rdl:', 'null:dup']);
+  await click(page, '[data-a="sheet"][data-v="swap"]'); await click(page, '[data-a="swap-pick"][data-v="squat"]');
+  st = await ev(page, () => S.workout.items.map((i) => `${i.id}:${i.sets.length}`));
+  assert.deepEqual(st.slice(0, 3), ['squat:3', 'rdl:3', 'legext:3']);
+  await ev(page, () => { S.workout = null; render(); });
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test('rotation, 4/4 weeks, block weeks and the deload are unchanged with the new Lower sessions', { skip }, async () => {
+  const { page, ctx, errors } = await app();
+  const seen = [];
+  for (let k = 0; k < 6; k++) for (let i = 0; i < 4; i++) {
+    await goTo(page, at(WEEKS[k][i]));
+    const pre = await ev(page, () => ({ next: PROGRAMS[S.prog].sessions[nextPlan().si].en, week: S.week, block: S.blockId }));
+    const r = await log(page, null);
+    seen.push(`${pre.next}@${pre.block}.${pre.week}`);
+    if (i === 3) assert.deepEqual(r.weekDone, { done: 4, n: 4 });
+  }
+  assert.deepEqual(seen.filter((x, k) => k % 4 === 0).map((x) => x.split('@')[1]), ['1.1', '1.2', '1.3', '1.4', '1.5', '2.1']);
+  assert.ok(seen.every((x, k) => x.startsWith(['Upper A', 'Lower A', 'Upper B', 'Lower B'][k % 4])), seen.join(' '));
+  /* the deload week (block week 5) halves the sets, the added leg extension included (3 → 2) */
+  const dl = await ev(page, () => S.history.find((w) => w.deload && w.name.en === 'Lower A').items.map((i) => `${i.id}:${i.sets.length}`));
+  assert.ok(dl.includes('legext:2'), dl.join(' '));
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+/* ---------------- set delete + undo ---------------- */
+async function swipeRow(page, i, he) {
+  const box = await page.locator(`.swrow[data-sw="${i}"] .set`).first().boundingBox();
+  const y = box.y + box.height / 2; const x0 = box.x + box.width / 2; const dir = he ? 1 : -1;
+  await page.mouse.move(x0, y); await page.mouse.down();
+  for (let k = 1; k <= 10; k++) await page.mouse.move(x0 + dir * k * 11, y + 1);
+  await page.mouse.up(); await tick(page, 300);
+  await page.mouse.click(2, 2, { button: 'right' }).catch(() => {}); await tick(page, 150);   /* lets the mouse's own end-of-drag click window pass */
+}
+for (const lang of ['he', 'en']) {
+  test(`delete a set by swiping (${lang === 'he' ? 'Hebrew, right-to-left' : 'English'}), Undo for 6 s, counts + Live Activity, not saved`, { skip }, async () => {
+    const n = new FakeNative(); const { page, ctx, errors } = await app(lang, at('2026-11-29', '10:00'), n);
+    await ev(page, () => { startWorkout(0); S.workout.items[0].sets.forEach((s) => { s.w = 50; s.r = 8; }); render(); });
+    await click(page, '[data-a="tick"][data-i="0"]'); await click(page, '[data-a="rest-skip"]');
+    const total0 = await ev(page, () => totals(S.workout));
+    assert.equal((await n.alive()).length, 1);
+    /* a vertical drag never opens a row; a sideways one toward the row's start does */
+    const box = await page.locator('.swrow[data-sw="1"] .set').boundingBox();
+    await page.mouse.move(box.x + 200, box.y + 20); await page.mouse.down(); await page.mouse.move(box.x + 202, box.y + 90, { steps: 6 }); await page.mouse.up(); await tick(page, 200);
+    assert.ok(!(await ev(page, () => S.swOpen)), 'a vertical drag opens nothing');
+    await swipeRow(page, 0, lang === 'he');
+    assert.equal(await ev(page, () => S.swOpen), '0:0');
+    const side = await page.evaluate(() => { const d = document.querySelector('.swrow.open .swdel').getBoundingClientRect(); const r = document.querySelector('.swrow.open').getBoundingClientRect(); return d.left - r.left < 4 ? 'left' : 'right'; });
+    assert.equal(side, lang === 'he' ? 'left' : 'right', 'Delete sits at the end of the row (left in Hebrew)');
+    /* a tap elsewhere on the row closes it and does nothing else */
+    await page.locator('.swrow.open [data-a="tick"]').click(); await tick(page, 60);   /* even its tick button */
+    assert.equal(await ev(page, () => S.swOpen), null); assert.equal(await ev(page, () => S.workout.items[0].sets[0].done), true);
+    /* delete the ticked set 1 */
+    await swipeRow(page, 0, lang === 'he'); await click(page, '.swrow.open .swdel');
+    let st = await ev(page, () => ({ sets: S.workout.items[0].sets.map((s) => s.done), t: totals(S.workout), toast: !!S.toast, sub: document.querySelector('.wk-title .sub').textContent }));
+    assert.deepEqual(st.sets, [false, false]); assert.deepEqual(st.t, { d: total0.d - 1, n: total0.n - 1 }); assert.ok(st.toast);
+    assert.match(st.sub, new RegExp(`0/${total0.n - 1}`));
+    const live = n.liveCalls().at(-1).opts.state; assert.match(live.detail, lang === 'he' ? /1.*2/ : /Set 1 of 2/, 'Live Activity: set 1 of 2');
+    /* Undo within 6 s puts it back where it was, ticked */
+    await tick(page, 5500); assert.ok(await ev(page, () => !!S.toast), 'Undo still offered at 5.5 s');
+    await click(page, '.toast-act');
+    st = await ev(page, () => ({ sets: S.workout.items[0].sets.map((s) => `${s.w}x${s.r}:${s.done}`), t: totals(S.workout) }));
+    assert.deepEqual(st.sets, ['50x8:true', '50x8:false', '50x8:false']); assert.deepEqual(st.t, total0);
+    /* delete an unticked set and an added set; after 6 s there is no Undo any more */
+    await click(page, '[data-a="addset"]'); await swipeRow(page, 3, lang === 'he'); await click(page, '.swrow.open .swdel');
+    await swipeRow(page, 2, lang === 'he'); await click(page, '.swrow.open .swdel');
+    await tick(page, 6200); assert.equal(await ev(page, () => S.toast), null, 'Undo gone after 6 s');
+    /* save: the deleted sets are not in the record; the record has the usual shape */
+    await ev(page, () => { const it = S.workout.items[0]; it.sets[1].done = true; finishWorkout(); render(); });
+    const rec = await ev(page, () => S.history[0].items[0]);
+    assert.equal(rec.sets.length, 2); assert.deepEqual(Object.keys(rec.sets[0]).sort(), ['drop', 'r', 'rir', 'w']);
+    assert.deepEqual(errors, []); await ctx.close();
+  });
+}
+
+/* ---------------- weight step ---------------- */
+test('weight step per exercise: chip → sheet, + and − use it, entered weights untouched, saved, exported, jump follows it', { skip }, async () => {
+  const { page, ctx, errors } = await app();
+  await goTo(page, at('2026-11-30'));
+  await ev(page, () => { S.comfort.squat = { st: 'ok', since: 0 }; S.comfort.legext = { st: 'ok', since: 0 }; persist(); });   /* past the squat's comfort introduction */
+  await ev(page, () => { startWorkout(1); S.workout.cur = 0; S.workout.items[0].sets.forEach((s, i) => { s.w = 100 + i; }); render(); });   /* squat (barbell, lower body) */
+  assert.equal((await page.locator('[data-k="stepchip"]').textContent()).trim(), '±5', 'default kept: 5 kg for lower-body barbell');
+  await click(page, '[data-a="w+"][data-i="0"]'); assert.equal(await ev(page, () => S.workout.items[0].sets[0].w), 105);
+  await click(page, '[data-k="stepchip"]');
+  const opts = await page.locator('[data-k="stepopts"] [data-a="step-set"]').evaluateAll((b) => b.map((x) => x.dataset.v));
+  assert.deepEqual(opts, ['0.5', '1', '1.25', '2', '2.5', '5']);
+  await click(page, '[data-a="step-set"][data-v="2.5"]');
+  assert.deepEqual(await ev(page, () => S.workout.items[0].sets.map((s) => s.w)), [105, 101, 102], 'changing the step never changes an entered weight');
+  await click(page, '[data-a="w+"][data-i="1"]'); await click(page, '[data-a="w-"][data-i="2"]');
+  assert.deepEqual(await ev(page, () => S.workout.items[0].sets.map((s) => s.w)), [105, 103.5, 99.5]);
+  assert.equal((await page.locator('[data-k="stepchip"]').textContent()).trim(), '±2.5');
+  /* saved with the settings, exported with the backup, back after a reload; other exercises keep their defaults */
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ironlog.v2.state')).data.stepEx);
+  assert.deepEqual(saved, { squat: { kg: 2.5 } });
+  assert.deepEqual(await ev(page, () => exportPayload().state.stepEx), { squat: { kg: 2.5 } });
+  assert.equal(await ev(page, () => incKg(S, 'rdl')), 5); assert.equal(await ev(page, () => incKg(S, 'stchest')), 2);
+  await page.reload(); await tick(page, 1500);
+  assert.equal(await ev(page, () => incKg(S, 'squat')), 2.5, 'kept after a relaunch');
+  /* the suggested jump follows the step: top of the range on every set → +2.5 (not +5) next time */
+  await ev(page, () => { S.workout = null; render(); });
+  await log(page, 1, { ex: { squat: { w: 100, r: 8 } } });
+  const sug = await ev(page, () => { startWorkout(1); const s = S.workout.items[0].sug; S.workout = null; return s; });
+  assert.equal(sug.code, 'up'); assert.equal(sug.w, 102.5);
+  /* reset to the default; lb has its own step and options */
+  await ev(page, () => { startWorkout(1); S.workout.cur = 0; render(); });
+  await click(page, '[data-k="stepchip"]'); await click(page, '[data-a="step-clear"]');
+  assert.equal(await ev(page, () => incKg(S, 'squat')), 5); assert.equal(await ev(page, () => S.stepEx && S.stepEx.squat), undefined);
+  await ev(page, () => { S.unit = 'lb'; render(); }); await click(page, '[data-k="stepchip"]');
+  assert.deepEqual(await page.locator('[data-k="stepopts"] [data-a="step-set"]').evaluateAll((b) => b.map((x) => x.dataset.v)), ['1', '2.5', '5', '10']);
+  await click(page, '[data-a="step-set"][data-v="5"]');
+  assert.ok(Math.abs(await ev(page, () => incKg(S, 'squat')) - 5 / 2.2046226218) < 1e-9); assert.deepEqual(await ev(page, () => S.stepEx.squat), { lb: 5 });
+  await ev(page, () => { S.unit = 'kg'; render(); }); assert.equal(await ev(page, () => incKg(S, 'squat')), 5, 'kg default untouched by the lb choice');
+  /* a machine keeps its machine step (machStep), as before */
+  await ev(page, () => { S.workout.cur = 3; render(); });   /* hip adduction machine */
+  await click(page, '[data-k="stepchip"]'); await click(page, '[data-a="step-set"][data-v="1.25"]');
+  assert.equal(await ev(page, () => S.machStep.hipadd), 1.25);
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+/* ---------------- completion ---------------- */
+test('completion: PR once per exercise, headline order, vs last time, deload without comparisons, confetti only for milestones', { skip }, async () => {
+  const { page, ctx, errors } = await app();
+  const base = { w: 50, r: 8 };
+  await goTo(page, at(WEEKS[0][0])); let r = await log(page, 0, base);
+  assert.equal(r.head, null, 'first workout: nothing true to claim → the usual lines'); assert.deepEqual(r.prs, []); assert.equal(r.celebrate, false);
+  assert.ok(r.cmp.every((c) => c.k === 'first'));
+  await goTo(page, at(WEEKS[0][1])); await log(page, 1, base);
+  await goTo(page, at(WEEKS[0][2])); await log(page, 2, base);
+  /* Lower B the same as nothing before: completes the week → "Week complete · 4/4" */
+  await goTo(page, at(WEEKS[0][3])); r = await log(page, 3, base);
+  assert.equal(r.head.main.k, 'week'); assert.equal(r.celebrate, true);
+  /* Upper A again: same → no PR, no headline */
+  await goTo(page, at(WEEKS[1][0])); r = await log(page, 0, base);
+  assert.equal(r.head, null); assert.ok(r.cmp.every((c) => c.k === 'same')); assert.equal(r.celebrate, false);
+  /* Lower A: +2 reps on two exercises, heavier on one → PR first; one PR row per exercise */
+  await goTo(page, at(WEEKS[1][1]));
+  r = await log(page, 1, { w: 50, r: 8, ex: { rdl: { w: 52.5, r: 8 }, hipadd: { w: 50, r: 10 }, seatcurl: { w: 50, r: 10 } } });
+  assert.equal(r.head.main.k, 'prN'); assert.equal(r.head.main.n, 3); assert.deepEqual(r.prs.map((p) => p.id).sort(), ['hipadd', 'rdl', 'seatcurl']);
+  assert.deepEqual(r.prs.find((p) => p.id === 'rdl'), { id: 'rdl', w: 52.5, r: 8 });
+  const k = Object.fromEntries(r.cmp.map((c) => [c.id, c.k]));
+  assert.equal(k.rdl, 'upW'); assert.equal(k.hipadd, 'upR'); assert.equal(k.squat, 'same');
+  /* the summary screen: one row per PR, the vs-last-time list */
+  await ev(page, () => { startWorkout(2); S.workout.items.forEach((it) => it.sets.forEach((s) => { s.w = 55; s.r = 8; s.done = true; })); finishWorkout(); render(); });
+  assert.equal(await page.locator('.summary-hero [data-k="win"]').textContent(), (await ev(page, () => headText(S.summary.head.main))));
+  assert.equal(await page.locator('[data-k="vslast"] .pr').count(), await ev(page, () => S.summary.cmp.length));
+  const rows = await page.locator('.section-label:text("New records") + .group .pr').count();
+  assert.equal(rows, await ev(page, () => S.summary.prs.length)); assert.equal(rows, await ev(page, () => new Set(S.summary.prs.map((p) => p.id)).size));
+  await ev(page, () => { S.summary = null; render(); });
+  /* a deload workout: lighter on purpose, no comparisons, no PRs */
+  await ev(page, () => { S.week = 5; persist(); });
+  await goTo(page, at(WEEKS[1][3])); r = await log(page, 3, { w: 80, r: 12 });
+  assert.equal(r.light, 'deload'); assert.equal(r.cmp, null); assert.deepEqual(r.prs, []);
+  /* the headline order */
+  const order = await ev(page, () => [
+    summaryHead({ prs: [{ id: 'rdl', w: 60, r: 8 }], cmp: [{ k: 'upW' }, { k: 'upR' }], week: { d: 4, n: 4 }, block: 2, count: 50 }).main.k,
+    summaryHead({ prs: [], cmp: [{ k: 'upW' }, { k: 'upR' }], week: { d: 4, n: 4 }, block: 2, count: 50 }).main.k,
+    summaryHead({ prs: [], cmp: [{ k: 'upW' }, { k: 'upR' }, { k: 'same' }], week: null, block: 2, count: 50 }).main.k,
+    summaryHead({ prs: [], cmp: [{ k: 'upW' }, { k: 'same' }, { k: 'same' }], week: null, block: 2, count: 50 }).main.k,
+    summaryHead({ prs: [], cmp: [], week: null, block: null, count: 50 }).main.k,
+    summaryHead({ prs: [], cmp: [], week: null, block: null, count: 49 })]);
+  assert.deepEqual(order, ['pr1', 'week', 'beat', 'block', 'mile', null]);
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test('live PR badge: shown when a ticked set beats every earlier set; not twice for the same set; never in a deload', { skip }, async () => {
+  const { page, ctx, errors } = await app();
+  await goTo(page, at(WEEKS[0][0])); await log(page, 0, { w: 50, r: 8 });
+  await goTo(page, at(WEEKS[1][0]));
+  await ev(page, () => { startWorkout(0); S.workout.cur = 0; S.workout.items[0].sets.forEach((s) => { s.w = 50; s.r = 8; }); render(); });
+  await click(page, '[data-a="tick"][data-i="0"]'); assert.equal(await page.locator('[data-k="livepr"]').count(), 0, 'same as before: no PR');
+  await ev(page, () => { S.workout.rest = null; S.workout.items[0].sets[1].r = 9; render(); });
+  await click(page, '[data-a="tick"][data-i="1"]'); assert.equal(await page.locator('.swrow[data-sw="1"] [data-k="livepr"]').count(), 1);
+  await ev(page, () => { S.workout.rest = null; S.workout.items[0].sets[2].r = 9; render(); });
+  await click(page, '[data-a="tick"][data-i="2"]'); assert.equal(await page.locator('[data-k="livepr"]').count(), 1, 'repeating 50 × 9 is not a second PR');
+  await click(page, '[data-a="tick"][data-i="1"]'); assert.equal(await page.locator('[data-k="livepr"]').count(), 1, 'unticked set 2 → set 3 is now the record');
+  assert.equal(await page.locator('.swrow[data-sw="2"] [data-k="livepr"]').count(), 1);
+  await ev(page, () => { S.workout.deload = true; render(); }); assert.equal(await page.locator('[data-k="livepr"]').count(), 0, 'deload: no PRs');
+  await ev(page, () => { S.workout = null; render(); });
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+/* ---------------- Progress tab ---------------- */
+test('Progress: Coach notes wait for enough data, then at most 3 rule-based notes; exercise list; weekly sets with the deload marked', { skip }, async () => {
+  const { page, ctx, errors } = await app();
+  for (let i = 0; i < 3; i++) { await goTo(page, at(WEEKS[0][i])); await log(page, i, { w: 40, r: 8 }); }
+  await ev(page, () => { S.tab = 'progress'; render(); });
+  assert.equal(await page.locator('[data-k="coach-wait"]').count(), 1, 'too little data: no insight, only when notes will start');
+  assert.equal(await page.locator('[data-k^="coach-"]:not([data-k="coach-wait"])').count(), 0);
+  /* five more weeks; the squat goes up every week, the pulldown never moves */
+  await goTo(page, at(WEEKS[0][3])); await log(page, 3, { w: 40, r: 8 });
+  for (let k = 1; k < 6; k++) for (let i = 0; i < 4; i++) { await goTo(page, at(WEEKS[k][i])); await log(page, i, { w: 40, r: 8, ex: { squat: { w: 60 + k * 5, r: 8 }, npulldown: { w: 40, r: 6 } } }); }
+  await goTo(page, at('2026-12-11', '20:00'));
+  await ev(page, () => { S.tab = 'progress'; render(); });
+  const notes = await page.locator('.coachrow').evaluateAll((r) => r.map((x) => x.dataset.k));
+  assert.ok(notes.length >= 1 && notes.length <= 3, notes.join(','));
+  assert.equal(notes[0], 'coach-up'); assert.match(await page.locator('[data-k="coach-up"]').textContent(), /Barbell back squat/);
+  assert.ok(notes.includes('coach-streak'), 'weeks in a row at 4/4');
+  const order = await page.locator('.screen > section, .screen > .seg').evaluateAll((e) => e.map((x) => x.dataset.k || x.className));
+  assert.deepEqual(order.slice(0, 3), ['coach', 'exprogress', 'seg range']);
+  /* exercise list: squat with its 4-week change, tap opens the exercise page */
+  assert.equal(await page.locator('.exlist2').first().locator('.exprow').count(), 6, 'six in view, the rest behind "Show more"');
+  await click(page, '[data-a="ex-more"]'); assert.equal(await ev(page, () => S.exMore), true);
+  const sq = page.locator('.exprow[data-v="squat"]'); assert.equal(await sq.count(), 1);
+  assert.match(await sq.locator('.expch').textContent(), /^\+/);
+  await click(page, '.exprow[data-v="squat"]'); assert.equal(await ev(page, () => S.libId), 'squat');
+  await ev(page, () => { S.tab = 'progress'; S.libId = null; render(); });
+  /* weekly working sets: 6 weeks of data (no bars before the first workout), the block-1 deload week marked */
+  const wk = await ev(page, () => weeklySets(S.history, Date.now()));
+  assert.equal(wk.length, 6); assert.deepEqual(wk.map((w) => w.deload), [false, false, false, false, true, false]);
+  assert.equal(wk[0].sets, await ev(page, () => S.history.filter((w) => w.date < Date.parse('2026-11-08T00:00:00+02:00')).reduce((a, w) => a + w.items.reduce((b, i) => b + i.sets.length, 0), 0)));
+  assert.equal(await page.locator('[data-k="weeklysets"] rect[fill="url(#dlhatch)"]').count(), 1);
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test('stalled exercise note: no gain over 4 sessions → named, with what the workout screen offers', { skip }, async () => {
+  const { page, ctx } = await app();
+  for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { await goTo(page, at(WEEKS[k][i])); await log(page, i, { w: 40, r: 8 }); }
+  const n = await ev(page, () => coachNotes(S.history, Date.parse('2026-11-27T12:00:00+02:00')));
+  assert.ok(n.some((x) => x.k === 'stall'), JSON.stringify(n));
+  await ctx.close();
+});
+
+/* ---------------- typography ---------------- */
+test('one font: the iPhone system font, no web-font request; the Live Activity uses the default system design', () => {
+  const html = readFileSync(join(PUBLIC, 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic|IBM Plex|@font-face/);
+  assert.match(html, /--font: -apple-system, BlinkMacSystemFont, "SF Pro Text"/); assert.match(html, /--font-d: var\(--font\);/);
+  const fams = [...html.matchAll(/font-family:\s*([^;"]+)/g)].map((m) => m[1].trim());
+  assert.ok(fams.every((f) => /^var\(--font(-d)?(, var\(--font\))?\)$/.test(f)), fams.join(' | '));
+  const swift = readFileSync(join(IOS, 'WorkoutActivity', 'WorkoutLiveActivity.swift'), 'utf8');
+  assert.doesNotMatch(swift, /design:\s*\.rounded|\.custom\(/);
+});
+test('the app loads no font from the network', { skip }, async () => {
+  const ctx = await browser.newContext(); const page = await ctx.newPage(); const reqs = [];
+  page.on('request', (r) => reqs.push(r.url())); await page.goto(cur.url, { waitUntil: 'load' }); await page.waitForTimeout(800);
+  assert.deepEqual(reqs.filter((u) => !u.startsWith(cur.url)), []);
+  const fam = await page.evaluate(() => getComputedStyle(document.body).fontFamily); assert.match(fam, /^-apple-system/);
+  await ctx.close();
+});
+
+/* ---------------- backward compatibility (build 18) ---------------- */
+test('build 1.0 (18) data loads unchanged: records byte-identical, settings, program position, block week, the open workout', { skip }, async () => {
+  const fx = JSON.parse(readFileSync(new URL('./fixtures/build18-storage.json', import.meta.url), 'utf8'));
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Jerusalem' });
+  await ctx.addInitScript((st) => { if (localStorage.getItem('__fixture')) return; for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v); localStorage.setItem('__fixture', '1'); }, fx.storage);
+  const n = new FakeNative();
+  const { page, errors } = await openApp(browser, cur.url, { context: ctx, time: fx.at + 15 * 60000, native: n, onboard: false });
+  await tick(page, 3500);
+  const now = await page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
+  assert.equal(now['ironlog.v2.records'], fx.storage['ironlog.v2.records'], 'records byte-identical after opening, rendering and saving state');
+  assert.deepEqual(JSON.parse(now['ironlog.v2.state']).data, JSON.parse(fx.storage['ironlog.v2.state']).data, 'settings and program position unchanged (no new keys)');
+  assert.deepEqual(JSON.parse(now['ironlog.v2.draft']), JSON.parse(fx.storage['ironlog.v2.draft']), 'the open workout is unchanged');
+  const s = await ev(page, () => ({ week: S.week, blockId: S.blockId, prog: S.prog, history: S.history.length, next: nextPlan().si, draftItems: S.workout && S.workout.items.length,
+    first: S.workout && S.workout.items[0].sets[0], lang: S.lang, machStep: S.machStep, rest: S.rest.iso, note: S.notes.highrow, bw: S.bodyWeight.length, stepEx: S.stepEx }));
+  assert.deepEqual({ week: s.week, blockId: s.blockId, prog: s.prog, history: s.history, next: s.next, draftItems: s.draftItems }, fx.meta);
+  assert.equal(s.first.w, 62.5); assert.equal(s.first.done, true); assert.equal(s.lang, 'he');
+  assert.deepEqual(s.machStep, { tbarrow: 2.5, mlatraise: 1.25 }); assert.equal(s.rest, 105); assert.equal(s.note, 'מושב 4'); assert.equal(s.bw, 1); assert.equal(s.stepEx, undefined);
+  /* every screen opens on the old data */
+  for (const tab of ['today', 'program', 'progress', 'history', 'settings']) await ev(page, (tb) => { S.tab = tb; render(); }, tab);
+  await ev(page, () => { S.workoutOpen = true; render(); });
+  /* finishing the open workout adds one record and changes none of the old ones; the export carries all of them */
+  await ev(page, () => { S.workout.items.forEach((it) => it.sets.forEach((q) => { if (!q.done) { q.w = q.w || 20; q.done = true; } })); finishWorkout(); render(); });
+  const recs = JSON.parse(await page.evaluate(() => localStorage.getItem('ironlog.v2.records'))).recs; const old = JSON.parse(fx.storage['ironlog.v2.records']).recs;
+  assert.equal(Object.keys(recs).length, Object.keys(old).length + 1);
+  for (const [id, r] of Object.entries(old)) assert.deepEqual(recs[id], r, `record ${id} unchanged`);
+  assert.equal(await ev(page, () => exportPayload().workouts.length), Object.keys(old).length + 1);
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test('rollback stays possible: build 18 opens data written by this build (records and settings)', { skip: skip || (html18() ? false : 'build 18 (8704725) not in this clone') }, async () => {
+  const fx = JSON.parse(readFileSync(new URL('./fixtures/build18-storage.json', import.meta.url), 'utf8'));
+  const both = { b18: html18(), now: readFileSync(join(PUBLIC, 'index.html'), 'utf8') };
+  const { testSites } = await import('./helpers.mjs'); const root = await serve(testSites(both));
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Jerusalem' });
+  await ctx.addInitScript((st) => { if (localStorage.getItem('__fixture')) return; for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v); localStorage.setItem('__fixture', '1'); }, fx.storage);
+  const a = await openApp(browser, root.url + 'now/', { context: ctx, time: fx.at + 15 * 60000, onboard: false });
+  await ev(a.page, () => { S.stepEx = { squat: { kg: 2.5 } }; S.workout.items.forEach((it) => it.sets.forEach((q) => { q.w = q.w || 20; q.done = true; })); finishWorkout(); S.summary = null; render(); });
+  const written = await a.page.evaluate(() => localStorage.getItem('ironlog.v2.records'));
+  const b = await openApp(browser, root.url + 'b18/', { context: ctx, time: fx.at + 30 * 60000, onboard: false });
+  const r = await ev(b.page, () => ({ n: S.history.length, week: S.week, prog: S.prog, machStep: S.machStep }));
+  assert.equal(r.n, fx.meta.history + 1); assert.equal(r.prog, 4); assert.deepEqual(r.machStep, { tbarrow: 2.5, mlatraise: 1.25 });
+  assert.equal(await b.page.evaluate(() => localStorage.getItem('ironlog.v2.records')), written, 'build 18 keeps the records as written');
+  assert.deepEqual(a.errors, []); assert.deepEqual(b.errors, []); await ctx.close(); await root.close();
+});
