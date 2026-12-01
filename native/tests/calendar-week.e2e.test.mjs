@@ -164,7 +164,7 @@ test('a session that starts Saturday night and ends after midnight belongs to Sa
   await ctx.close();
 });
 
-test('accepting an early deload mid-week: deload starts now, the current week cannot end it, the next 4/4 week does', { skip }, async () => {
+test('accepting an early deload mid-week (4-day): deload starts now, lasts exactly one pass (each session once), then a new block; that week never counts', { skip }, async () => {
   const { page, ctx, errors } = await app();
   for (const [i, d] of W1.entries()) { await goTo(page, at(d)); await log(page, i, { w: 20, r: 12 }); }
   await goTo(page, at(W2[0])); await log(page, 0, { w: 20, r: 8 });
@@ -175,8 +175,16 @@ test('accepting an early deload mid-week: deload starts now, the current week ca
   assert.deepEqual(await block(page), { week: 5, blockId: 1, blockWk: '2026-12-06', earlyDeload: true });
   for (const [i, d] of [[2, W2[2]], [3, W2[3]]]) { await goTo(page, at(d)); assert.equal(await ev(page, (i) => { startWorkout(i); const x = S.workout.deload; S.workout = null; return x; }, i), true, 'rest of this week is deload'); await log(page, i); }
   assert.equal((await block(page)).week, 5, 'completing the current week does not end the deload');
-  for (const [i, d] of W3.entries()) { await goTo(page, at(d)); await log(page, i); }
-  assert.deepEqual(await block(page), { week: 1, blockId: 2, blockWk: '2026-12-13', earlyDeload: false }, 'the next complete week ends it: new block');
+  /* Phase Three: Upper B and Lower B done; Upper A next week is the 3rd deload session, Lower A the 4th → one full pass → new block */
+  await goTo(page, at(W3[0])); assert.equal(await ev(page, () => { startWorkout(0); const x = S.workout.deload; S.workout = null; return x; }), true); await log(page, 0);
+  assert.deepEqual(await block(page), { week: 5, blockId: 1, blockWk: '2026-12-06', earlyDeload: true }, '3 of 4 sessions: still the deload');
+  await goTo(page, at(W3[1])); await log(page, 1);
+  assert.deepEqual(await block(page), { week: 1, blockId: 2, blockWk: '2026-12-13', earlyDeload: false }, 'the 4th distinct deload session ends it: new block, this week never counts');
+  for (const [i, d] of [[2, W3[2]], [3, W3[3]]]) { await goTo(page, at(d)); assert.equal(await ev(page, (i) => { startWorkout(i); const x = S.workout.deload; S.workout = null; return x; }, i), false, 'the rest of the week is block week 1'); await log(page, i); }
+  assert.deepEqual(await block(page), { week: 1, blockId: 2, blockWk: '2026-12-13', earlyDeload: false }, 'completing that week (4/4) does not move the block');
+  const W4 = ['2026-12-20', '2026-12-21', '2026-12-23', '2026-12-24'];
+  for (const [i, d] of W4.entries()) { await goTo(page, at(d)); await log(page, i); }
+  assert.deepEqual(await block(page), { week: 2, blockId: 2, blockWk: '2026-12-20', earlyDeload: false }, 'counting resumes the next week');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

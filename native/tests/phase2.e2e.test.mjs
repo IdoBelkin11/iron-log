@@ -2,8 +2,9 @@
  *  - set delete (swipe → Delete, Hebrew and English) with a 6 s Undo; counts, progress, Live Activity; deleted sets are not saved;
  *  - the per-exercise weight step (chip in the Weight column): + and −, entered/saved weights untouched, saved and exported,
  *    the suggested jump follows it, defaults unchanged;
- *  - the 4-day program: Lower A adds 3 leg-extension sets after the RDL, Lower B starts with its 3 leg-extension sets
- *    (quads 9 direct sets a week); never twice in one workout; 3-day and 5-day unchanged; rotation, blocks and deload unchanged;
+ *  - the 4-day program as changed in Phase Three (1 Dec 2026): Lower A squat 4 sets, its leg extension after the RDL, the lying leg curl;
+ *    Lower B leg extension 4 sets first (quads 11 direct sets a week); never twice in one workout; 3-day and 5-day unchanged;
+ *    rotation, blocks and deload unchanged;
  *  - completion: one PR per exercise, the factual headline order, "vs last time", deload/re-entry without comparisons, confetti rule;
  *  - live PR badge; Coach notes with too little and with enough data; exercise list; weekly working sets (deload marked);
  *  - one font (system), no web-font request; the Live Activity uses the same system font design;
@@ -43,18 +44,18 @@ const WEEKS = [['2026-11-01', '2026-11-02', '2026-11-04', '2026-11-05'], ['2026-
 const html18 = () => { try { return execFileSync('git', ['-C', REPO, 'show', '8704725:public/index.html'], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return null; } };
 
 /* ---------------- program ---------------- */
-test('4-day program: Lower A adds 3 leg-extension sets after the RDL; Lower B starts with its 3; 3-day and 5-day unchanged', { skip }, async () => {
+test('4-day program (Phase Three): Lower A squat 4 + leg extension after the RDL + lying curl; Lower B leg extension 4 first; 3-day and 5-day unchanged', { skip }, async () => {
   const { page, ctx, errors } = await app();
   const p = await ev(page, () => ({
     la: PROGRAMS[4].sessions[1].items.map((i) => `${i.ex}:${i.sets}:${i.reps}`), lb: PROGRAMS[4].sessions[3].items.map((i) => `${i.ex}:${i.sets}:${i.reps}`),
     ua: PROGRAMS[4].sessions[0].items.map((i) => `${i.ex}:${i.sets}`), ub: PROGRAMS[4].sessions[2].items.map((i) => `${i.ex}:${i.sets}`),
     total: PROGRAMS[4].total, sets: PROGRAMS[4].sessions.map(sessSets), min: PROGRAMS[4].sessions.map((s) => sessMinutes(S, s)),
     quads: plannedSplit(4).d.quads, five: JSON.stringify(PROGRAMS[5]), three: JSON.stringify(PROGRAMS[3]) }));
-  assert.deepEqual(p.la, ['squat:3:5–8', 'rdl:3:6–10', 'legext:3:10–15', 'hipadd:3:10–15', 'seatcurl:3:8–12', 'calf:4:8–12', 'crunch:3:10–15']);
-  assert.deepEqual(p.lb, ['legext:3:10–15', 'lyingcurl:3:8–12', 'hipabd:3:10–15', 'seatcurl:3:8–12', 'seatcalf:4:10–15', 'hlr:3:10–15']);
+  assert.deepEqual(p.la, ['squat:4:5–8', 'rdl:3:6–10', 'legext:3:10–15', 'hipadd:3:10–15', 'lyingcurl:3:8–12', 'calf:4:8–12', 'crunch:3:10–15']);
+  assert.deepEqual(p.lb, ['legext:4:10–15', 'hipabd:3:10–15', 'lyingcurl:3:8–12', 'calf:4:8–12', 'hlr:3:10–15']);
   assert.deepEqual(p.ub.filter((x) => x.startsWith('vbarpush')), ['vbarpush:2'], 'Upper B keeps its straight-bar pushdown');
-  assert.equal(p.total, 87); assert.deepEqual(p.sets, [24, 22, 22, 19]); assert.equal(p.quads, 9, '9 direct quad sets a week (squat 3 + leg extension 3 + 3)');
-  assert.deepEqual(p.min, [79, 74, 68, 51]);
+  assert.equal(p.total, 86); assert.deepEqual(p.sets, [24, 23, 22, 17]); assert.equal(p.quads, 11, '11 direct quad sets a week (squat 4 + leg extension 3 + 4)');
+  assert.deepEqual(p.min, [79, 78, 68, 46]);
   const old = html18();
   if (old) {   /* the 3-day and 5-day programs are exactly those of build 18 */
     const s18 = await serve(testSite(old)); const c18 = await browser.newContext();
@@ -67,7 +68,7 @@ test('4-day program: Lower A adds 3 leg-extension sets after the RDL; Lower B st
   /* the workout itself */
   await goTo(page, at('2026-11-30'));
   const w = await ev(page, () => { startWorkout(1); return S.workout.items.map((i) => `${i.id}:${i.sets.length}`); });
-  assert.deepEqual(w, ['squat:3', 'rdl:3', 'legext:3', 'hipadd:3', 'seatcurl:3', 'calf:4', 'crunch:3']);
+  assert.deepEqual(w, ['squat:4', 'rdl:3', 'legext:3', 'hipadd:3', 'lyingcurl:3', 'calf:4', 'crunch:3']);
   await ev(page, () => { S.workout = null; render(); });
   assert.deepEqual(errors, []); await ctx.close();
 });
@@ -79,8 +80,8 @@ test('the added leg extension is never done twice: squat slot swapped (next bloc
   const a = await ev(page, () => { S.slotSwap.squat = 'legext'; const s = PROGRAMS[4].sessions[1]; startWorkout(1);
     const r = { ids: S.workout.items.map((i) => i.id), min: sessMinutes(S, s), sets: sessSets(s), quads: muscleSplit(s.items.filter((i) => !dupSlot(S, s, i)).map((i) => [slotExercise(S, i.ex).id, i.sets])).d.quads };
     S.workout = null; delete S.slotSwap.squat; render(); return r; });
-  assert.deepEqual(a.ids, ['legext', 'rdl', 'hipadd', 'seatcurl', 'calf', 'crunch']); assert.equal(a.ids.filter((x) => x === 'legext').length, 1);
-  assert.equal(a.min, 57); assert.equal(a.sets, 19); assert.equal(a.quads, 3);
+  assert.deepEqual(a.ids, ['legext', 'rdl', 'hipadd', 'lyingcurl', 'calf', 'crunch']); assert.equal(a.ids.filter((x) => x === 'legext').length, 1);
+  assert.equal(a.min, 60); assert.equal(a.sets, 20); assert.equal(a.quads, 4);
   /* in the open workout: the squat swapped to the leg extension → the added slot steps aside; swapped back → it returns */
   await ev(page, () => { startWorkout(1); S.workout.cur = 0; render(); });
   await click(page, '[data-a="sheet"][data-v="swap"]'); await click(page, '[data-a="swap-pick"][data-v="legext"]');
@@ -88,7 +89,7 @@ test('the added leg extension is never done twice: squat slot swapped (next bloc
   assert.deepEqual(st.slice(0, 3), ['legext:', 'rdl:', 'null:dup']);
   await click(page, '[data-a="sheet"][data-v="swap"]'); await click(page, '[data-a="swap-pick"][data-v="squat"]');
   st = await ev(page, () => S.workout.items.map((i) => `${i.id}:${i.sets.length}`));
-  assert.deepEqual(st.slice(0, 3), ['squat:3', 'rdl:3', 'legext:3']);
+  assert.deepEqual(st.slice(0, 3), ['squat:4', 'rdl:3', 'legext:3']);
   await ev(page, () => { S.workout = null; render(); });
   assert.deepEqual(errors, []); await ctx.close();
 });
@@ -187,37 +188,41 @@ test('weight step per exercise: chip → sheet, + and − use it, entered weight
   await goTo(page, at('2026-11-30'));
   await ev(page, () => { S.comfort.squat = { st: 'ok', since: 0 }; S.comfort.legext = { st: 'ok', since: 0 }; persist(); });   /* past the squat's comfort introduction */
   await ev(page, () => { startWorkout(1); S.workout.cur = 0; S.workout.items[0].sets.forEach((s, i) => { s.w = 100 + i; }); render(); });   /* squat (barbell, lower body) */
-  assert.equal((await page.locator('[data-k="stepchip"]').textContent()).trim(), '±5', 'default kept: 5 kg for lower-body barbell');
-  await click(page, '[data-a="w+"][data-i="0"]'); assert.equal(await ev(page, () => S.workout.items[0].sets[0].w), 105);
+  assert.equal((await page.locator('[data-k="stepchip"]').textContent()).trim(), '±2.5', 'Phase Three: the back squat has its own default, 2.5 kg');
+  await click(page, '[data-a="w+"][data-i="0"]'); assert.equal(await ev(page, () => S.workout.items[0].sets[0].w), 102.5);
   await click(page, '[data-k="stepchip"]');
   const opts = await page.locator('[data-k="stepopts"] [data-a="step-set"]').evaluateAll((b) => b.map((x) => x.dataset.v));
   assert.deepEqual(opts, ['0.5', '1', '1.25', '2', '2.5', '5']);
-  await click(page, '[data-a="step-set"][data-v="2.5"]');
-  assert.deepEqual(await ev(page, () => S.workout.items[0].sets.map((s) => s.w)), [105, 101, 102], 'changing the step never changes an entered weight');
+  assert.equal(await page.locator('[data-k="stepopts"] [data-a="step-set"][data-v="2.5"] .stepdef').count(), 1, '2.5 is marked as the default');
+  await click(page, '[data-a="step-set"][data-v="5"]');
+  assert.deepEqual(await ev(page, () => S.workout.items[0].sets.map((s) => s.w)), [102.5, 101, 102, 103], 'changing the step never changes an entered weight');
   await click(page, '[data-a="w+"][data-i="1"]'); await click(page, '[data-a="w-"][data-i="2"]');
-  assert.deepEqual(await ev(page, () => S.workout.items[0].sets.map((s) => s.w)), [105, 103.5, 99.5]);
-  assert.equal((await page.locator('[data-k="stepchip"]').textContent()).trim(), '±2.5');
+  assert.deepEqual(await ev(page, () => S.workout.items[0].sets.map((s) => s.w)), [102.5, 106, 97, 103]);   /* four squat sets in Lower A */
+  assert.equal((await page.locator('[data-k="stepchip"]').textContent()).trim(), '±5');
   /* saved with the settings, exported with the backup, back after a reload; other exercises keep their defaults */
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ironlog.v2.state')).data.stepEx);
-  assert.deepEqual(saved, { squat: { kg: 2.5 } });
-  assert.deepEqual(await ev(page, () => exportPayload().state.stepEx), { squat: { kg: 2.5 } });
+  assert.deepEqual(saved, { squat: { kg: 5 } });
+  assert.deepEqual(await ev(page, () => exportPayload().state.stepEx), { squat: { kg: 5 } });
   assert.equal(await ev(page, () => incKg(S, 'rdl')), 5); assert.equal(await ev(page, () => incKg(S, 'stchest')), 2);
   await page.reload(); await tick(page, 1500);
-  assert.equal(await ev(page, () => incKg(S, 'squat')), 2.5, 'kept after a relaunch');
-  /* the suggested jump follows the step: top of the range on every set → +2.5 (not +5) next time */
+  assert.equal(await ev(page, () => incKg(S, 'squat')), 5, 'kept after a relaunch');
+  /* the suggested jump follows the step: top of the range on every set → +5 (the person's step) next time */
   await ev(page, () => { S.workout = null; render(); });
   await log(page, 1, { ex: { squat: { w: 100, r: 8 } } });
   const sug = await ev(page, () => { startWorkout(1); const s = S.workout.items[0].sug; S.workout = null; return s; });
-  assert.equal(sug.code, 'up'); assert.equal(sug.w, 102.5);
-  /* reset to the default; lb has its own step and options */
+  assert.equal(sug.code, 'up'); assert.equal(sug.w, 105);
+  /* reset to the default (2.5 kg) → the jump is +2.5; lb has its own step (default 5 lb) and options */
   await ev(page, () => { startWorkout(1); S.workout.cur = 0; render(); });
   await click(page, '[data-k="stepchip"]'); await click(page, '[data-a="step-clear"]');
-  assert.equal(await ev(page, () => incKg(S, 'squat')), 5); assert.equal(await ev(page, () => S.stepEx && S.stepEx.squat), undefined);
-  await ev(page, () => { S.unit = 'lb'; render(); }); await click(page, '[data-k="stepchip"]');
+  assert.equal(await ev(page, () => incKg(S, 'squat')), 2.5); assert.equal(await ev(page, () => S.stepEx && S.stepEx.squat), undefined);
+  assert.equal(await ev(page, () => S.workout.items[0].sug.w), 102.5, 'default step: +2.5 kg');
+  await ev(page, () => { S.unit = 'lb'; render(); });
+  assert.ok(Math.abs(await ev(page, () => incKg(S, 'squat')) - 5 / 2.2046226218) < 1e-9, 'lb default: 5 lb');
+  await click(page, '[data-k="stepchip"]');
   assert.deepEqual(await page.locator('[data-k="stepopts"] [data-a="step-set"]').evaluateAll((b) => b.map((x) => x.dataset.v)), ['1', '2.5', '5', '10']);
-  await click(page, '[data-a="step-set"][data-v="5"]');
-  assert.ok(Math.abs(await ev(page, () => incKg(S, 'squat')) - 5 / 2.2046226218) < 1e-9); assert.deepEqual(await ev(page, () => S.stepEx.squat), { lb: 5 });
-  await ev(page, () => { S.unit = 'kg'; render(); }); assert.equal(await ev(page, () => incKg(S, 'squat')), 5, 'kg default untouched by the lb choice');
+  await click(page, '[data-a="step-set"][data-v="10"]');
+  assert.ok(Math.abs(await ev(page, () => incKg(S, 'squat')) - 10 / 2.2046226218) < 1e-9); assert.deepEqual(await ev(page, () => S.stepEx.squat), { lb: 10 });
+  await ev(page, () => { S.unit = 'kg'; render(); }); assert.equal(await ev(page, () => incKg(S, 'squat')), 2.5, 'kg default untouched by the lb choice');
   /* a machine keeps its machine step (machStep), as before */
   await ev(page, () => { S.workout.cur = 3; render(); });   /* hip adduction machine */
   await click(page, '[data-k="stepchip"]'); await click(page, '[data-a="step-set"][data-v="1.25"]');
@@ -242,8 +247,8 @@ test('completion: PR once per exercise, headline order, vs last time, deload wit
   assert.equal(r.head, null); assert.ok(r.cmp.every((c) => c.k === 'same')); assert.equal(r.celebrate, false);
   /* Lower A: +2 reps on two exercises, heavier on one → PR first; one PR row per exercise */
   await goTo(page, at(WEEKS[1][1]));
-  r = await log(page, 1, { w: 50, r: 8, ex: { rdl: { w: 52.5, r: 8 }, hipadd: { w: 50, r: 10 }, seatcurl: { w: 50, r: 10 } } });
-  assert.equal(r.head.main.k, 'prN'); assert.equal(r.head.main.n, 3); assert.deepEqual(r.prs.map((p) => p.id).sort(), ['hipadd', 'rdl', 'seatcurl']);
+  r = await log(page, 1, { w: 50, r: 8, ex: { rdl: { w: 52.5, r: 8 }, hipadd: { w: 50, r: 10 }, lyingcurl: { w: 50, r: 10 } } });
+  assert.equal(r.head.main.k, 'prN'); assert.equal(r.head.main.n, 3); assert.deepEqual(r.prs.map((p) => p.id).sort(), ['hipadd', 'lyingcurl', 'rdl']);
   assert.deepEqual(r.prs.find((p) => p.id === 'rdl'), { id: 'rdl', w: 52.5, r: 8 });
   const k = Object.fromEntries(r.cmp.map((c) => [c.id, c.k]));
   assert.equal(k.rdl, 'upW'); assert.equal(k.hipadd, 'upR'); assert.equal(k.squat, 'same');

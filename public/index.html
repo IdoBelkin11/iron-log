@@ -735,7 +735,7 @@ ex('ohtri', { v1: true, he: 'פשיטת מרפקים מעל הראש בכבל', 
   cue: { en: 'Upper arms beside the ears, elbows bent past 90° → near lockout', he: 'זרועות ליד האוזניים, מרפקים כפופים מעבר ל־90° ← כמעט נעילה' }, avoid: { en: 'Elbows flaring, lower back arching', he: 'מרפקים נפתחים, קשת בגב התחתון' } });
 A('inccurl', { note: { en: 'Dumbbells on an incline bench; stretch comes from the arm hanging back', he: 'משקולות על ספסל משופע; המתיחה נוצרת מהזרוע התלויה לאחור' }, v1: true, he: 'כפיפת מרפקים בשיפוע עם משקולות יד', en: 'Incline DB curl', cls: 'iso', zero: true, inc: 'db', rc: 'iso', rir: '1 (last 0)', mus: [['biceps'], []], alts: [],
   cue: { en: 'Arms hanging behind the torso line, palms forward → forearms near vertical', he: 'ידיים תלויות מאחורי קו הגוף, כפות קדימה ← אמות כמעט אנכיות' }, avoid: { en: 'Upper arm swinging forward', he: 'הזרוע נעה קדימה' } });
-ex('squat', { v1: true, he: 'סקוואט אחורי עם מוט', en: 'Barbell back squat', cls: 'bb', zero: false, inc: 'bbL', rc: 'heavy', rir: '2', mus: [['quads', 'glutes'], []], alts: ['legext', 'smithff', 'goblet', 'smithsquat'], altsKnee: ['pendsquat', 'hack', 'lunge', 'smithsplit', 'bss'],
+ex('squat', { v1: true, he: 'סקוואט אחורי עם מוט', en: 'Barbell back squat', cls: 'bb', zero: false, inc: 'bbL', step: { kg: 2.5, lb: 5 }, rc: 'heavy', rir: '2', mus: [['quads', 'glutes'], []], alts: ['legext', 'smithff', 'goblet', 'smithsquat'], altsKnee: ['pendsquat', 'hack', 'lunge', 'smithsplit', 'bss'],
   cue: { en: 'Bar on the traps, toes out 15–30° → hip crease below the top of the knee', he: 'מוט על הטרפזים, אצבעות החוצה 15–30° ← קפל הירך מתחת לחלק העליון של הברך' }, avoid: { en: 'Knees caving in, heels lifting, hips shooting up first', he: 'ברכיים קורסות פנימה, עקבים מתרוממים, אגן עולה ראשון' } });
 ex('rdl', { v1: true, he: 'דדליפט רומני', en: 'Romanian deadlift', cls: 'bb', zero: false, inc: 'bbL', rc: 'mid', rir: '2', mus: [['hams'], ['glutes']], alts: ['dbrdl', 'smithrdl'],
   cue: { en: 'Standing, soft knees → hips back to a hamstring stretch (bar near mid-shin), spine neutral', he: 'בעמידה, ברכיים רכות ← אגן לאחור עד מתיחה בירך האחורית (מוט באמצע השוק), גב ניטרלי' }, avoid: { en: 'Rounding the back, squatting it, bar drifting forward', he: 'גב מעוגל, הפיכה לסקוואט, המוט מתרחק מהרגליים' } });
@@ -979,6 +979,7 @@ const HISTORY_ONLY_IDS = ['deadlift','hipthrust'];
 /* Slot notes from the proposal's session tables (the "Notes" column). */
 const NOTES = {
   depth: { en: 'Box or safety pins at a comfortable depth', he: 'ארגז או פיני בטיחות בעומק נוח' },
+  depthPar: { en: 'At least parallel; deeper if your spine stays neutral. Safety pins just below your bottom position', he: 'לפחות עד מקביל, ועמוק יותר כל עוד הגב נשאר ניטרלי. פיני הבטיחות מעט מתחת לנקודה התחתונה שלך' },
   lockout: { en: 'Full lockout', he: 'נעילה מלאה' },
   rdl: { en: 'Deep hamstring stretch, soft knees', he: 'מתיחה עמוקה בירך האחורית, ברכיים רכות' },
   pauseTop: { en: '1 s pause at the top', he: 'עצירה של שנייה למעלה' },
@@ -995,30 +996,38 @@ const PAIR_SETUP = { dualCable: { en: 'One dual cable station: rope on the high 
   he: 'עמדת כבלים כפולה: חבל בגלגלת העליונה בצד אחד, ידית בגלגלת התחתונה בצד השני. מכוונים פעם אחת, ובין הסטים לא משנים כלום. אם פנוי רק כבל אחד, עושים אחד אחרי השני.' } };
 const I = (ex, sets, reps, o) => Object.assign({ ex, sets, reps, pair: null, drop: false, gated: false, avail: false }, o || {});
 const SESS_U = (fly) => [I('lyingchest',3,'5–8'), I('pullup',3,'5–8'), I('plshpress',3,'6–10',{n:'backPad'}), I('tbarrow',3,'6–10'), I('mlatraise',4,'10–15',{drop:true}), ...(fly ? [I('pecdeck',2,'8–12',{n:'flySqueeze'})] : []), I('vbarpush',3,'8–12'), I('baycurl',3,'8–12')];
-/* four = the 4-day program (Phase Two, approved 30 Nov 2026): Lower A adds 3 sets of the reclined leg extension after the RDL, and Lower B
-   starts with its leg extension (same 3 sets), so quads get 3 + 3 direct sets beside the squat. The 5-day Lower/Legs keep the original order.
-   dedupe: the added Lower A slot is left out whenever another slot of the same session already does the leg extension (the squat slot
+/* The 5-day Lower and Legs sessions (unchanged since build 18). */
+const SESS_L = () => [I('squat',3,'5–8',{gated:true,swapAs:{legext:{reps:'8–12'}},n:'depth'}), I('rdl',3,'6–10'), I('hipadd',3,'10–15'), I('seatcurl',3,'8–12'), I('calf',4,'8–12'), I('crunch',3,'10–15')];
+const SESS_LG = () => [I('lyingcurl',3,'8–12'), I('legext',3,'10–15',{gated:true,n:'pauseTop'}), I('hipabd',3,'10–15'), I('seatcurl',3,'8–12',{rir:'1–2'}), I('seatcalf',4,'10–15'), I('hlr',3,'10–15')];
+/* The 4-day Lower A and Lower B (Phase Three, approved 1 Dec 2026), defined on their own so the 3-day and 5-day programs stay exactly as they were.
+   Lower A: back squat 4 sets (was 3) with the depth note "at least parallel", the lying leg curl in place of the seated leg curl.
+   Lower B: leg extension 4 sets (was 3), then hip abduction, the lying leg curl, the standing calf raise 4 × 8–12 (in place of the seated
+   calf raise; the same rep range as in Lower A, so both sessions progress it alike) and the hanging leg raise. The seated leg curl slot is gone.
+   dedupe: Lower A's leg extension is left out whenever another slot of the same session already does the leg extension (the squat slot
    swapped or falling back to it), so the exercise is never done twice in one workout. */
-const SESS_L = (four) => [I('squat',3,'5–8',{gated:true,swapAs:{legext:{reps:'8–12'}},n:'depth'}), I('rdl',3,'6–10'), ...(four ? [I('legext',3,'10–15',{gated:true,n:'pauseTop',dedupe:true})] : []), I('hipadd',3,'10–15'), I('seatcurl',3,'8–12'), I('calf',4,'8–12'), I('crunch',3,'10–15')];
-const SESS_LG = (four) => { const le = I('legext',3,'10–15',{gated:true,n:'pauseTop'}); const rest = [I('hipabd',3,'10–15'), I('seatcurl',3,'8–12',{rir:'1–2'}), I('seatcalf',4,'10–15'), I('hlr',3,'10–15')];
-  return four ? [le, I('lyingcurl',3,'8–12'), ...rest] : [I('lyingcurl',3,'8–12'), le, ...rest]; };
+const SESS_LA4 = () => [I('squat',4,'5–8',{gated:true,swapAs:{legext:{reps:'8–12'}},n:'depthPar'}), I('rdl',3,'6–10'), I('legext',3,'10–15',{gated:true,n:'pauseTop',dedupe:true}), I('hipadd',3,'10–15'), I('lyingcurl',3,'8–12'), I('calf',4,'8–12'), I('crunch',3,'10–15')];
+const SESS_LB4 = () => [I('legext',4,'10–15',{gated:true,n:'pauseTop'}), I('hipabd',3,'10–15'), I('lyingcurl',3,'8–12'), I('calf',4,'8–12'), I('hlr',3,'10–15')];
 const MIF_L = { squat: { legext: 57, drop: 49 }, hipadd: { drop: 59 } };
-/* Lower A with the added leg extension (about 8 min: 3 sets, 1:30 rest, the same cost as in Lower B, where dropping it saves 8 min) */
-const MIF_LA = { squat: { legext: 65, drop: 57 }, hipadd: { drop: 67 }, legext: { drop: 66 } };
+/* 4-day session times (minutes), with the same per-set costs as the earlier estimates: a squat working set about 4 min (3:00 rest),
+   a leg-extension or leg-curl set about 2.7 min (1:30 rest), a hip-machine or calf set about 2 min (1:00 rest).
+   Lower A: 74 + 1 squat set (4) = 78; seated → lying leg curl, same sets and rest, ±0.
+   Lower B: 51 + 1 leg-extension set (2.7) − the seated leg curl (8) = 46; seated → standing calf raise, same sets and rest, ±0. */
+const MIF_LA = { squat: { legext: 68, drop: 57 }, hipadd: { drop: 71 }, legext: { drop: 70 } };
 const MIF_LG = { legext: { drop: 43 }, hipabd: { drop: 45 } };
+const MIF_LB = { legext: { drop: 35 }, hipabd: { drop: 40 } };
 const PROGRAMS = {
   5: { he: '5 ימים', en: '5 days', week: { he: 'א׳ עליון · ב׳ תחתון · ד׳ דחיפה · ה׳ משיכה · ו׳ רגליים', en: 'Sun Upper · Mon Lower · Wed Push · Thu Pull · Fri Legs' }, total: 96, sessions: [
     { id: 'U', he: 'פלג גוף עליון', en: 'Upper', min: 74, items: SESS_U(false) },
-    { id: 'L', he: 'פלג גוף תחתון', en: 'Lower', min: 66, minIf: MIF_L, items: SESS_L(false) },
+    { id: 'L', he: 'פלג גוף תחתון', en: 'Lower', min: 66, minIf: MIF_L, items: SESS_L() },
     { id: 'Pu', he: 'דחיפה', en: 'Push', min: 53, items: [I('incline',3,'6–10',{n:'fullStretch'}), I('stchest',3,'6–10'), I('mlatraise',4,'10–15',{drop:true}), I('vbarpush',2,'8–12'), I('pecdeck',3,'8–12'), I('skull',2,'8–12')] },
     { id: 'Pl', he: 'משיכה', en: 'Pull', min: 56, items: [I('npulldown',3,'6–10',{n:'closeGrip'}), I('highrow',3,'8–12'), I('sapulldown',2,'10–12',{n:'latIso'}), I('mpreacher',2,'8–12'), I('cablerdf',3,'10–15'), I('hammer',2,'8–12'), I('shrug',2,'10–15'), I('wristcurl',2,'12–20')] },
-    { id: 'Lg', he: 'רגליים', en: 'Legs', min: 51, minIf: MIF_LG, items: SESS_LG(false) }
+    { id: 'Lg', he: 'רגליים', en: 'Legs', min: 51, minIf: MIF_LG, items: SESS_LG() }
   ] },
-  4: { he: '4 ימים', en: '4 days', week: { he: 'א׳ עליון A · ב׳ תחתון A · ד׳ עליון B · ה׳ תחתון B', en: 'Sun Upper A · Mon Lower A · Wed Upper B · Thu Lower B' }, total: 87, sessions: [
+  4: { he: '4 ימים', en: '4 days', week: { he: 'א׳ עליון A · ב׳ תחתון A · ד׳ עליון B · ה׳ תחתון B', en: 'Sun Upper A · Mon Lower A · Wed Upper B · Thu Lower B' }, total: 86, sessions: [
     { id: 'UA', he: 'עליון A', en: 'Upper A', min: 79, items: SESS_U(true) },
-    { id: 'LA', he: 'תחתון A', en: 'Lower A', min: 74, minIf: MIF_LA, items: SESS_L(true) },
+    { id: 'LA', he: 'תחתון A', en: 'Lower A', min: 78, minIf: MIF_LA, items: SESS_LA4() },
     { id: 'UB', he: 'עליון B', en: 'Upper B', min: 68, items: [I('inclmpress',3,'6–10'), I('npulldown',3,'6–10'), I('stchest',3,'8–12'), I('highrow',3,'8–12'), I('mlatraise',4,'10–15',{drop:true}), I('cablerdf',2,'10–15'), I('mpreacher',2,'8–12'), I('vbarpush',2,'8–12')] },
-    { id: 'LB', he: 'תחתון B', en: 'Lower B', min: 51, minIf: MIF_LG, items: SESS_LG(true) }
+    { id: 'LB', he: 'תחתון B', en: 'Lower B', min: 46, minIf: MIF_LB, items: SESS_LB4() }
   ] },
   3: { he: '3 ימים', en: '3 days', week: { he: 'א׳ A · ג׳ B · ה׳ C · לפחות יום מנוחה בין אימונים', en: 'Sun A · Tue B · Thu C · at least one rest day between sessions' }, total: 68, sessions: [
     { id: 'A', he: 'גוף מלא A', en: 'Full Body A', min: 80, minIf: { squat: { legext: 70, drop: 60 } }, items: [I('squat',4,'5–8',{gated:true,swapAs:{legext:{reps:'8–12'}},n:'depth'}), I('lyingchest',4,'5–8'), I('tbarrow',4,'6–10'), I('seatcurl',3,'8–12'), I('mlatraise',3,'10–15',{drop:true}), I('vbarpush',2,'8–12',{n:'lockout'}), I('baycurl',2,'8–12')] },
@@ -1042,13 +1051,15 @@ function slotExercise(st, slotId) {
   return { id: null, why: 'none' };
 }
 /* Increment in kg for an exercise, or null when a machine's step hasn't been set yet (UP §7: set per machine on first use).
-   stepEx[id] = { kg, lb }: the person's own step for one free-weight / plate exercise, per unit (Phase Two). Machines keep machStep. */
+   stepEx[id] = { kg, lb }: the person's own step for one free-weight / plate exercise, per unit (Phase Two). Machines keep machStep.
+   e.step = { kg, lb }: an exercise's own default step, used before its class default (Phase Three: the back squat, 2.5 kg / 5 lb). */
 const stepOv = (st, id) => { const o = st.stepEx && st.stepEx[id]; const v = o && o[st.unit === 'lb' ? 'lb' : 'kg']; return typeof v === 'number' && v > 0 && isFinite(v) ? v : null; };
 function incKg(st, id) {
   const e = X[id];
   if (e.inc === 'none') return 0;
   if (e.inc === 'mach') return st.machStep[id] ?? null;
   const ov = stepOv(st, id); if (ov != null) return st.unit === 'lb' ? ov / KG_LB : ov;
+  if (e.step) return st.unit === 'lb' ? e.step.lb / KG_LB : e.step.kg;
   if (st.unit === 'lb') return st.incLb[e.inc] / KG_LB;
   return st.incKg[e.inc];
 }
@@ -1170,6 +1181,16 @@ function legacyPass(st) { const n = progLen(st); st.queue = ((st.queue || 0) + 1
 /* Early deload accepted: the deload starts with the next workout. The current training week cannot end it, so it runs until the
    next week that reaches 4/4 (at least one complete training week). */
 function startEarlyDeload(st, key) { st.week = 5; st.passLeft = progLen(st); st.earlyDeload = true; if (key && !(st.blockWk && st.blockWk >= key)) st.blockWk = key; }
+/* 4-day program only (Phase Three, approved 1 Dec 2026): an accepted early deload lasts exactly one pass, each of the four sessions done
+   once as a deload, as its message says. Then a new block starts at week 1. The calendar week in which it ends never counts as a block
+   week (its sessions were deloads); counting resumes the next week. The deload records of an early deload are those of the current
+   block (the offer never appears in week 5, so no scheduled deload shares the block). The 3-day and 5-day programs keep the earlier rule:
+   their early deload ends with the next calendar week that completes every session. */
+function earlyDeloadPassDone(st, hist) {
+  const n = PROGRAMS[4].sessions.length;
+  return new Set(hist.filter((w) => w.prog === 4 && w.deload && !w.demo && w.blockId === st.blockId).map((w) => w.si)).size >= n;
+}
+function endEarlyDeload(st, key) { st.week = 1; st.earlyDeload = false; if (key && !(st.blockWk && st.blockWk >= key)) st.blockWk = key; st.blockId++; applyPending(st); }
 /* Program switch (only with no active workout): the new program starts at its first session; the block week NUMBER carries on,
    and a fresh full pass of the new program completes that week. */
 function switchProgram(st, prog) { st.prog = prog; st.queue = 0; st.passLeft = progLen(st); st.progAt = { prog, at: Date.now() }; }   /* progAt: the rotation counts from here */
@@ -1317,7 +1338,7 @@ const T = {
     rirTable: 'RIR לפי שבוע בבלוק', techTitle: 'סופרסטים ודרופ סטים', ssGeneral: 'שני תרגילים לסירוגין. אחרי כל סט הטיימר ממתין לפחות חצי מזמן המנוחה שלך, ומספיק זמן כדי שהתרגיל השני יקבל את מלוא המנוחה שלו מאז הסט הקודם שלו. אם עמדה תפוסה, או אם תרגיל כבד ירד ב־2 חזרות או יותר מהפעם הקודמת, מבצעים אותם אחד אחרי השני.', wk: 'ש׳{n}',
     progressTitle: 'התקדמות', includesDemo: 'כולל אימוני הדגמה', verdict: 'מצב כללי (6 שבועות)', improving: 'בשיפור', holding: 'יציב', stalledW: 'עצירה',
     e1rmTitle: 'מגמת 1RM משוער', e1rmNote: 'אפלי על הסט הטוב בכל אימון, עד 10 חזרות. עיגול ריק = דילואד.', noData: 'אין עדיין מספיק נתונים.',
-    volTitle: 'סטים קשים לפי שריר (מחזור התוכנית האחרון)', volNote: 'מחזור אחד של כל האימונים = שבוע בבלוק. סטים שבוצעו, שריר משני 0.5. קו = מתוכנן, רקע = טווח 10–20. דילואד לא נכלל.', logged: 'בוצע', planned: 'מתוכנן', band: 'טווח יעד 10–20',
+    volTitle: 'סטים קשים לפי שריר (מחזור אחד של התוכנית)', volNote: 'האימון האחרון מכל אימון בתוכנית ב־14 הימים האחרונים. סטים שבוצעו, שריר משני 0.5. קו = מתוכנן למחזור אחד, רקע = טווח 10–20. חזרות ודילואד לא נכללים.', logged: 'בוצע', planned: 'מתוכנן', band: 'טווח יעד 10–20',
     consTitle: 'עקביות', consNote: 'אימונים בכל שבוע (א׳–ש׳) מול {n} מתוכננים', streak: 'שבועות ברצף שהתוכנית הושלמה: {n}', prTitle: 'שיאים אחרונים',
     histTitle: 'היסטוריה', setsN: '{n} סטים', back: 'חזרה', edit: 'עריכה', demoChip: 'הדגמה', deloadChip: 'דילואד',
     editTitle: 'תצוגה מקדימה של עריכה', editNote: 'עריכת היסטוריה שייכת לשלב 2 ואינה פעילה באב־הטיפוס. שום דבר כאן לא משתנה.', editHow: 'בגרסה המלאה: הקשה על סט פותחת עריכה. מחיקה ניתנת לשחזור 30 יום (תלוי בהחלטה E2).', closePreview: 'סגירת התצוגה',
@@ -1373,7 +1394,7 @@ const T = {
     rirTable: 'RIR by block week', techTitle: 'Supersets and drop sets', ssGeneral: 'Two exercises alternated. After each set the timer waits at least half your rest, and long enough that the partner gets its full prescribed rest since its own last set. If a station is busy, or a heavy lift falls 2+ reps below last time, do them one after the other.', wk: 'W{n}',
     progressTitle: 'Progress', includesDemo: 'Includes demo workouts', verdict: 'Overview (6 weeks)', improving: 'Improving', holding: 'Holding', stalledW: 'Stalled',
     e1rmTitle: 'Estimated 1RM trend', e1rmNote: 'Epley on each session’s best set of 10 reps or fewer. Hollow dot = deload.', noData: 'Not enough data yet.',
-    volTitle: 'Hard sets per muscle (last full program pass)', volNote: 'One pass through every session = one block week. Completed sets, secondary muscles 0.5. Line = planned, shading = the 10–20 band. Deloads excluded.', logged: 'Done', planned: 'Planned', band: 'Target band 10–20',
+    volTitle: 'Hard sets per muscle (one pass through the program)', volNote: 'Your latest workout of each session in the last 14 days. Completed sets, secondary muscles 0.5. Line = planned for one pass, shading = the 10–20 band. Repeats and deloads excluded.', logged: 'Done', planned: 'Planned', band: 'Target band 10–20',
     consTitle: 'Consistency', consNote: 'Sessions each week (Sun–Sat) against {n} planned', streak: 'Weeks in a row with the plan met: {n}', prTitle: 'Recent records',
     histTitle: 'History', setsN: '{n} sets', back: 'Back', edit: 'Edit', demoChip: 'Demo', deloadChip: 'Deload',
     editTitle: 'Editing preview', editNote: 'History editing belongs to Stage 2 and isn’t active in this prototype. Nothing here changes.', editHow: 'In the full app, tapping a set opens it for editing; a delete stays recoverable for 30 days (depends on decision E2).', closePreview: 'Close preview',
@@ -3426,6 +3447,7 @@ function finishWorkout() {
   const recs = repRecords(S.history).slice(beforeRecs).filter((r) => r.date === rec.date);
   const e1 = []; if (!rec.deload) items.forEach((it) => { const b = Math.max(0, ...it.sets.filter((s) => s.r <= 10 && s.w > 0).map((s) => e1rm(s.w, s.r))); if (bestBefore[it.id] > 0 && b > bestBefore[it.id] + 0.01) e1.push({ id: it.id, v: b }); });
   const block0 = S.blockId; const weekNow = planned && wtStatus(wkey, w.prog).done >= ws.n;
+  if (rec.deload && S.earlyDeload && S.prog === 4 && w.prog === 4 && earlyDeloadPassDone(S, S.history)) endEarlyDeload(S, wkey);   /* 4-day: one pass, then a new block */
   if (weekNow && w.prog === S.prog) completeBlockWeek(S, wkey);   /* this workout completed the week: 4/4 */
   legacyPass(S);
   const offerDeload = planned && rec.regressed && prevRec && prevRec.regressed && S.week !== 5 && !rec.deload;
@@ -4284,8 +4306,10 @@ function vProgress() {
   const cells = hd.weeks.flatMap((ws) => Array.from({ length: 7 }, (_, k) => { const d = new Date(ws); d.setDate(d.getDate() + k); const ts = d.getTime(); const lv = heatLevel(hd.days[ts]);
     return `<i class="${ts > today ? 'fut' : ts < f0 ? 'pre' : lv ? 'l' + lv : ''}"></i>`; })).join('');
   const wks = Math.max(1, (now - from) / (7 * DAY)); const avg = Math.round((hd.sessions / wks) * 10) / 10;
-  /* weekly sets per muscle: the last full rotation of the current program against the plan and the 10–20 band */
-  const recent = H.filter((w) => w.prog === S.prog && !w.deload).slice(0, per);
+  /* sets per muscle for one pass of the current program (Phase Three): the newest workout of each session within the last 14 days
+     (the rule the Coach notes use), against the plan for one pass and the 10–20 band. Repeats, older workouts and deloads never count. */
+  const recent = []; const seenSi = new Set();
+  for (const w of H) { if (w.prog !== S.prog || w.deload || now - w.date > 14 * DAY || seenSi.has(w.si)) continue; seenSi.add(w.si); recent.push(w); }
   const done = muscleSplit(recent.flatMap((w) => w.items.map((i) => [i.id, mainSets(i).length])));
   const plan = muscleSplit(PROGRAMS[S.prog].sessions.flatMap((s) => s.items.filter((i) => !dupSlot(S, s, i)).map((i) => [slotExercise(S, i.ex).id, i.sets]).filter(([id]) => id)));
   const maxV = 24; const pc = (v) => Math.min(100, (v / maxV) * 100);
@@ -4745,7 +4769,7 @@ function vSheet() {
        free weights and plates: the person's step (stepEx), with the equipment default marked. Entered and saved weights never change. */
     const id = sh.v; const e = X[id]; const mach = e.inc === 'mach'; const lb = S.unit === 'lb'; const ul = lb ? 'lb' : unitL();
     const opts = lb ? [1, 2.5, 5, 10] : [0.5, 1, 1.25, 2, 2.5, 5]; const ck = incKg(S, id); const cur = ck == null ? null : toU(ck);
-    const def = mach ? null : lb ? S.incLb[e.inc] : S.incKg[e.inc]; const custom = mach ? S.machStep[id] != null : stepOv(S, id) != null;
+    const def = mach ? null : e.step ? (lb ? e.step.lb : e.step.kg) : lb ? S.incLb[e.inc] : S.incKg[e.inc]; const custom = mach ? S.machStep[id] != null : stepOv(S, id) != null;
     body = `<h2>${esc(t('stepTitle', { x: nm(e) }))}</h2><div class="note">${t(mach ? 'stepNote' : 'stepNoteFw')}</div>
       <div class="opts3 stepgrid" data-k="stepopts">${opts.map((v) => opt(B(nf(v) + ' ' + ul) + (def != null && Math.abs(def - v) < 0.01 ? `<span class="sub stepdef">${t('stepDefault')}</span>` : ''), 'step-set', v, cur != null && Math.abs(cur - v) < 0.01)).join('')}</div>
       <div class="note" data-k="stepkeep">${t('stepKeep')}</div>
