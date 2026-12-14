@@ -5083,6 +5083,29 @@ document.addEventListener('pointerup', endPointer, true); document.addEventListe
 const wkZoomOff = () => !!(S.workout && S.workoutOpen && !S.summary);
 ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, (e) => { if (wkZoomOff()) e.preventDefault(); }, { passive: false }));
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && wkZoomOff()) e.preventDefault(); }, { passive: false });
+/* Workout screen −/+ steppers: a fast double tap must be two taps. In the iPhone's WKWebView a quick second tap is taken by WebKit's
+   own double-tap handling and neither tap reaches the page as a click, even with touch-action: manipulation (the simulator UI test
+   saw a double tap on Reps + add nothing). So a short, still, one-finger touch on a stepper button acts on touchend itself, and
+   preventDefault cancels WebKit's tap handling and the click that would follow (so it is never counted twice). A touch that moves
+   (a scroll), lasts long, or ends off the button does nothing here and keeps the browser's normal behaviour; keyboard, VoiceOver and
+   mouse clicks are unchanged. An input being edited is committed first (its blur fires "change"), exactly as a normal tap does. */
+const STEP_TAP = /^(w|r|dw|dr)[+-]$/; let stepTouch = null;
+document.addEventListener('touchstart', (e) => {
+  stepTouch = null; if (!wkZoomOff() || e.touches.length !== 1) return;
+  const el = e.target.closest && e.target.closest('button[data-a]'); if (!el || el.disabled || !STEP_TAP.test(el.dataset.a)) return;
+  const p = e.touches[0]; stepTouch = { el, x: p.clientX, y: p.clientY, t: Date.now() };
+}, { passive: true });
+document.addEventListener('touchmove', (e) => { const s = stepTouch; if (!s) return; const p = e.touches[0];
+  if (e.touches.length !== 1 || !p || Math.abs(p.clientX - s.x) > 10 || Math.abs(p.clientY - s.y) > 10) stepTouch = null; }, { passive: true });
+document.addEventListener('touchcancel', () => { stepTouch = null; }, { passive: true });
+document.addEventListener('touchend', (e) => {
+  const s = stepTouch; stepTouch = null; if (!s || e.touches.length || !wkZoomOff() || Date.now() - s.t > 800 || !s.el.isConnected) return;
+  const p = e.changedTouches[0]; const hit = p && document.elementFromPoint(p.clientX, p.clientY);
+  if (!hit || hit.closest('button[data-a]') !== s.el) return;
+  e.preventDefault();
+  const ae = document.activeElement; if (ae && ae !== s.el && ae.matches && ae.matches('input')) ae.blur();
+  s.el.click();
+}, { passive: false });
 const flushRender = () => { if (renderAfterTap) { renderAfterTap = false; render(); } };
 /* mouse: the blur comes on press, so wait for the release; touch: the blur comes just before the click in the same task, so a 0 ms timer lets the click land first */
 function renderSoon() { renderAfterTap = true; if (!pointerIsDown) setTimeout(flushRender, 0); }
