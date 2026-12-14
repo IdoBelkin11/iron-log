@@ -58,7 +58,21 @@ test('web app unchanged: same screens and same stored data as the live v9.4 page
      header. It is taken out of the current screen, and everything else must still be byte-identical to v9.4. Nothing is removed from
      the v9.4 side. (A set's ⊖ shows only on sets added with "+ Add set"; this flow adds none.) */
   const phase2 = (h) => h.replace(/<span class="wcol">/g, '<span>').replace(/<button class="stepchip"[^>]*>.*?<\/button>/g, '');
-  for (let i = 0; i < now.shots.length; i++) assert.equal(phase2(now.shots[i][1]), before.shots[i][1], `screen "${now.shots[i][0]}" differs from v9.4 (beyond the Phase Two step chip)`);
+  /* 10 Dec 2026 (approved): two machines confirmed at the gym were added to the equipment profile (the 45° pec deck and the 45°
+     plate-loaded leg press), so the Settings row "Equipment profile" counts exactly 2 more confirmed items. That count must be exactly
+     v9.4's + 2; it is then put back to v9.4's number and the rest of every screen must still be byte-identical. */
+  const EQ_ADDED = 2; const confRe = /<bdi>(\d+)<\/bdi> (אושרו|confirmed)/;
+  const eqAdded = (h, b) => { const n = h.match(confRe), m = b.match(confRe); if (!n && !m) return h;
+    assert.ok(n && m, 'the equipment count is on both screens or on neither'); assert.equal(Number(n[1]), Number(m[1]) + EQ_ADDED, 'exactly the two new machines are added');
+    return h.replace(confRe, `<bdi>${m[1]}</bdi> ${n[2]}`); };
+  /* 14 Dec 2026 (approved): the weekly card gets a Sun–Sat day row and a summary line ("Can't train today?" link included). This flow
+     marks no day, so: every screen that has the weekly card has exactly one row and one summary line and no unavailable/sick status
+     anywhere; only that row and line are then taken out, and the rest of every screen must still be byte-identical to v9.4. */
+  const daysRe = /<div class="wt-days" data-k="wt-days"[^>]*>[\s\S]*?<\/div><div class="wt-foot" data-k="wt-foot">[\s\S]*?<\/div>\n {4}/g;
+  const dayRow = (h) => { const cards = (h.match(/data-k="weekly"/g) || []).length; const rows = (h.match(daysRe) || []).length;
+    assert.equal(rows, cards, 'one day row per weekly card'); assert.ok(!/data-k="ds-today"|class="wt-day[^"]*\b(off|sick)\b/.test(h), 'no day is marked in this flow');
+    return h.replace(daysRe, ''); };
+  for (let i = 0; i < now.shots.length; i++) assert.equal(eqAdded(dayRow(phase2(now.shots[i][1])), before.shots[i][1]), before.shots[i][1], `screen "${now.shots[i][0]}" differs from v9.4 (beyond the Phase Two step chip, the 2 new machines and the weekly day row)`);
   assert.deepEqual(now.data, before.data, 'stored workout data differs from v9.4');
   assert.ok(JSON.parse(now.data['ironlog.v2.records'] || '{}') && Object.keys(now.data).length >= 3);
 });

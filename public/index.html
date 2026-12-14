@@ -644,6 +644,20 @@ details.warm { margin-block: 2px 4px; }
 .focus { display: flex; flex-wrap: wrap; gap: 6px; }
 .focus .chip { font-size: 12.5px; }
 .wt-tag.day { color: var(--muted); }
+.wt-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.wt-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 48px; padding: 4px 1px; border-radius: 10px; background: var(--surface-2); color: var(--muted); font-size: 11px; font-weight: 600; line-height: 1.1; text-align: center; border: 1.5px solid transparent; }
+.wt-day .wt-dn { font-size: 11px; color: var(--faint); font-weight: 600; }
+.wt-day .wt-dv { display: flex; align-items: center; gap: 1px; max-inline-size: 100%; overflow-wrap: anywhere; }
+.wt-day .wt-dck { display: inline-flex; color: var(--ok); } .wt-day .wt-dck svg { inline-size: 12px; block-size: 12px; }
+.wt-day.done { background: color-mix(in srgb, var(--ok) 14%, var(--surface-2)); color: var(--text); }
+.wt-day.off { background: color-mix(in srgb, var(--muted) 16%, var(--surface-2)); color: var(--text); }
+.wt-day.sick { background: color-mix(in srgb, var(--warn) 16%, var(--surface-2)); color: var(--text); }
+.wt-day.fut { opacity: .45; }
+.wt-day.today { border-color: var(--accent); }
+.wt-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.wt-foot .linkbtn { font-size: 13px; min-height: 32px; }
+.dsline { font-size: 14px; color: var(--muted); padding-inline: 4px; } .dsline .linkbtn { display: inline; min-height: 0; padding: 0; font-size: 14px; }
+.dschips { margin-bottom: 8px; } .dsnote { inline-size: 100%; min-height: var(--tap); padding: 0 12px; border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 15px; border: 1px solid var(--surface-3); margin-bottom: 10px; }
 .daypick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 details.dnote summary { min-height: 32px; display: inline-flex; align-items: center; font-size: 13px; color: var(--muted); cursor: pointer; list-style: none; font-weight: 600; }
 details.dnote summary::-webkit-details-marker { display: none; }
@@ -675,12 +689,14 @@ const EQUIP = [
   { k: 'backext', he: 'ספסל פשיטת גו 45°', en: '45° back extension bench', st: 'unch', dec: 'E4' },
   { k: 'chestpress', he: 'מכונת לחיצת חזה', en: 'Chest press machine', st: 'conf' },
   { k: 'pecdeck', he: 'פק דק (פרפר במכונה)', en: 'Pec deck (machine fly)', st: 'conf' },
+  { k: 'pecdeck45m', he: 'פק דק עם מושב משופע 45°', en: 'Pec deck, 45° inclined seat', st: 'conf' },
   { k: 'revpec', he: 'פק דק הפוך', en: 'Reverse pec deck', st: 'conf'  },
   { k: 'pulldown', he: 'פולי עליון', en: 'Lat pulldown', st: 'conf'  },
   { k: 'cablerow', he: 'חתירה בכבל בישיבה', en: 'Seated cable row', st: 'conf'  },
   { k: 'shoulderpress', he: 'מכונת לחיצת כתפיים', en: 'Shoulder press machine', st: 'na'  },
   { k: 'hack', he: 'מכונת האק סקוואט', en: 'Hack squat', st: 'excl', fixed: true },
   { k: 'legpress', he: 'לחיצת רגליים 45°', en: '45° leg press', st: 'excl', fixed: true },
+  { k: 'legpress45pl', he: 'לחיצת רגליים 45° בפלטות (נבדקה 10 בדצמבר 2026)', en: '45° plate-loaded leg press (confirmed 10 Dec 2026)', st: 'conf' },
   { k: 'legcurl', he: 'כפיפת ברכיים בישיבה', en: 'Seated leg curl', st: 'conf'  },
   { k: 'calfm', he: 'מכונת הרמת עקבים בעמידה', en: 'Standing calf raise machine', st: 'conf'  },
   { k: 'cables', he: 'עמדות כבלים מתכווננות', en: 'Adjustable cable stations', st: 'conf'  },
@@ -751,7 +767,7 @@ ex('incline', { v1: true, he: 'לחיצת חזה בשיפוע 30° עם משקו
   cue: { en: 'Dumbbells over the shoulders → upper-chest level with a deep stretch, elbows 45–60°; bench at 30°', he: 'משקולות מעל הכתפיים ← לגובה החזה העליון עם מתיחה עמוקה, מרפקים 45–60°; ספסל ב־30°' }, avoid: { en: 'Bench too steep, short range', he: 'ספסל תלול מדי, טווח קצר' } });
 A('mpress', { note: { en: 'Fixed handle path; easy to push close to failure safely', he: 'מסלול ידיות קבוע; קל להתקרב לכשל בבטחה' }, he: 'לחיצת חזה במכונה', en: 'Machine chest press', cls: 'mach', zero: true, inc: 'mach', rc: 'mach', rir: '1 (last 0)', eq: ['chestpress'], mus: [['chest'], ['triceps', 'fdelt']], alts: [],
   cue: { en: 'Back and blades on the pad, handles at mid-chest, elbows 45–60° → arms nearly straight', he: 'גב ושכמות על הכרית, ידיות באמצע החזה, מרפקים 45–60° ← ידיים כמעט ישרות' }, avoid: { en: 'Seat set wrong, shoulders rolling forward at lockout', he: 'מושב בגובה לא נכון, כתפיים מתגלגלות קדימה בנעילה' } });
-ex('pecdeck', { he: 'פרפר במכונה (פק דק)', en: 'Pec deck', cls: 'mach', zero: true, inc: 'mach', rc: 'iso', rir: '1 (last 0)', eq: ['pecdeck'], mus: [['chest'], ['fdelt']], alts: ['crossover'],
+ex('pecdeck', { fam: 'pecdeck', he: 'פק דק, בישיבה', en: 'Pec Deck, Seated', cls: 'mach', zero: true, inc: 'mach', rc: 'iso', rir: '1 (last 0)', eq: ['pecdeck'], mus: [['chest'], ['fdelt']], alts: ['crossover'],
   cue: { en: 'Arms open with a chest stretch, elbows slightly bent → pads meet in front of the chest', he: 'ידיים פתוחות עם מתיחה בחזה, מרפקים מעט כפופים ← הידיות נפגשות מול החזה' }, avoid: { en: 'Pivots not level with the shoulders, pressing instead of hugging', he: 'צירים לא בגובה הכתפיים, דחיפה במקום חיבוק' } });
 ex('pushdown', { v1: true, he: 'פשיטת מרפקים בכבל עם חבל', en: 'Rope pushdown', cls: 'mach', zero: true, inc: 'mach', rc: 'iso', rir: '1 (last 0)', eq: ['cables'], mus: [['triceps'], []], alts: ['vbarpush'],
   cue: { en: 'Elbows at the sides, forearms just above horizontal → lockout with the rope spread', he: 'מרפקים צמודים לגוף, אמות מעט מעל האופק ← נעילה עם פתיחת החבל' }, avoid: { en: 'Elbows drifting forward, leaning over the weight', he: 'מרפקים נעים קדימה, רכינה מעל המשקל' } });
@@ -814,6 +830,13 @@ A('preacher', { he: 'כפיפת מרפקים על ספסל פריצ׳ר עם מ�
 A('ropehammer', { he: 'כפיפת פטישים בכבל עם חבל', en: 'Rope hammer curl', cls: 'mach', zero: true, inc: 'mach', eq: ['cables'], note: { en: 'Low pulley', he: 'גלגלת נמוכה' } });
 A('cablewrist', { he: 'כפיפת שורש כף יד בכבל', en: 'Cable wrist curl', cls: 'mach', zero: true, inc: 'mach', eq: ['cables'], note: { en: 'Low pulley', he: 'גלגלת נמוכה' } });
 A('pendsquat', { he: 'סקוואט פנדולום', en: 'Pendulum squat', cls: 'mach', zero: true, inc: 'mach', eq: ['pendulum'], note: { en: 'Pad arcs around a pivot; backup only', he: 'הכרית נעה בקשת סביב ציר; גיבוי בלבד' } });
+/* The 45° plate-loaded leg press confirmed at the gym on 10 Dec 2026 (angled backrest, large footplate, plates on side pegs). Its own id and
+   equipment entry: the older 'legpress' entry stays excluded exactly as before. Offered only behind the squat slot's "Higher knee demand"
+   flag, never a default, never picked automatically. Knee load depends on depth and foot position, so it is not rated lower than the squat. */
+A('legpress45', { he: 'לחיצת רגליים 45° בפלטות', en: '45° Plate-Loaded Leg Press', cls: 'mach', zero: true, inc: 'plate5', rc: 'mid', rir: '1–2', eq: ['legpress45pl'], mus: [['quads'], ['glutes']],
+  note: { en: 'Back against the angled backrest, feet on the large footplate; plates go on the side pegs', he: 'גב צמוד למשענת המשופעת, רגליים על משטח הרגליים הגדול; הפלטות על היתדות בצדדים' },
+  cue: { en: 'Back and hips flat on the pad, feet shoulder-width on the platform, release the safety handles → lower under control, then press back up without locking the knees', he: 'גב ואגן צמודים לכרית, רגליים ברוחב הכתפיים על המשטח, שחרור ידיות הבטיחות ← ירידה מבוקרת, ודחיפה חזרה למעלה בלי לנעול את הברכיים' },
+  avoid: { en: 'Hips peeling off the pad at the bottom, knees caving in, locking the knees at the top', he: 'אגן שמתרומם מהכרית בתחתית, ברכיים שקורסות פנימה, נעילת ברכיים למעלה' } });
 A('lunge', { he: 'מכרעים בהליכה עם משקולות יד', en: 'DB walking lunge', cls: 'fw', zero: false, inc: 'db', note: { en: 'Alternating steps forward', he: 'צעדים לסירוגין קדימה' } });
 A('smithsplit', { he: 'סקוואט מפוצל בסמית׳', en: 'Smith split squat', cls: 'bb', zero: false, inc: 'bbL', eq: ['smith'], perLeg: true, note: { en: 'Rear foot on the floor, bar on a fixed rail; one leg at a time', he: 'רגל אחורית על הרצפה, מוט על מסילה קבועה; רגל אחת בכל פעם' } });
 A('pullthrough', { he: 'משיכה בין הרגליים בכבל', en: 'Cable pull-through', cls: 'mach', zero: false, inc: 'mach', eq: ['cables'], note: { en: 'Facing away from a low pulley, rope between the legs; hinge back and drive forward', he: 'גב לגלגלת נמוכה, חבל בין הרגליים; כפיפה לאחור ודחיפה קדימה' } });
@@ -846,6 +869,13 @@ A('facepull', { v1: true, he: 'פייס פול בכבל', en: 'Cable face pull',
 A('smithbench', { he: 'לחיצת חזה בסמית׳', en: 'Smith bench press', cls: 'bb', zero: false, inc: 'bbU', eq: ['smith'], mus: [['chest'], ['triceps', 'fdelt']], note: { en: 'Fixed vertical bar path; safety stops are easy to set', he: 'מסלול מוט אנכי קבוע; קל לכוון עצירות בטיחות' } });
 A('inclmpress', { he: 'לחיצת חזה בשיפוע במכונה', en: 'Incline machine chest press', cls: 'mach', zero: true, inc: 'mach', eq: ['inclpress'], mus: [['chest'], ['fdelt', 'triceps']], note: { en: 'Fixed handle path; easy to push close to failure safely', he: 'מסלול ידיות קבוע; קל להתקרב לכשל בבטחה' } });
 A('lowcablefly', { he: 'פרפר בכבלים מלמטה למעלה', en: 'Low-to-high cable fly', cls: 'mach', zero: true, inc: 'mach', eq: ['cables'], mus: [['chest'], ['fdelt']], note: { en: 'Low pulleys; hands sweep up to upper-chest height', he: 'פולי תחתון; הידיים עולות בקשת עד גובה החזה העליון' } });
+/* The gym's second pec deck, with a 45° inclined seat (8 Dec 2026). Its own exercise id, so its logged weights, machine step and
+   progression stay separate from the seated pec deck's. fam: the two pec deck machines are one family; the swap sheet marks which one
+   was logged most recently. An exercise-selection option only; the slot's sets, reps and rest are unchanged. */
+A('pecdeck45', { fam: 'pecdeck', he: 'פק דק, בשיפוע 45°', en: 'Pec Deck, 45° Incline', cls: 'mach', zero: true, inc: 'mach', rc: 'iso', rir: '1 (last 0)', eq: ['pecdeck45m'], mus: [['chest'], ['fdelt']],
+  note: { en: 'The pec deck with the 45° inclined seat; logged separately from the seated pec deck', he: 'הפק דק עם המושב המשופע ב־45°; נרשם בנפרד מהפק דק בישיבה' },
+  cue: { en: 'Back flat on the 45° pad, arms open with a chest stretch, elbows slightly bent → pads meet in front of the chest', he: 'גב צמוד לכרית המשופעת ב־45°, ידיים פתוחות עם מתיחה בחזה, מרפקים מעט כפופים ← הידיות נפגשות מול החזה' },
+  avoid: { en: 'Shoulders rolling forward off the pad, pressing instead of hugging', he: 'כתפיים שמתגלגלות קדימה מהכרית, דחיפה במקום חיבוק' } });
 A('dbfly', { he: 'פרפר עם משקולות יד על ספסל שטוח', en: 'Flat DB fly', cls: 'iso', zero: true, inc: 'db', mus: [['chest'], ['fdelt']], note: { en: 'Deep stretch at the bottom; little tension at the top', he: 'מתיחה עמוקה בתחתית; מעט מתח למעלה' } });
 A('mpulldown', { he: 'פולי עליון במכונה עם ידיות עצמאיות', en: 'Machine pulldown, independent handles', cls: 'mach', zero: true, inc: 'mach', eq: ['mpulldownm'], mus: [['back'], ['biceps']], note: { en: 'Each handle on its own lever arm; fixed path', he: 'כל ידית על זרוע מכונה משלה; מסלול קבוע' } });
 A('dbpullover', { he: 'פולאובר עם משקולת יד', en: 'DB pullover', cls: 'iso', zero: true, inc: 'db', mus: [['back'], ['chest']], note: { en: 'Lying on a bench, arms nearly straight; stretch behind the head', he: 'בשכיבה על ספסל, ידיים כמעט ישרות; מתיחה מאחורי הראש' } });
@@ -853,6 +883,13 @@ A('bbshrug', { he: 'הרמת כתפיים עם מוט', en: 'Barbell shrug', cls
 A('smithohp', { he: 'לחיצת כתפיים בישיבה בסמית׳', en: 'Seated Smith shoulder press', cls: 'bb', zero: false, inc: 'bbU', eq: ['smith'], mus: [['fdelt'], ['triceps', 'sdelt']], note: { en: 'Fixed vertical bar path; bench set so the bar clears the face', he: 'מסלול מוט אנכי קבוע; ספסל ממוקם כך שהמוט עובר מול הפנים' } });
 A('dbohtri', { he: 'פשיטת מרפקים מעל הראש עם משקולת יד', en: 'Seated DB overhead triceps extension', cls: 'iso', zero: true, inc: 'db', mus: [['triceps'], []], note: { en: 'One dumbbell in both hands; long-head stretch without a cable', he: 'משקולת אחת בשתי הידיים; מתיחה של הראש הארוך בלי כבל' } });
 A('sapushdown', { he: 'פשיטת מרפק ביד אחת בכבל', en: 'Single-arm cable pushdown', cls: 'mach', zero: true, inc: 'mach', eq: ['cables'], mus: [['triceps'], []], note: { en: 'One handle; each arm works on its own', he: 'ידית אחת; כל יד עובדת בנפרד' } });
+/* Machine overhead triceps extension (10 Dec 2026): one shared id for every triceps swap list, so its history and progression are the
+   same wherever it is picked. Generic machine, no model assumed. Equipment 'ohtrim' keeps its existing status (not available, from the
+   26 Nov 2026 checklist) until it is marked in Settings → Equipment profile. inc 'mach': its step is the gap between pin holes, set once. */
+A('mohtri', { he: 'פשיטת מרפקים מעל הראש במכונה', en: 'Machine overhead triceps extension', cls: 'mach', zero: true, inc: 'mach', rc: 'iso', rir: '1 (last 0)', eq: ['ohtrim'], mus: [['triceps'], []],
+  note: { en: 'Weight-stack machine with a selector pin: set its step once (the jump between pin holes); seat height puts the elbows level with the machine\'s pivot', he: 'מכונה עם ערימת משקולות ופין בורר: מגדירים פעם אחת את הקפיצה בין החורים; גובה המושב מיישר את המרפקים עם ציר המכונה' },
+  cue: { en: 'Seated, back against the pad, upper arms up beside the head with the elbows in line with the pivot, handles behind the head → straighten the elbows overhead, then lower slowly to a full stretch behind the head', he: 'בישיבה, גב צמוד לכרית, הזרועות למעלה ליד הראש והמרפקים בקו הציר, הידיות מאחורי הראש ← יישור המרפקים מעל הראש, ואז ירידה איטית עד מתיחה מלאה מאחורי הראש' },
+  avoid: { en: 'Elbows flaring wide or drifting forward, the lower back arching off the pad, cutting the stretch short', he: 'מרפקים שנפתחים לצדדים או נודדים קדימה, גב תחתון שמתקמר מהכרית, קיצור המתיחה' } });
 A('revcurl', { he: 'כפיפת מרפקים באחיזה עליונה עם מוט EZ', en: 'Reverse-grip EZ-bar curl', cls: 'iso', zero: true, inc: 'bbU', mus: [['biceps', 'forearms'], []], note: { en: 'Overhand grip; brachialis and forearms, like the hammer curl', he: 'אחיזה עליונה; עובד על הברכיאליס והאמות, כמו כפיפת פטישים' } });
 A('bbwrist', { he: 'כפיפת שורש כף יד עם מוט', en: 'Barbell wrist curl', cls: 'iso', zero: true, inc: 'bbU', mus: [['forearms'], []], note: { en: 'Both hands on one bar', he: 'שתי הידיים על מוט אחד' } });
 A('dbseatcalf', { he: 'הרמת עקבים בישיבה עם משקולות יד', en: 'Seated DB calf raise', cls: 'iso', zero: true, inc: 'db', mus: [['calves'], []], note: { en: 'Knees bent like the seated machine; dumbbells on the knees', he: 'ברכיים כפופות כמו במכונה בישיבה; משקולות על הברכיים' } });
@@ -879,18 +916,19 @@ ex('highrow', { he: 'חתירה גבוהה (High Row) – GYM80', en: 'GYM80 Hig
    overhead-triceps machines stay out; hack squat and Bulgarian split squat stay behind the knee flag. */
 const ALTS = {
   bench: ['dbbench', 'mpress', 'smithbench'], dbbench: ['mpress', 'bench', 'smithbench', 'dips'], incline: ['inclmpress', 'inclsmith', 'inclbb'],
-  pecdeck: ['crossover', 'lowcablefly', 'dbfly'],
+  pecdeck: ['pecdeck45', 'crossover', 'lowcablefly', 'dbfly'],
   pullup: ['pulldown', 'npulldown'], npulldown: ['pulldown', 'pullup'], sapulldown: ['pullover', 'dbpullover'],
   tbarrow: ['csrow', 'cablerow', 'dbrow', 'row'], cablerow: ['tbarrow', 'csrow', 'dbrow', 'row'],
   revpec: ['cablerdf', 'dbrdf', 'facepull'], cablerdf: ['revpec', 'dbrdf', 'facepull'], inclmpress: ['incline', 'inclsmith', 'inclbb'], shrug: ['bbshrug', 'smithshrug'],
   dbpress: ['smithohp', 'military'], latraise: ['mlatraise', 'dblatraise'], dblatraise: ['latraise', 'mlatraise'],
-  ohtri: ['saohtri', 'dbohtri', 'skull'], saohtri: ['ohtri', 'dbohtri', 'skull'], pushdown: ['vbarpush', 'sapushdown', 'skull'],
+  ohtri: ['saohtri', 'dbohtri', 'skull', 'mohtri'], saohtri: ['ohtri', 'dbohtri', 'skull', 'mohtri'], pushdown: ['vbarpush', 'sapushdown', 'skull', 'mohtri'],
+  dbohtri: ['mohtri'], sapushdown: ['mohtri'],   /* 10 Dec 2026: the machine overhead extension is an alternative to every direct triceps exercise */
   baycurl: ['inccurl', 'mpreacher', 'ezcurl'], mpreacher: ['preacher', 'baycurl', 'ezcurl'], hammer: ['ropehammer', 'revcurl'], wristcurl: ['cablewrist', 'bbwrist'],
   rdl: ['dbrdl', 'smithrdl', 'pullthrough'],
   seatcalf: ['dbseatcalf', 'calf', 'smithcalf'],
   lyingchest: ['bench', 'dbbench', 'mpress', 'smithbench'], stchest: ['dbbench', 'mpress', 'bench', 'smithbench', 'dips'],
   plshpress: ['dbpress', 'smithohp', 'military'], highrow: ['cablerow', 'tbarrow', 'csrow', 'dbrow', 'row'],
-  mlatraise: ['latraise', 'dblatraise'], vbarpush: ['skull', 'ohtri'], skull: ['ohtri'], crunch: ['declcrunch', 'hlr'], hlr: ['captain', 'revcrunch']
+  mlatraise: ['latraise', 'dblatraise'], vbarpush: ['skull', 'ohtri', 'mohtri'], skull: ['ohtri', 'mohtri'], crunch: ['declcrunch', 'hlr'], hlr: ['captain', 'revcrunch']
 };
 Object.entries(ALTS).forEach(([id, l]) => (X[id].alts = l));
 /* Primary/alternative swaps (approved 26 Nov 2026): in Upper B the incline machine press is the primary and the incline DB press its
@@ -900,6 +938,7 @@ Object.assign(X.inclmpress, { alt: false, rc: X.incline.rc, rir: X.incline.rir }
 Object.assign(X.cablerdf, { alt: false, rc: X.revpec.rc, rir: X.revpec.rir, mus: X.revpec.mus });
 X.revpec.alt = true;
 X.squat.altsKnee = X.squat.altsKnee.filter((a) => a !== 'hack' && a !== 'bss');
+X.squat.altsKnee.push('legpress45');   /* 10 Dec 2026: the confirmed 45° plate-loaded leg press, behind the knee flag */
 X.hack.excluded = true; X.bss.excluded = true;
 Object.assign(X.skull, { alt: false, rc: 'iso', rir: '1 (last 0)' });   /* the second triceps exercise in Push (slot of the single-arm overhead extension) */
 // ---- History only: v1 exercises kept so past workouts still show (never offered, never in the library, no alternatives) ----
@@ -934,7 +973,7 @@ const PATTERNS = [
   ['vpull', 'משיכה אנכית', 'Vertical pull', ['pullup', 'pulldown', 'npulldown']],
   ['latiso', 'בידוד גב רחב', 'Lat isolation', ['sapulldown', 'pullover', 'dbpullover']],
   ['row', 'חתירה', 'Rows', ['tbarrow', 'highrow', 'csrow', 'cablerow', 'row', 'dbrow']],
-  ['triceps', 'יד אחורית', 'Triceps', ['pushdown', 'vbarpush', 'sapushdown', 'ohtri', 'saohtri', 'dbohtri', 'skull']],
+  ['triceps', 'יד אחורית', 'Triceps', ['pushdown', 'vbarpush', 'sapushdown', 'ohtri', 'saohtri', 'dbohtri', 'skull', 'mohtri']],
   ['biceps', 'יד קדמית', 'Biceps', ['baycurl', 'inccurl', 'ezcurl', 'mpreacher', 'preacher', 'hammer', 'ropehammer', 'revcurl']],
   ['traps', 'טרפז', 'Traps', ['shrug', 'bbshrug', 'smithshrug']],
   ['forearms', 'אמות', 'Forearms', ['wristcurl', 'cablewrist', 'bbwrist']],
@@ -957,11 +996,11 @@ function eqCat(id) {
 /* Knee demand (proposal knee guide): relative ratings from mechanics only — not a judgement of suitability for any knee. */
 const KNEE = { rdl: 'low', dbrdl: 'low', smithrdl: 'low', backext: 'low', pullthrough: 'low', seatcurl: 'lowmod', lyingcurl: 'lowmod', cablecurl: 'lowmod',
   calf: 'low', seatcalf: 'low', dbseatcalf: 'low', smithcalf: 'low', slcalf: 'low', hipabd: 'low', hipadd: 'low', cablehipabd: 'low', cablehipadd: 'low',
-  legext: 'mod', goblet: 'mod', smithff: 'mod', squat: 'modhigh', smithsquat: 'modhigh', lunge: 'high', smithsplit: 'high', bss: 'high', hack: 'high', pendsquat: 'high', sissy: 'vhigh' };
+  legext: 'mod', goblet: 'mod', smithff: 'mod', squat: 'modhigh', smithsquat: 'modhigh', lunge: 'high', smithsplit: 'high', bss: 'high', hack: 'high', pendsquat: 'high', sissy: 'vhigh', legpress45: 'modhigh' };
 const KNEE_LOWER = {
   legext: ['Light load, then a partial range (about 90° to 40° of knee bend)', 'משקל קל, ואז טווח חלקי (בערך מ־90° עד 40° כפיפת ברך)'],
   goblet: ['Squat to a box', 'סקוואט עד ארגז'], smithff: ['Pins or a box set the depth', 'פינים או ארגז קובעים את העומק'],
-  squat: ['Box or safety pins at a comfortable depth', 'ארגז או פיני בטיחות בעומק נוח'], smithsquat: ['Same depth control (pins or a box)', 'אותה שליטה בעומק (פינים או ארגז)'],
+  squat: ['Box or safety pins at a comfortable depth', 'ארגז או פיני בטיחות בעומק נוח'], legpress45: ['Set the depth so the knees bend to about 90–100°', 'עומק שבו הברכיים מתכופפות לבערך 90–100°'], smithsquat: ['Same depth control (pins or a box)', 'אותה שליטה בעומק (פינים או ארגז)'],
   lunge: ['Short, upright steps', 'צעדים קצרים וזקופים'], smithsplit: ['Short, upright steps', 'צעדים קצרים וזקופים'],
   seatcurl: ['Pad just above the heel; shorten the range if the back of the knee is tender', 'כרית מעט מעל העקב; לקצר את הטווח אם גב הברך רגיש'],
   lyingcurl: ['Pad just above the heel; shorten the range if the back of the knee is tender', 'כרית מעט מעל העקב; לקצר את הטווח אם גב הברך רגיש'],
@@ -1005,16 +1044,20 @@ const SESS_LG = () => [I('lyingcurl',3,'8–12'), I('legext',3,'10–15',{gated:
    calf raise; the same rep range as in Lower A, so both sessions progress it alike) and the hanging leg raise. The seated leg curl slot is gone.
    dedupe: Lower A's leg extension is left out whenever another slot of the same session already does the leg extension (the squat slot
    swapped or falling back to it), so the exercise is never done twice in one workout. */
-const SESS_LA4 = () => [I('squat',4,'5–8',{gated:true,swapAs:{legext:{reps:'8–12'}},n:'depthPar'}), I('rdl',3,'6–10'), I('legext',3,'10–15',{gated:true,n:'pauseTop',dedupe:true}), I('hipadd',3,'10–15'), I('lyingcurl',3,'8–12'), I('calf',4,'8–12'), I('crunch',3,'10–15')];
-const SESS_LB4 = () => [I('legext',4,'10–15',{gated:true,n:'pauseTop'}), I('hipabd',3,'10–15'), I('lyingcurl',3,'8–12'), I('calf',4,'8–12'), I('hlr',3,'10–15')];
+/* 10 Dec 2026: the RDL moved, unchanged, from Lower A (after the squat) to the start of Lower B, so each lower session opens with one
+   demanding compound done fresh: the squat on Monday, the RDL on Thursday. Weekly sets are unchanged (20 + 20). */
+const SESS_LA4 = () => [I('squat',4,'5–8',{gated:true,swapAs:{legext:{reps:'8–12'}},n:'depthPar'}), I('legext',3,'10–15',{gated:true,n:'pauseTop',dedupe:true}), I('hipadd',3,'10–15'), I('lyingcurl',3,'8–12'), I('calf',4,'8–12'), I('crunch',3,'10–15')];
+const SESS_LB4 = () => [I('rdl',3,'6–10'), I('legext',4,'10–15',{gated:true,n:'pauseTop'}), I('hipabd',3,'10–15'), I('lyingcurl',3,'8–12'), I('calf',4,'8–12'), I('hlr',3,'10–15')];
 const MIF_L = { squat: { legext: 57, drop: 49 }, hipadd: { drop: 59 } };
 /* 4-day session times (minutes), with the same per-set costs as the earlier estimates: a squat working set about 4 min (3:00 rest),
    a leg-extension or leg-curl set about 2.7 min (1:30 rest), a hip-machine or calf set about 2 min (1:00 rest).
    Lower A: 74 + 1 squat set (4) = 78; seated → lying leg curl, same sets and rest, ±0.
-   Lower B: 51 + 1 leg-extension set (2.7) − the seated leg curl (8) = 46; seated → standing calf raise, same sets and rest, ±0. */
-const MIF_LA = { squat: { legext: 68, drop: 57 }, hipadd: { drop: 71 }, legext: { drop: 70 } };
+   Lower B: 51 + 1 leg-extension set (2.7) − the seated leg curl (8) = 46; seated → standing calf raise, same sets and rest, ±0.
+   10 Dec 2026, the RDL moved from Lower A to Lower B: about 13 min (3 warm-ups about 1 min each, 3 working sets about 3.3 min with
+   2:30 rest). Lower A 78 − 13 = 65; Lower B 46 + 13 = 59. Every "if swapped / if dropped" time below moves by the same 13 min. */
+const MIF_LA = { squat: { legext: 55, drop: 44 }, hipadd: { drop: 58 }, legext: { drop: 57 } };
 const MIF_LG = { legext: { drop: 43 }, hipabd: { drop: 45 } };
-const MIF_LB = { legext: { drop: 35 }, hipabd: { drop: 40 } };
+const MIF_LB = { legext: { drop: 48 }, hipabd: { drop: 53 } };
 const PROGRAMS = {
   5: { he: '5 ימים', en: '5 days', week: { he: 'א׳ עליון · ב׳ תחתון · ד׳ דחיפה · ה׳ משיכה · ו׳ רגליים', en: 'Sun Upper · Mon Lower · Wed Push · Thu Pull · Fri Legs' }, total: 96, sessions: [
     { id: 'U', he: 'פלג גוף עליון', en: 'Upper', min: 74, items: SESS_U(false) },
@@ -1025,9 +1068,9 @@ const PROGRAMS = {
   ] },
   4: { he: '4 ימים', en: '4 days', week: { he: 'א׳ עליון A · ב׳ תחתון A · ד׳ עליון B · ה׳ תחתון B', en: 'Sun Upper A · Mon Lower A · Wed Upper B · Thu Lower B' }, total: 86, sessions: [
     { id: 'UA', he: 'עליון A', en: 'Upper A', min: 79, items: SESS_U(true) },
-    { id: 'LA', he: 'תחתון A', en: 'Lower A', min: 78, minIf: MIF_LA, items: SESS_LA4() },
+    { id: 'LA', he: 'תחתון A', en: 'Lower A', min: 65, minIf: MIF_LA, items: SESS_LA4() },
     { id: 'UB', he: 'עליון B', en: 'Upper B', min: 68, items: [I('inclmpress',3,'6–10'), I('npulldown',3,'6–10'), I('stchest',3,'8–12'), I('highrow',3,'8–12'), I('mlatraise',4,'10–15',{drop:true}), I('cablerdf',2,'10–15'), I('mpreacher',2,'8–12'), I('vbarpush',2,'8–12')] },
-    { id: 'LB', he: 'תחתון B', en: 'Lower B', min: 46, minIf: MIF_LB, items: SESS_LB4() }
+    { id: 'LB', he: 'תחתון B', en: 'Lower B', min: 59, minIf: MIF_LB, items: SESS_LB4() }
   ] },
   3: { he: '3 ימים', en: '3 days', week: { he: 'א׳ A · ג׳ B · ה׳ C · לפחות יום מנוחה בין אימונים', en: 'Sun A · Tue B · Thu C · at least one rest day between sessions' }, total: 68, sessions: [
     { id: 'A', he: 'גוף מלא A', en: 'Full Body A', min: 80, minIf: { squat: { legext: 70, drop: 60 } }, items: [I('squat',4,'5–8',{gated:true,swapAs:{legext:{reps:'8–12'}},n:'depth'}), I('lyingchest',4,'5–8'), I('tbarrow',4,'6–10'), I('seatcurl',3,'8–12'), I('mlatraise',3,'10–15',{drop:true}), I('vbarpush',2,'8–12',{n:'lockout'}), I('baycurl',2,'8–12')] },
@@ -1103,6 +1146,13 @@ function exposures(hist, id) {
   const out = [];
   for (const w of hist) { if (w.deload) continue; const it = w.items.find((i) => i.id === id); if (it && it.sets.length) out.push({ w, it }); }
   return out;
+}
+/* Machine variations of one exercise (X[id].fam, e.g. the seated and the 45° pec deck): of the listed ids in a family, the one logged
+   most recently in a saved workout (demo workouts excluded), or null. Read-only; history and progression stay per exercise id. */
+function lastUsedInFamily(hist, ids) {
+  const fam = ids.filter((id) => X[id] && X[id].fam); if (fam.length < 2) return null;
+  for (const w of hist) { if (w.demo) continue; const it = w.items.find((i) => fam.includes(i.id) && i.sets.length); if (it) return it.id; }
+  return null;
 }
 const mainSets = (it) => it.sets.slice(0, it.presc);
 const topW = (it) => Math.max(...mainSets(it).map((s) => s.w));
@@ -1438,7 +1488,7 @@ Object.assign(T.en, {
   exportTitle: 'Export your data', exportBody: 'A JSON file with {n} workouts ({d} of them demo) and your settings, in a versioned format (schema 1).', download: 'Download file', copyJson: 'Copy as text', copied: 'Copied to the clipboard',
   copyFailed: 'Copying isn’t allowed here', downloadStarted: 'Download started', restoreTitle: 'Restore from a file', restoreBody: 'Choose an Iron Log export. Workouts already here are skipped, so nothing is duplicated, and workouts you deleted stay deleted.',
   chooseFile: 'Choose file', restoreResult: 'Added {a} · already here {s} · kept deleted {d}', restoreBad: 'This file isn’t an Iron Log export.', restoreNewer: 'This file comes from a newer version of Iron Log and can’t be read here.',
-  availableGrp: 'Available', unconfNote: 'Use only if you can see it free. Mark it in Equipment once you know.', naGrp: 'Not available', current: 'Current',
+  availableGrp: 'Available', unconfNote: 'Use only if you can see it free. Mark it in Equipment once you know.', naGrp: 'Not available', current: 'Current', lastUsed: 'Last used',
   progSub: '{s} sessions · {n} sets a week', perSession: '{a}–{b} min per session', howWorks: 'How this program works', blockTitle: 'Your 5-week block', fixedRules: 'Fixed by you',
   volumePlan: 'Planned weekly sets', moreInfo: 'More', keyRest: 'Rest', keyRir: 'RIR', sessionsTitle: 'Sessions', open: 'Open', settingsShort: 'Settings', demoDataShort: 'Demo',
   rirExplain: 'RIR = reps in reserve: how many more clean reps you could have done.', progressionExplain: 'Hit the top of the rep range on every set at the target RIR and the load goes up next time. Otherwise beat your reps at the same load.',
@@ -1472,7 +1522,7 @@ Object.assign(T.he, {
   exportTitle: 'ייצוא הנתונים שלך', exportBody: 'קובץ JSON עם {n} אימונים ({d} מהם הדגמה) וההגדרות שלך, בפורמט עם גרסה (schema 1).', download: 'הורדת הקובץ', copyJson: 'העתקה כטקסט', copied: 'הועתק ללוח',
   copyFailed: 'אין כאן הרשאה להעתיק', downloadStarted: 'ההורדה התחילה', restoreTitle: 'שחזור מקובץ', restoreBody: 'בוחרים קובץ ייצוא של Iron Log. אימונים שכבר קיימים מדולגים, כך ששום דבר לא מוכפל, ואימונים שמחקת נשארים מחוקים.',
   chooseFile: 'בחירת קובץ', restoreResult: 'נוספו {a} · כבר קיימים {s} · נשארו מחוקים {d}', restoreBad: 'הקובץ הזה אינו קובץ ייצוא של Iron Log.', restoreNewer: 'הקובץ נוצר בגרסה חדשה יותר של Iron Log ואי אפשר לקרוא אותו כאן.',
-  availableGrp: 'זמין', unconfNote: 'רק אם רואים שהוא פנוי. אפשר לסמן אותו בציוד כשיודעים.', naGrp: 'לא זמין', current: 'נוכחי',
+  availableGrp: 'זמין', unconfNote: 'רק אם רואים שהוא פנוי. אפשר לסמן אותו בציוד כשיודעים.', naGrp: 'לא זמין', current: 'נוכחי', lastUsed: 'בשימוש בפעם האחרונה',
   progSub: '{s} אימונים · {n} סטים בשבוע', perSession: '{a}–{b} דק׳ לאימון', howWorks: 'איך התוכנית עובדת', blockTitle: 'הבלוק בן 5 השבועות', fixedRules: 'נקבע על ידך',
   volumePlan: 'סטים מתוכננים בשבוע', moreInfo: 'עוד', keyRest: 'מנוחה', keyRir: 'RIR', sessionsTitle: 'אימונים', open: 'פתיחה', settingsShort: 'הגדרות', demoDataShort: 'הדגמה',
   rirExplain: 'RIR = חזרות ברזרבה: כמה חזרות נקיות עוד היית יכול לבצע.', progressionExplain: 'מגיעים לראש טווח החזרות בכל הסטים ב־RIR היעד, והמשקל עולה בפעם הבאה. אחרת משפרים חזרות באותו משקל.',
@@ -2325,6 +2375,10 @@ const FIN3D = {};
     b: { hL: [0.17, 0.76, -0.71] }, props: benchPress(), dyn: [{ k: 'ez' }], cam: { t: [0, 0.75, -0.2], az: 75, el: 15 } };
   F.dbohtri = { ecc: 1, hf: 'w', ff: 'w', arm: 'el', a: { P: [0, 0.56, 0], th: -8, hL: [0.06, 1.63, -0.02], apw: [-0.2, 1, 0.05], fL: [0.26, 0.08, 0.46], lp: [0.2, 0.4, 1], gr: T3.neu },
     b: { hL: [0.08, 1.2, -0.27] }, props: D.dbpress.props, dyn: [{ k: 'db', side: 'L' }], cam: { t: [0, 1.1, 0], az: 75, el: 10 } };
+  /* Machine overhead triceps extension (10 Dec 2026): the seated DB overhead extension's pose and seat, the hands a little apart on two
+     handles whose levers turn about the elbow axis (as the machine preacher curl's do). Generic machine, no model. */
+  F.mohtri = Object.assign(cp(F.dbohtri), { dyn: [{ k: 'lever', from: 'elbow', x: 0.3, to: 'L', r: 0.018 }, { k: 'lever', from: 'elbow', x: -0.3, to: 'R', r: 0.018 }] });
+  F.mohtri.a.hL = [0.12, 1.63, -0.02]; F.mohtri.b.hL = [0.13, 1.2, -0.27];
   F.sapushdown = { hf: 't', ff: 'w', sq: 1, armL: 'el', a: { P: [0, 0.985, 0], th: 10, hL: [0.17, -0.2, 0.3], hR: [-0.25, -0.55, 0.02], ap: [0.1, -1, -0.25], apR: [-0.2, -1, -0.2], fL: [0.14, 0.08, 0], lp: [0, 0, 1], gr: T3.pro, grR: T3.neu },
     b: { hL: [0.19, -0.56, 0.12] }, props: [...E3.tower(0.12, 0.6, 2.2), E3.cyl([0.06, 2.05, 0.5], [0.18, 2.05, 0.5], 0.045, 'steel')], dyn: [{ k: 'cable', from: [0.12, 2.05, 0.48], to: 'L' }], cam: { t: [0, 1.1, 0], az: 65, el: 8 } };
   F.bbwrist = Object.assign(cp(D.wristcurl), { dyn: [{ k: 'bar', len: 1.2, plates: 1, sleeve: 0.2, pr: 0.15 }] });
@@ -3280,6 +3334,13 @@ Object.assign(T.en, {
   gWho_chest: 'chest', gWho_back: 'back', gWho_shoulders: 'shoulders', gWho_arms: 'arms', gWho_legs: 'legs', gWho_core: 'core', gAnd: ' and ',
   wtMarked: 'Checked for today', wtMarkedDay: 'Checked for {d}', wtChangeDay: 'Change day', wtDayQ: 'Which day did you do {x}?', wtDaySub: 'Only the day is kept, not the time. It sets when these muscles count as recovered.',
  wtProgress: '{n} of {p} workouts done', d3About: 'About this demonstration',
+  dsLink: 'Can’t train today?', dsTitleToday: 'Can’t train today?', dsTitleDay: 'Couldn’t train on {d}?', dsSub: 'Only a note on the calendar. Your next workout, progression and block stay the same.',
+  dsOff: 'Unavailable', dsOffNote: 'Busy, away or no time', dsSick: 'Sick', dsSickNote: 'Resting until you feel better',
+  dsReasonL: 'Reason (optional)', dsR_work: 'Work', dsR_personal: 'Personal', dsR_notime: 'No time', dsR_travel: 'Travel', dsNotePh: 'Or a short note', dsNoteL: 'Short note (optional)',
+  dsRemove: 'Remove status', dsSavedOff: 'Marked unavailable', dsSavedSick: 'Marked sick', dsRemoved: 'Status removed', dsEdit: 'Edit',
+  dsTodayOff: 'Marked unavailable today', dsTodaySick: 'Marked sick today', dsOffShort: 'Off', dsSickShort: 'Sick',
+  wtDaysL: 'Days of this week', wtSum: '{n} of {p} workouts', wtSumSick: '{n} sick', wtSumOff: '{n} unavailable',
+  dsCellDone: '{d}: workout done ({x})', dsCellOff: '{d}: unavailable', dsCellSick: '{d}: sick', dsCellNone: '{d}: no workout', dsCellFut: '{d}: still to come',
   perArm: 'per arm', perArmNote: 'One arm at a time: enter the weight on one arm, not both arms added together. Reps are per arm.', perArmKv: 'Per arm (one arm’s load)',
   wkDoneEyebrow: 'This week', wkDoneTitle: 'Weekly target complete', wkDoneCount: '{n}/{p} workouts this week',
   wkDoneNext: 'Next workout: {x} · {d}', wkDoneExtra: 'Train anyway: {x}', wkDoneExtraNote: 'Optional. It is saved in your history and counts for progress and the workout order, but not toward 4/4 or the training block.',
@@ -3303,18 +3364,25 @@ Object.assign(T.he, {
   gWho_chest: 'החזה', gWho_back: 'הגב', gWho_shoulders: 'הכתפיים', gWho_arms: 'הידיים', gWho_legs: 'הרגליים', gWho_core: 'הבטן', gAnd: ' ו',
   wtMarked: 'סומן כבוצע היום', wtMarkedDay: 'סומן כבוצע ב{d}', wtChangeDay: 'שינוי יום', wtDayQ: 'באיזה יום עשית {x}?', wtDaySub: 'נשמר רק היום, בלי שעה. לפיו נקבע מתי השרירים האלה נחשבים מוכנים שוב.',
  wtProgress: '{n} מתוך {p} אימונים בוצעו', d3About: 'על ההדגמה',
+  dsLink: 'לא יכול להתאמן היום?', dsTitleToday: 'לא יכול להתאמן היום?', dsTitleDay: 'לא יכולת להתאמן ב{d}?', dsSub: 'רק סימון ביומן. האימון הבא, ההתקדמות והבלוק נשארים כמו שהם.',
+  dsOff: 'לא זמין', dsOffNote: 'עסוק, לא בבית או אין זמן', dsSick: 'חולה', dsSickNote: 'נחים עד שמרגישים טוב יותר',
+  dsReasonL: 'סיבה (לא חובה)', dsR_work: 'עבודה', dsR_personal: 'אישי', dsR_notime: 'אין זמן', dsR_travel: 'נסיעה', dsNotePh: 'או הערה קצרה', dsNoteL: 'הערה קצרה (לא חובה)',
+  dsRemove: 'הסרת הסימון', dsSavedOff: 'סומן כלא זמין', dsSavedSick: 'סומן כחולה', dsRemoved: 'הסימון הוסר', dsEdit: 'עריכה',
+  dsTodayOff: 'היום מסומן כלא זמין', dsTodaySick: 'היום מסומן כחולה', dsOffShort: 'לא זמין', dsSickShort: 'חולה',
+  wtDaysL: 'ימי השבוע', wtSum: '{n} מתוך {p} אימונים', wtSumSick: 'חולה: {n}', wtSumOff: 'לא זמין: {n}',
+  dsCellDone: '{d}: בוצע אימון ({x})', dsCellOff: '{d}: לא זמין', dsCellSick: '{d}: חולה', dsCellNone: '{d}: אין אימון', dsCellFut: '{d}: עוד לא הגיע',
   perArm: 'לכל יד', perArmNote: 'יד אחת בכל פעם: מזינים את המשקל של יד אחת, לא של שתי הידיים יחד. החזרות הן לכל יד.', perArmKv: 'לכל יד (המשקל של יד אחת)',
   wkDoneEyebrow: 'השבוע', wkDoneTitle: 'היעד השבועי הושלם', wkDoneCount: '{n}/{p} אימונים השבוע',
   wkDoneNext: 'האימון הבא: {x} · {d}', wkDoneExtra: 'להתאמן בכל זאת: {x}', wkDoneExtraNote: 'לא חובה. האימון נשמר בהיסטוריה ונספר בהתקדמות ובסדר האימונים, אבל לא ביעד 4/4 ולא בבלוק.',
   wkDoneRest: 'מנוחה עד שהשבוע החדש מתחיל.', recRest: 'מומלץ לנוח עד {d}.', recRestWhy: 'מומלץ לנוח עד {d}: שרירי {g} עדיין בהתאוששות.', recTomorrow: 'מחר',
 });
-const STATE_KEYS = ['prog', 'queue', 'week', 'blockId', 'passLeft', 'earlyDeload', 'unit', 'machStep', 'incKg', 'incLb', 'rest', 'equip', 'pending', 'slotSwap', 'resetDue', 'keep', 'comfort', 'dropped', 'libView', 'lang', 'logRir', 'spacing', 'progLift', 'warmups', 'bodyWeight', 'onboarded', 'progRange', 'migNote', 'notes', 'phase', 'histView', 'plateBar', 'weekly', 'blockWk', 'progAt', 'stepEx'];
+const STATE_KEYS = ['prog', 'queue', 'week', 'blockId', 'passLeft', 'earlyDeload', 'unit', 'machStep', 'incKg', 'incLb', 'rest', 'equip', 'pending', 'slotSwap', 'resetDue', 'keep', 'comfort', 'dropped', 'libView', 'lang', 'logRir', 'spacing', 'progLift', 'warmups', 'bodyWeight', 'onboarded', 'progRange', 'migNote', 'notes', 'phase', 'histView', 'plateBar', 'weekly', 'blockWk', 'progAt', 'stepEx', 'dayStatus'];
 const cloneJ = (o) => JSON.parse(JSON.stringify(o));
 function syncFromStore() { S.history = cloneJ(Store.live()); S.trash = Store.trash(30).map((r) => ({ w: cloneJ(r), deletedAt: r.deletedAt })); }
 function persist() { const d = {}; STATE_KEYS.forEach((k) => { if (S[k] !== undefined) d[k] = S[k]; }); Store.setState(d); Store.setDraft(S.workout || null); }
 function applyStored() {
   const st = Store.state; if (st) STATE_KEYS.forEach((k) => { if (st[k] !== undefined) S[k] = cloneJ(st[k]); });
-  S.comfort = S.comfort || {}; S.dropped = S.dropped || {}; S.equip = S.equip || {}; S.weekly = wtClean(S.weekly);
+  S.comfort = S.comfort || {}; S.dropped = S.dropped || {}; S.equip = S.equip || {}; S.weekly = wtClean(S.weekly); dsLoad();
   const d = Store.draft; if (d && d.items && !S.workout) { S.workout = cloneJ(d); S.workoutOpen = false; S.restoredNote = true; }
   syncFromStore();
 }
@@ -3442,6 +3510,7 @@ function finishWorkout() {
   const bestBefore = {}; items.forEach((it) => (bestBefore[it.id] = bestE1(it.id)));
   items.forEach((it) => { if (it.intro && !(S.comfort[it.id] && S.comfort[it.id].since)) S.comfort[it.id] = { st: 'intro', since: rec.date - 1 }; });
   S.history.unshift(rec);
+  if (setCount(rec) > 0) dsWorkoutOn(wtDayKey(recStart(rec)));   /* a workout on a day marked unavailable or sick: the workout wins, the status goes */
   rec.regressed = regressions(S, rec) >= 2;
   const saved = Store.put(rec) !== false;   /* the draft is cleared on the next render, and only once this record is safe */
   const recs = repRecords(S.history).slice(beforeRecs).filter((r) => r.date === rec.date);
@@ -3608,7 +3677,7 @@ async function migrateV1(fromDb) {
 }
 
 /* ---------- warm-up sets (Stage 2) ---------- */
-const WARM_N = { squat: 4, smithsquat: 4, bench: 3, rdl: 3, hack: 3, smithrdl: 3, inclbb: 3, smithbench: 3, lyingchest: 3, stchest: 2, plshpress: 2 };   /* new machines keep the warm-ups of the exercise they replace */
+const WARM_N = { squat: 4, smithsquat: 4, bench: 3, rdl: 3, hack: 3, legpress45: 3, smithrdl: 3, inclbb: 3, smithbench: 3, lyingchest: 3, stchest: 2, plshpress: 2 };   /* new machines keep the warm-ups of the exercise they replace */
 function warmCount(id) {
   const e = X[id]; if (!e || e.inc === 'none' || !['heavy', 'mid', 'mach'].includes(e.rc)) return 0;
   if (WARM_N[id]) return WARM_N[id];
@@ -3702,7 +3771,65 @@ function wtFirstKey() {
   let k = wtKey(Date.now());
   for (const r of S.history) if (r && finiteIn(r.date, 0, Infinity)) { const q = wtKey(r.date); if (q < k) k = q; }
   for (const q of Object.keys(S.weekly || {})) if (q < k) k = q;
+  for (const q of Object.keys(S.dayStatus || {})) { const w = wtKey(wtStart(q)); if (w < k) k = w; }
   return k;
+}
+/* ===== Day status (approved 14 Dec 2026): a day the user could not train, marked "unavailable" (optional reason or short note) or "sick".
+   S.dayStatus = { "<local day YYYY-MM-DD>": { s: 'off' | 'sick', r?: 'work' | 'personal' | 'notime' | 'travel', note?: <up to 40 characters>, at: <when it was set> } }
+   One entry per calendar day, so a day can never hold two. A status is only a note on the calendar: it never creates a workout or a
+   History entry, and the scheduler (nextPlan), progression, volume, records, the weekly target, the block and the deload never read it.
+   The next workout stays the same (carry-over is the existing continuous rotation). Only today and earlier days of the current week can
+   be marked; past weeks are read-only and future days cannot be marked. A workout always wins: saving or checking a workout on a marked
+   day removes that day's status, and a day with a workout is never shown or counted as unavailable or sick. Reminders skip a marked day.
+   The key is stored only while at least one day is marked, so data without statuses stays exactly as before. */
+const DS_R = ['work', 'personal', 'notime', 'travel']; const DS_NOTE = 40;
+function dsVal(v) {
+  if (!v || typeof v !== 'object' || (v.s !== 'off' && v.s !== 'sick') || !finiteIn(v.at, Date.UTC(2000, 0, 1), Date.UTC(2100, 0, 1))) return null;
+  const o = { s: v.s, at: v.at };
+  if (v.s === 'off') { if (DS_R.includes(v.r)) o.r = v.r; const n = typeof v.note === 'string' ? v.note.replace(/\s+/g, ' ').trim().slice(0, DS_NOTE) : ''; if (n) o.note = n; }
+  return o;
+}
+function dsClean(o) {
+  const out = {}; if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
+  for (const k of Object.keys(o)) { if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue; const v = dsVal(o[k]); if (v) out[k] = v; }
+  return out;
+}
+function dsLoad() { if (S.dayStatus === undefined) return; const c = dsClean(S.dayStatus); S.dayStatus = Object.keys(c).length ? c : undefined; }
+const dsGet = (day) => (S.dayStatus && S.dayStatus[day]) || null;
+function dsSet(day, v) { const m = dsClean(S.dayStatus); if (v) m[day] = v; else delete m[day]; S.dayStatus = Object.keys(m).length ? m : undefined; }
+/* the workouts done on a local calendar day: saved workouts with sets (any program, on the day they started) and tracker checks for that day */
+function dayDone(day) {
+  const out = [];
+  for (const r of S.history) { if (!r || r.demo || !finiteIn(r.date, 0, Infinity) || setCount(r) === 0 || wtDayKey(recStart(r)) !== day) continue; const sx = sessOf(r); out.push(sx ? sx.id : '✓'); }
+  const W = S.weekly && S.weekly[wtKey(wtStart(day))];
+  if (W) for (const p of Object.keys(W)) for (const id of Object.keys(W[p] || {})) if (W[p][id] && W[p][id].d === day) out.push(id);
+  return [...new Set(out)];
+}
+const dsOn = (day) => (dsGet(day) && !dayDone(day).length ? dsGet(day) : null);   /* what a day shows: a workout always wins */
+const dsWorkoutOn = (day) => { if (dsGet(day)) dsSet(day, null); };             /* a workout was saved or checked on this day */
+const dsCanMark = (day) => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && wtKey(wtStart(day)) === wtKey(Date.now()) && dayNoKey(day) <= dayNo(Date.now()) && !dayDone(day).length;
+/* a restore adds statuses for days that have none; it never changes one, and never marks a day that has a workout */
+function dsMerge(src) { const c = dsClean(src); let n = 0; for (const k of Object.keys(c)) { if (dsGet(k) || dayDone(k).length) continue; dsSet(k, c[k]); n++; } return n; }
+const dsLabel = (v) => (v.s === 'sick' ? '' : [v.r ? t('dsR_' + v.r) : '', v.note || ''].filter(Boolean).join(' · '));
+function dsTodayLine() {
+  if (S.workout) return ''; const d = wtDayKey(Date.now()); const v = dsOn(d); if (!v) return ''; const l = dsLabel(v);
+  return `<div class="dsline ${v.s}" data-k="ds-today"><span>${t(v.s === 'sick' ? 'dsTodaySick' : 'dsTodayOff')}${l ? ' · ' + esc(l) : ''}</span> <button class="linkbtn" data-a="ds-open" data-v="${d}">${t('dsEdit')}</button></div>`;
+}
+/* Sun–Sat row and summary line of the weekly card: a workout (✓ + session), Off, Sick, – (past day, nothing), blank (still to come) */
+function wtDays(key, st, ro) {
+  const today = wtDayKey(Date.now()); const tn = dayNo(Date.now()); let nOff = 0, nSick = 0; const cells = [];
+  for (let k = 0; k < 7; k++) { const dd = new Date(wtStart(key)); dd.setDate(dd.getDate() + k); const day = wtDayKey(dd.getTime());
+    const done = dayDone(day); const v = done.length ? null : dsGet(day); const fut = dayNoKey(day) > tn; if (v) { if (v.s === 'sick') nSick++; else nOff++; }
+    const wd = new Date(wtStart(day)); const long = wd.toLocaleDateString(loc(), { weekday: 'long' });
+    const lab = done.length ? t('dsCellDone', { d: long, x: done.join(', ') }) : v ? t(v.s === 'sick' ? 'dsCellSick' : 'dsCellOff', { d: long }) + (dsLabel(v) ? ' · ' + dsLabel(v) : '') : fut ? t('dsCellFut', { d: long }) : t('dsCellNone', { d: long });
+    const val = done.length ? `<span class="wt-dck" aria-hidden="true">${IC.check}</span><span class="wt-dv">${esc(done.join(' '))}</span>` : v ? `<span class="wt-dv">${t(v.s === 'sick' ? 'dsSickShort' : 'dsOffShort')}</span>` : `<span class="wt-dv">${fut ? '' : '–'}</span>`;
+    const cls = `wt-day${done.length ? ' done' : v ? ' ' + v.s : ''}${fut ? ' fut' : ''}${day === today ? ' today' : ''}`;
+    const inner = `<span class="wt-dn">${esc(wd.toLocaleDateString(loc(), { weekday: isHe() ? 'narrow' : 'short' }))}</span>${val}`;
+    cells.push(!ro && dsCanMark(day) ? `<button class="${cls}" data-a="ds-open" data-v="${day}" aria-label="${esc(lab)}"${day === today ? ' aria-current="date"' : ''}>${inner}</button>`
+      : `<span class="${cls}" role="img" aria-label="${esc(lab)}"${day === today ? ' aria-current="date"' : ''}>${inner}</span>`); }
+  const sum = [t('wtSum', { n: `<bdi dir="ltr">${st.done}</bdi>`, p: `<bdi dir="ltr">${st.n}</bdi>` }), nSick ? t('wtSumSick', { n: `<bdi dir="ltr">${nSick}</bdi>` }) : '', nOff ? t('wtSumOff', { n: `<bdi dir="ltr">${nOff}</bdi>` }) : ''].filter(Boolean).join(' · ');
+  const link = !ro && !dsGet(today) && dsCanMark(today) ? `<button class="linkbtn ds-link" data-a="ds-open" data-v="${today}">${t('dsLink')}</button>` : '';
+  return `<div class="wt-days" data-k="wt-days" role="group" aria-label="${t('wtDaysL')}">${cells.join('')}</div><div class="wt-foot" data-k="wt-foot"><span class="wt-sum">${sum}</span>${link}</div>`;
 }
 function weekTracker() {
   const cur = wtKey(Date.now()); const off = Math.min(0, S.wtOff || 0); const key = wtShift(cur, off); const ro = off < 0;
@@ -3719,6 +3846,7 @@ function weekTracker() {
     <div class="wt-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${st.n}" aria-valuenow="${st.done}" aria-label="${esc(t('wtProgress', { n: st.done, p: st.n }))}"><i style="inline-size:${(st.done / st.n) * 100}%"></i></div>
     <div class="wt-list n${st.n}" role="group" aria-label="${t('wtList')}">${st.items.map((i) => { const on = i.manual || i.logged;
       return `<button class="wt-item ${on ? 'on' : ''}" data-a="wt-tick" data-v="${i.id}" aria-pressed="${on}" ${ro ? 'disabled' : ''}><span class="wt-box" aria-hidden="true">${IC.check}</span><span class="wt-txt"><span>${esc(nm(i.x))}</span>${i.logged ? `<span class="wt-tag">${t('wtLoggedTag')}</span>` : i.manual && i.d ? `<span class="wt-tag day">${esc(new Date(wtStart(i.d)).toLocaleDateString(loc(), { weekday: 'short' }))}</span>` : ''}</span></button>`; }).join('')}</div>
+    ${wtDays(key, st, ro)}
     ${other ? `<div class="note">${other}</div>` : ''}</section>`;
 }
 
@@ -3784,7 +3912,7 @@ function motiveLine(plan) {
   if (S.workout) return '';
   const n = savedToday(); const line = (kind, text) => `<p class="motive ${kind}" data-k="motive" data-kind="${kind}">${esc(text)}</p>`;
   if (n > 0) return line('done', pickLine('done', n));
-  if (plan.tomorrow || plan.weekDone) return '';
+  if (plan.tomorrow || plan.weekDone || dsOn(wtDayKey(Date.now()))) return '';   /* a day marked unavailable or sick: no "go train" line */
   return plan.rest ? line('rest', pickLine('rest', 0)) : line('go', pickLine('go', plan.si));
 }
 
@@ -3819,6 +3947,7 @@ function pushSchedule(now) {
     let yes = !plan.rest && plan.day === day;
     if (yes && k === 0 && savedToday(now) > 0) yes = false;
     if (yes && wtStatus(wtKey(noon), S.prog).done >= target) yes = false;
+    if (yes && dsOn(wtDayKey(noon))) yes = false;   /* a day marked unavailable or sick gets no reminder */
     out.push({ d: wtDayKey(noon), n: yes }); }
   return out;
 }
@@ -4072,9 +4201,10 @@ function importPayload(o) {
     const r = cloneJ(w); delete r.rev; delete r.updatedAt; delete r.schema; Store.put(r); a++;
   }
   /* a fresh install restoring its backup also gets its program position and settings back */
-  if (!had && a && o.state && typeof o.state === 'object') { STATE_KEYS.forEach((k) => { if (o.state[k] !== undefined && k !== 'lang' && k !== 'weekly') S[k] = cloneJ(o.state[k]); }); }
+  if (!had && a && o.state && typeof o.state === 'object') { STATE_KEYS.forEach((k) => { if (o.state[k] !== undefined && k !== 'lang' && k !== 'weekly' && k !== 'dayStatus') S[k] = cloneJ(o.state[k]); }); }
   if (o.state && typeof o.state === 'object' && o.state.weekly) wtMerge(o.state.weekly);
   syncFromStore();
+  if (o.state && typeof o.state === 'object' && o.state.dayStatus) dsMerge(o.state.dayStatus);   /* after History is loaded, so a day with a workout is never marked */
   return { a, s, d, bad };
 }
 
@@ -4181,7 +4311,7 @@ function vToday() {
     ${S.workout ? `<button class="resume" data-a="open-workout"><span class="pulse"></span><div class="grow"><div class="eyebrow">${t('inProgress')}</div><b>${esc(nm(sessionInfo(S.workout.prog, S.workout.si)))}</b><div class="sub">${B(t('setsDoneOf', totals(S.workout)))}</div></div><span class="btn primary small">${t('resume')}</span></button>` : ''}
     ${migBanner()}${storageBanner()}${notes.map((n) => `<div class="banner">${n}</div>`).join('')}
     ${nextDayCheck()}
-    ${motiveLine(plan)}
+    ${motiveLine(plan)}${dsTodayLine()}
     ${plan.weekDone && !S.workout ? weekDoneHero(plan) : plan.rest && !S.workout ? restHero(plan) : `<section class="next hero" aria-labelledby="nx" data-si="${si}">
       <div class="hero-top"><span class="eyebrow">${plan.tomorrow && !S.workout ? t('nextTomorrow') : t('nextWorkout')}</span><span class="chip acc">${weekChipTxt(S.week)}</span></div>
       <h2 class="next-name" id="nx">${esc(nm(sess))}</h2>
@@ -4703,7 +4833,17 @@ function vSheet() {
   const sh = S.sheet; if (!sh) return ''; let body = '';
   const opt = (label, a, v, pressed, extra = '', dis = false) => `<button class="opt" data-a="${a}" data-v="${v}" aria-pressed="${!!pressed}" ${dis ? 'disabled' : ''}><div class="grow">${label}</div>${extra}</button>`;
   const close = `<button class="btn big" data-a="sheet-close">${t('close')}</button>`;
-  if (sh.kind === 'wtday') {
+  if (sh.kind === 'daystat') {
+    if (!dsCanMark(sh.d)) { S.sheet = null; return ''; }
+    const cur = dsGet(sh.d); const isToday = sh.d === wtDayKey(Date.now());
+    const dayL = new Date(wtStart(sh.d)).toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'short' });
+    body = `<h2>${isToday ? t('dsTitleToday') : esc(t('dsTitleDay', { d: dayL }))}</h2><div class="sub">${t('dsSub')}</div>
+      ${opt(`<b>${t('dsOff')}</b><span class="sub">${t('dsOffNote')}</span>`, 'ds-kind', 'off', sh.s === 'off')}${opt(`<b>${t('dsSick')}</b><span class="sub">${t('dsSickNote')}</span>`, 'ds-kind', 'sick', sh.s === 'sick')}
+      ${sh.s === 'off' ? `<div class="section-label sm">${t('dsReasonL')}</div><div class="chips wrap dschips">${DS_R.map((r) => `<button class="pchip" data-a="ds-reason" data-v="${r}" aria-pressed="${sh.r === r}">${t('dsR_' + r)}</button>`).join('')}</div>
+        <input class="dsnote" data-a="ds-note" maxlength="${DS_NOTE}" value="${esc(sh.text || '')}" placeholder="${esc(t('dsNotePh'))}" aria-label="${esc(t('dsNoteL'))}" autocomplete="off">` : ''}
+      <button class="btn big primary" data-a="ds-save" ${sh.s ? '' : 'disabled'}>${t('save')}</button>
+      ${cur ? `<button class="btn big" data-a="ds-clear">${t('dsRemove')}</button>` : ''}<button class="btn big" data-a="sheet-close">${t('cancel')}</button>`;
+  } else if (sh.kind === 'wtday') {
     const key = wtKey(Date.now()); const p = String(S.prog); const cur = S.weekly[key] && S.weekly[key][p] && S.weekly[key][p][sh.id]; const sx = PROGRAMS[S.prog].sessions.find((x) => x.id === sh.id);
     if (!cur || !sx) { S.sheet = null; return ''; }
     const days = []; for (let d = wtStart(key); d <= Date.now(); d = dayNoTs(dayNo(d) + 1)) days.push(wtDayKey(d));
@@ -4712,7 +4852,8 @@ function vSheet() {
   } else if (sh.kind === 'swap') {
     const it = S.workout.items[S.workout.cur]; const sx = X[it.slot];
     const listed = [it.slot, ...sx.alts];
-    const o = (id) => opt(`<span class="eyebrow">${id === it.slot ? t('primary') : t('alternative')}${it.id === id ? ' · ' + t('current') : ''}</span><b>${esc(nm(X[id]))}</b>${diffLine(id, it.slot)}`,
+    const lastFam = lastUsedInFamily(S.history, listed);
+    const o = (id) => opt(`<span class="eyebrow">${id === it.slot ? t('primary') : t('alternative')}${it.id === id ? ' · ' + t('current') : ''}${id === lastFam ? ` · <span data-k="lastused">${t('lastUsed')}</span>` : ''}</span><b>${esc(nm(X[id]))}</b>${diffLine(id, it.slot)}`,
       'swap-pick', id, it.id === id, `<span class="chipcol">${eqShort(id)}${kneeChip(id)}</span>`, eqState(id) === 'na');
     const knee = sx.altsKnee || [];
     body = `<h2>${t('swapTitle')}</h2>
@@ -4962,14 +5103,21 @@ document.addEventListener('click', (ev) => {
       if (wtLogged(key, p)[v]) { toast(t('wtLoggedToast')); break; }
       S.weekly = wtClean(S.weekly); S.weekly[key] = S.weekly[key] || {}; S.weekly[key][p] = S.weekly[key][p] || {};
       if (S.weekly[key][p][v]) { delete S.weekly[key][p][v]; break; }
-      S.weekly[key][p][v] = { d: wtDayKey(Date.now()), at: Date.now() }; S.wtLast = v;
+      S.weekly[key][p][v] = { d: wtDayKey(Date.now()), at: Date.now() }; S.wtLast = v; dsWorkoutOn(wtDayKey(Date.now()));
       if (+p === S.prog && weekFull(Date.now(), S.prog)) completeBlockWeek(S, key);   /* the check completed the week: 4/4 */
       if (new Date().getDay() > 0) { toast(t('wtMarked'), 'wt-day'); S.toast.actL = t('wtChangeDay'); } else toast(t('wtMarked'));
       break; }
     case 'wt-day': { const key = wtKey(Date.now()); const p = String(S.prog); if (!(S.weekly[key] && S.weekly[key][p] && S.weekly[key][p][S.wtLast])) return; S.toast = null; S.sheet = { kind: 'wtday', id: S.wtLast }; break; }
     case 'wt-setday': { const key = wtKey(Date.now()); const p = String(S.prog); const id = S.sheet && S.sheet.id; const cur = id && S.weekly[key] && S.weekly[key][p] && S.weekly[key][p][id];
-      if (!cur || wtKey(wtStart(v)) !== key || wtStart(v) > Date.now()) return; cur.d = v; S.sheet = null;
+      if (!cur || wtKey(wtStart(v)) !== key || wtStart(v) > Date.now()) return; cur.d = v; dsWorkoutOn(v); S.sheet = null;
       toast(t('wtMarkedDay', { d: new Date(wtStart(v)).toLocaleDateString(loc(), { weekday: 'long' }) })); break; }
+    case 'ds-open': { if ((S.wtOff || 0) < 0 || !dsCanMark(v)) return; const c = dsGet(v); S.toast = null;
+      S.sheet = { kind: 'daystat', d: v, s: c ? c.s : null, r: (c && c.r) || null, text: (c && c.note) || '' }; break; }
+    case 'ds-kind': if (!S.sheet || S.sheet.kind !== 'daystat' || (v !== 'off' && v !== 'sick')) return; S.sheet.s = v; break;
+    case 'ds-reason': if (!S.sheet || S.sheet.kind !== 'daystat' || !DS_R.includes(v)) return; S.sheet.r = S.sheet.r === v ? null : v; break;
+    case 'ds-save': { const sh = S.sheet; if (!sh || sh.kind !== 'daystat' || !sh.s) return; if (!dsCanMark(sh.d)) { S.sheet = null; break; }
+      dsSet(sh.d, dsVal({ s: sh.s, r: sh.r, note: sh.text, at: Date.now() })); S.sheet = null; toast(t(sh.s === 'sick' ? 'dsSavedSick' : 'dsSavedOff')); break; }
+    case 'ds-clear': { const sh = S.sheet; if (!sh || sh.kind !== 'daystat') return; if (dsCanMark(sh.d)) { dsSet(sh.d, null); toast(t('dsRemoved')); } S.sheet = null; break; }
     case 'wt-week': { const cur = wtKey(Date.now()); const n = Math.min(0, (S.wtOff || 0) + (+v)); if (n < 0 && wtShift(cur, n) < wtFirstKey()) return; S.wtOff = n; break; }
     case 'open-workout': S.workoutOpen = true; S.restoredNote = false; S.resetWkScroll = false; break;
     case 'close-workout': S.workoutOpen = false; S.toast = null; break;
@@ -5108,7 +5256,7 @@ document.addEventListener('click', (ev) => {
 });
 document.addEventListener('change', (ev) => {
   const el = ev.target; if (!el.dataset || !el.dataset.a) return; const a = el.dataset.a;
-  if (a === 'note-text' || a === 'plate-in' || a === 'bw-in') return;
+  if (a === 'note-text' || a === 'plate-in' || a === 'bw-in' || a === 'ds-note') return;
   if (a === 'restore-file') { const f = el.files && el.files[0]; if (!f) return; const rd = new FileReader();
     rd.onload = () => { if (NATIVE) { nativeImportPreview(rd.result); return; } let res; try { res = importPayload(JSON.parse(String(rd.result))); } catch (e) { res = { error: 'restoreBad' }; } S.sheet = { kind: 'restore', result: res }; render(); }; rd.readAsText(f); if (NATIVE) el.value = ''; return; }
   const i = +el.dataset.i; const val = parseNum(el.value);
@@ -5125,6 +5273,7 @@ document.addEventListener('change', (ev) => {
 document.addEventListener('input', (ev) => { const da = ev.target.dataset && ev.target.dataset.a;
   if (da === 'plate-in' && S.sheet) { S.sheet.v = ev.target.value; const o = document.getElementById('plateout'); if (o) o.innerHTML = plateOut(); return; }
   if (da === 'bw-in' && S.sheet) { S.sheet.val = ev.target.value; return; }
+  if (da === 'ds-note' && S.sheet && S.sheet.kind === 'daystat') { S.sheet.text = ev.target.value.slice(0, DS_NOTE); return; }
   if (ev.target.dataset && ev.target.dataset.a === 'note-text' && S.sheet) { S.sheet.text = ev.target.value; return; } if (ev.target.dataset && ev.target.dataset.a === 'lib-q') { S.libQ = ev.target.value; S.keepScroll = true; render(); } });
 document.addEventListener('keydown', (ev) => { if (ev.key !== 'Escape') return; if (S.demoFull) { S.demoFull = false; render(); } else if (S.sheet) { S.sheet = null; render(); } });
 

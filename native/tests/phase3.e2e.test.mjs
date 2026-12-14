@@ -71,7 +71,7 @@ test('Progress sets per muscle: the newest workout of each session in the last 1
   const row = (page, m) => ev(page, (m) => { S.tab = 'progress'; render();
     const r = [...document.querySelectorAll('.mrow')].find((x) => x.querySelector('.mlab').textContent.trim() === m); return r ? r.querySelector('b').textContent.replace(/\s/g, '') : null; }, m);
   assert.equal(await row(page, 'Quads'), '7/11');
-  assert.equal(await row(page, 'Hamstrings'), '6/9', 'RDL 3 + lying curl 3, of 9 planned');
+  assert.equal(await row(page, 'Hamstrings'), '3/9', 'Lower A: lying curl 3 (the RDL is in Lower B since 10 Dec), of 9 planned');
   assert.equal(await row(page, 'Chest'), '0/11', 'Upper A and B are older than 14 days');
   /* a full pass inside the window: every session once → quads 11/11 even with the extra Lower A */
   for (const [d, si] of [['2026-11-26', 2], ['2026-11-29', 3], ['2026-11-30', 0]]) { await goTo(page, at(d)); await log(page, si); }
