@@ -769,7 +769,7 @@ A('mpress', { note: { en: 'Fixed handle path; easy to push close to failure safe
   cue: { en: 'Back and blades on the pad, handles at mid-chest, elbows 45–60° → arms nearly straight', he: 'גב ושכמות על הכרית, ידיות באמצע החזה, מרפקים 45–60° ← ידיים כמעט ישרות' }, avoid: { en: 'Seat set wrong, shoulders rolling forward at lockout', he: 'מושב בגובה לא נכון, כתפיים מתגלגלות קדימה בנעילה' } });
 ex('pecdeck', { fam: 'pecdeck', he: 'פק דק, בישיבה', en: 'Pec Deck, Seated', cls: 'mach', zero: true, inc: 'mach', rc: 'iso', rir: '1 (last 0)', eq: ['pecdeck'], mus: [['chest'], ['fdelt']], alts: ['crossover'],
   cue: { en: 'Arms open with a chest stretch, elbows slightly bent → pads meet in front of the chest', he: 'ידיים פתוחות עם מתיחה בחזה, מרפקים מעט כפופים ← הידיות נפגשות מול החזה' }, avoid: { en: 'Pivots not level with the shoulders, pressing instead of hugging', he: 'צירים לא בגובה הכתפיים, דחיפה במקום חיבוק' } });
-ex('pushdown', { v1: true, he: 'פשיטת מרפקים בכבל עם חבל', en: 'Rope pushdown', cls: 'mach', zero: true, inc: 'mach', rc: 'iso', rir: '1 (last 0)', eq: ['cables'], mus: [['triceps'], []], alts: ['vbarpush'],
+ex('pushdown', { dropOk: true, v1: true, he: 'פשיטת מרפקים בכבל עם חבל', en: 'Rope pushdown', cls: 'mach', zero: true, inc: 'mach', rc: 'iso', rir: '1 (last 0)', eq: ['cables'], mus: [['triceps'], []], alts: ['vbarpush'],
   cue: { en: 'Elbows at the sides, forearms just above horizontal → lockout with the rope spread', he: 'מרפקים צמודים לגוף, אמות מעט מעל האופק ← נעילה עם פתיחת החבל' }, avoid: { en: 'Elbows drifting forward, leaning over the weight', he: 'מרפקים נעים קדימה, רכינה מעל המשקל' } });
 A('pulldown', { note: { en: 'Wide straight bar instead of parallel handles', he: 'מוט רחב וישר במקום ידיות מקבילות' }, v1: true, he: 'פולי עליון', en: 'Lat pulldown', cls: 'mach', zero: true, inc: 'mach', rc: 'mach', rir: '1–2', eq: ['pulldown'], mus: [['back'], ['biceps']], alts: [],
   cue: { en: 'Arms straight, blades raised (stretch) → bar at the upper chest, 10–15° lean back', he: 'ידיים ישרות, שכמות למעלה (מתיחה) ← מוט לחזה העליון, הטיה לאחור של 10–15°' }, avoid: { en: 'Big body swing, pulling behind the neck', he: 'תנופה גדולה, משיכה מאחורי הצוואר' } });
@@ -779,7 +779,7 @@ ex('revpec', { v1: true, he: 'פרפר הפוך במכונה', en: 'Reverse pec 
   cue: { en: 'Arms forward at shoulder height → arms in line with the torso', he: 'ידיים קדימה בגובה הכתפיים ← ידיים בקו הגו' }, avoid: { en: 'Squeezing the blades instead of moving the arms', he: 'כיווץ שכמות במקום הזזת הידיים' } });
 ex('shrug', { he: 'הרמת כתפיים עם משקולות יד', en: 'DB shrug', cls: 'iso', zero: true, inc: 'db', rc: 'small', rir: '1', mus: [['traps'], []], alts: ['smithshrug'],
   cue: { en: 'Arms hanging → shoulders straight up, 1 s hold', he: 'ידיים תלויות ← כתפיים ישר למעלה, החזקה של שנייה' }, avoid: { en: 'Rolling the shoulders', he: 'גלגול כתפיים' } });
-ex('mpreacher', { he: 'כפיפת מרפקים במכונת פריצ׳ר', en: 'Machine preacher curl', cls: 'mach', zero: true, inc: 'mach', rc: 'iso', rir: '1 (last 0)', eq: ['preacher'], mus: [['biceps'], []], alts: ['preacher'],
+ex('mpreacher', { dropOk: true, he: 'כפיפת מרפקים במכונת פריצ׳ר', en: 'Machine preacher curl', cls: 'mach', zero: true, inc: 'mach', rc: 'iso', rir: '1 (last 0)', eq: ['preacher'], mus: [['biceps'], []], alts: ['preacher'],
   cue: { en: 'Upper arm on the angled pad, elbow lined up with the pivot, 10–20° short of straight → forearm near vertical', he: 'זרוע על הכרית המשופעת, מרפק מול הציר, 10–20° לפני יישור ← אמה כמעט אנכית' }, avoid: { en: 'Elbow off the pivot, shoulders lifting, dropping the weight', he: 'מרפק לא מול הציר, כתפיים מתרוממות, הפלת המשקל' } });
 ex('hammer', { v1: true, he: 'כפיפת פטישים עם משקולות יד', en: 'DB hammer curl', cls: 'iso', zero: true, inc: 'db', rc: 'iso', rir: '1', mus: [['biceps', 'forearms'], []], alts: ['ropehammer'],
   cue: { en: 'Arms at the sides, thumbs forward → dumbbell at shoulder height', he: 'ידיים לצד הגוף, אגודלים קדימה ← משקולת לגובה הכתף' }, avoid: { en: 'Swinging, elbows drifting forward', he: 'תנופה, מרפקים נעים קדימה' } });
@@ -819,7 +819,7 @@ A('declcrunch', { he: 'כפיפות בטן על ספסל שלילי עם משק�
 A('inclsmith', { he: 'לחיצת חזה בשיפוע בסמית׳', en: 'Incline Smith press', cls: 'bb', zero: false, inc: 'bbU', eq: ['smith'], note: { en: 'Fixed vertical bar path', he: 'מסלול מוט אנכי קבוע' } });
 A('dips', { v1: true, he: 'מקבילים עם משקל', en: 'Weighted dip', cls: 'fw', zero: false, inc: 'plate', added: true, eq: ['dip'], note: { en: 'Torso leaning 20–30°, shoulders just below the elbows at the bottom', he: 'גו נוטה 20–30°, כתפיים מעט מתחת למרפקים בתחתית' } });
 A('crossover', { v1: true, he: 'קרוס־אובר בכבלים', en: 'Cable crossover', cls: 'mach', zero: true, inc: 'mach', eq: ['cables'], note: { en: 'High pulleys, constant elbow angle, hands meet in front of the lower chest', he: 'גלגלות עליונות, זווית מרפק קבועה, ידיים נפגשות מול החזה התחתון' } });
-ex('vbarpush', { he: 'פשיטת מרפקים בכבל עם מוט ישר', en: 'Cable pushdown, straight bar', cls: 'mach', zero: true, inc: 'mach', rc: 'iso', rir: '1 (last 0)', eq: ['cables'], mus: [['triceps'], []], alts: [] });
+ex('vbarpush', { dropOk: true, he: 'פשיטת מרפקים בכבל עם מוט ישר', en: 'Cable pushdown, straight bar', cls: 'mach', zero: true, inc: 'mach', rc: 'iso', rir: '1 (last 0)', eq: ['cables'], mus: [['triceps'], []], alts: [] });
 ex('sapulldown', { rc: 'iso', rir: '1 (last 0)', mus: [['back'], ['biceps']], alts: ['pullover'], he: 'משיכת כבל ביד אחת', en: 'Single-arm cable pulldown', cls: 'mach', zero: true, inc: 'mach', eq: ['cables'], note: { en: 'Half-kneeling, torso rotates slightly toward the stretch', he: 'חצי כריעה, הגו מסתובב מעט לכיוון המתיחה' } });
 A('row', { v1: true, he: 'חתירה במוט', en: 'Barbell row', cls: 'bb', zero: false, inc: 'bbU', note: { en: 'Hinged to about 20° above horizontal', he: 'גו כפוף לכ־20° מעל האופק' } });
 A('cablerdf', { he: 'פרפר אחורי בכבלים', en: 'Cable rear-delt fly', cls: 'mach', zero: true, inc: 'mach', eq: ['cables'], note: { en: 'Cables cross at head height', he: 'הכבלים מצטלבים בגובה הראש' } });
@@ -921,7 +921,7 @@ const ALTS = {
   tbarrow: ['csrow', 'cablerow', 'dbrow', 'row'], cablerow: ['tbarrow', 'csrow', 'dbrow', 'row'],
   revpec: ['cablerdf', 'dbrdf', 'facepull'], cablerdf: ['revpec', 'dbrdf', 'facepull'], inclmpress: ['incline', 'inclsmith', 'inclbb'], shrug: ['bbshrug', 'smithshrug'],
   dbpress: ['smithohp', 'military'], latraise: ['mlatraise', 'dblatraise'], dblatraise: ['latraise', 'mlatraise'],
-  ohtri: ['saohtri', 'dbohtri', 'skull', 'mohtri'], saohtri: ['ohtri', 'dbohtri', 'skull', 'mohtri'], pushdown: ['vbarpush', 'sapushdown', 'skull', 'mohtri'],
+  ohtri: ['saohtri', 'dbohtri', 'skull', 'mohtri', 'vbarpush'], saohtri: ['ohtri', 'dbohtri', 'skull', 'mohtri'], pushdown: ['vbarpush', 'sapushdown', 'skull', 'mohtri'],
   dbohtri: ['mohtri'], sapushdown: ['mohtri'],   /* 10 Dec 2026: the machine overhead extension is an alternative to every direct triceps exercise */
   baycurl: ['inccurl', 'mpreacher', 'ezcurl'], mpreacher: ['preacher', 'baycurl', 'ezcurl'], hammer: ['ropehammer', 'revcurl'], wristcurl: ['cablewrist', 'bbwrist'],
   rdl: ['dbrdl', 'smithrdl', 'pullthrough'],
@@ -1046,8 +1046,21 @@ const SESS_LG = () => [I('lyingcurl',3,'8–12'), I('legext',3,'10–15',{gated:
    swapped or falling back to it), so the exercise is never done twice in one workout. */
 /* 10 Dec 2026: the RDL moved, unchanged, from Lower A (after the squat) to the start of Lower B, so each lower session opens with one
    demanding compound done fresh: the squat on Monday, the RDL on Thursday. Weekly sets are unchanged (20 + 20). */
-const SESS_LA4 = () => [I('squat',4,'5–8',{gated:true,swapAs:{legext:{reps:'8–12'}},n:'depthPar'}), I('legext',3,'10–15',{gated:true,n:'pauseTop',dedupe:true}), I('hipadd',3,'10–15'), I('lyingcurl',3,'8–12'), I('calf',4,'8–12'), I('crunch',3,'10–15')];
+const SESS_LA4 = () => [I('squat',4,'5–8',{gated:true,swapAs:{legext:{reps:'8–12'}},n:'depthPar'}), I('legext',3,'10–15',{gated:true,n:'pauseTop',dedupe:true}), I('hipadd',3,'10–15'), I('seatcurl',3,'8–12'), I('calf',4,'8–12'), I('crunch',3,'10–15')];
 const SESS_LB4 = () => [I('rdl',3,'6–10'), I('legext',4,'10–15',{gated:true,n:'pauseTop'}), I('hipabd',3,'10–15'), I('lyingcurl',3,'8–12'), I('calf',4,'8–12'), I('hlr',3,'10–15')];
+/* 19 Dec 2026 (approved: "make the changes you think are needed" for maximum size), 4-day program only; the 3-day and 5-day programs
+   are unchanged (the 5-day Upper keeps SESS_U). From the 6 Dec hypertrophy review and its arm follow-up (moderate version):
+   - Upper A: straight-bar pushdown 3 → 4 sets, with a drop set on its last set in block weeks 3–4 (cable stack: the pin moves, nothing
+     else; Fink 2018 / Sødal 2023: as much growth in less time); Bayesian cable curl 3 → 4.
+   - Upper B: lateral-raise machine 4 → 5; cable rear-delt fly 2 → 3; machine preacher curl 2 → 4; the straight-bar pushdown is replaced
+     by the overhead cable triceps extension, 4 sets (long head at long length: Maeo 2023, Brandão 2020). The pushdown stays the main
+     triceps exercise in Upper A and is added, last, to the overhead extension's alternatives, so this slot can go back to it.
+     The machine preacher curl (pin-loaded, confirmed 19 Dec) also gets a drop set on its last set in block weeks 3–4.
+   - Lower A: lying leg curl → seated leg curl (hip-flexed, longer hamstrings: Maeo 2021); the lying curl stays in Lower B.
+   Weekly sets 86 → 94; direct biceps 5 → 8, triceps 5 → 8, lateral delts 8 → 9, rear delts 2 → 3. Times, with the per-set model below:
+   Upper A 79 + 2 × 2.7 = 84; Upper B 68 + 2 (lateral) + 2 (rear delt) + 2 × 2.7 (preacher) + 2 × 2.7 (triceps) = 83; Lower A ±0. */
+const SESS_UA4 = () => [I('lyingchest',3,'5–8'), I('pullup',3,'5–8'), I('plshpress',3,'6–10',{n:'backPad'}), I('tbarrow',3,'6–10'), I('mlatraise',4,'10–15',{drop:true}), I('pecdeck',2,'8–12',{n:'flySqueeze'}), I('vbarpush',4,'8–12',{drop:true}), I('baycurl',4,'8–12')];
+const SESS_UB4 = () => [I('inclmpress',3,'6–10'), I('npulldown',3,'6–10'), I('stchest',3,'8–12'), I('highrow',3,'8–12'), I('mlatraise',5,'10–15',{drop:true}), I('cablerdf',3,'10–15'), I('mpreacher',4,'8–12',{drop:true}), I('ohtri',4,'8–12',{n:'longHead'})];
 const MIF_L = { squat: { legext: 57, drop: 49 }, hipadd: { drop: 59 } };
 /* 4-day session times (minutes), with the same per-set costs as the earlier estimates: a squat working set about 4 min (3:00 rest),
    a leg-extension or leg-curl set about 2.7 min (1:30 rest), a hip-machine or calf set about 2 min (1:00 rest).
@@ -1066,10 +1079,10 @@ const PROGRAMS = {
     { id: 'Pl', he: 'משיכה', en: 'Pull', min: 56, items: [I('npulldown',3,'6–10',{n:'closeGrip'}), I('highrow',3,'8–12'), I('sapulldown',2,'10–12',{n:'latIso'}), I('mpreacher',2,'8–12'), I('cablerdf',3,'10–15'), I('hammer',2,'8–12'), I('shrug',2,'10–15'), I('wristcurl',2,'12–20')] },
     { id: 'Lg', he: 'רגליים', en: 'Legs', min: 51, minIf: MIF_LG, items: SESS_LG() }
   ] },
-  4: { he: '4 ימים', en: '4 days', week: { he: 'א׳ עליון A · ב׳ תחתון A · ד׳ עליון B · ה׳ תחתון B', en: 'Sun Upper A · Mon Lower A · Wed Upper B · Thu Lower B' }, total: 86, sessions: [
-    { id: 'UA', he: 'עליון A', en: 'Upper A', min: 79, items: SESS_U(true) },
+  4: { he: '4 ימים', en: '4 days', week: { he: 'א׳ עליון A · ב׳ תחתון A · ד׳ עליון B · ה׳ תחתון B', en: 'Sun Upper A · Mon Lower A · Wed Upper B · Thu Lower B' }, total: 94, sessions: [
+    { id: 'UA', he: 'עליון A', en: 'Upper A', min: 84, items: SESS_UA4() },
     { id: 'LA', he: 'תחתון A', en: 'Lower A', min: 65, minIf: MIF_LA, items: SESS_LA4() },
-    { id: 'UB', he: 'עליון B', en: 'Upper B', min: 68, items: [I('inclmpress',3,'6–10'), I('npulldown',3,'6–10'), I('stchest',3,'8–12'), I('highrow',3,'8–12'), I('mlatraise',4,'10–15',{drop:true}), I('cablerdf',2,'10–15'), I('mpreacher',2,'8–12'), I('vbarpush',2,'8–12')] },
+    { id: 'UB', he: 'עליון B', en: 'Upper B', min: 83, items: SESS_UB4() },
     { id: 'LB', he: 'תחתון B', en: 'Lower B', min: 59, minIf: MIF_LB, items: SESS_LB4() }
   ] },
   3: { he: '3 ימים', en: '3 days', week: { he: 'א׳ A · ג׳ B · ה׳ C · לפחות יום מנוחה בין אימונים', en: 'Sun A · Tue B · Thu C · at least one rest day between sessions' }, total: 68, sessions: [

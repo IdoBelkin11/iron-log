@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
 import { FakeNative, IOS, PUBLIC, REPO, click, ev, findChrome, openApp, serve, testSite, tick } from './helpers.mjs';
+import { dec19, DEC19_TOTAL, DEC19_SETS, DEC19_MIN, UA4, UB4, LA4 } from './program-dec19.mjs';
 
 const chrome = await findChrome();
 const skip = chrome ? false : 'no Chrome/Chromium found (set CHROME_PATH)';
@@ -45,31 +46,32 @@ const WEEKS = [['2026-11-01', '2026-11-02', '2026-11-04', '2026-11-05'], ['2026-
 const html18 = () => { try { return execFileSync('git', ['-C', REPO, 'show', '8704725:public/index.html'], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return null; } };
 
 /* ---------------- program ---------------- */
-test('4-day program (Phase Three, RDL moved 10 Dec): Lower A squat 4 + leg extension + lying curl; Lower B RDL first, leg extension 4; 3-day and 5-day unchanged', { skip }, async () => {
+test('4-day program (Phase Three, RDL moved 10 Dec, 19 Dec changes): Lower A squat 4 + leg extension + seated curl; Lower B RDL first, leg extension 4; 3-day and 5-day unchanged', { skip }, async () => {
   const { page, ctx, errors } = await app();
   const p = await ev(page, () => ({
     la: PROGRAMS[4].sessions[1].items.map((i) => `${i.ex}:${i.sets}:${i.reps}`), lb: PROGRAMS[4].sessions[3].items.map((i) => `${i.ex}:${i.sets}:${i.reps}`),
-    ua: PROGRAMS[4].sessions[0].items.map((i) => `${i.ex}:${i.sets}`), ub: PROGRAMS[4].sessions[2].items.map((i) => `${i.ex}:${i.sets}`),
+    ua: PROGRAMS[4].sessions[0].items.map((i) => `${i.ex}:${i.sets}:${i.reps}`), ub: PROGRAMS[4].sessions[2].items.map((i) => `${i.ex}:${i.sets}:${i.reps}`),
     total: PROGRAMS[4].total, sets: PROGRAMS[4].sessions.map(sessSets), min: PROGRAMS[4].sessions.map((s) => sessMinutes(S, s)),
     quads: plannedSplit(4).d.quads, five: JSON.stringify(PROGRAMS[5]), three: JSON.stringify(PROGRAMS[3]) }));
-  assert.deepEqual(p.la, ['squat:4:5–8', 'legext:3:10–15', 'hipadd:3:10–15', 'lyingcurl:3:8–12', 'calf:4:8–12', 'crunch:3:10–15']);
+  assert.deepEqual(p.la, LA4);
   assert.deepEqual(p.lb, ['rdl:3:6–10', 'legext:4:10–15', 'hipabd:3:10–15', 'lyingcurl:3:8–12', 'calf:4:8–12', 'hlr:3:10–15']);
-  assert.deepEqual(p.ub.filter((x) => x.startsWith('vbarpush')), ['vbarpush:2'], 'Upper B keeps its straight-bar pushdown');
-  assert.equal(p.total, 86); assert.deepEqual(p.sets, [24, 20, 22, 20]); assert.equal(p.quads, 11, '11 direct quad sets a week (squat 4 + leg extension 3 + 4)');
-  assert.deepEqual(p.min, [79, 65, 68, 59]);
+  assert.deepEqual(p.ua, UA4); assert.deepEqual(p.ub, UB4, '19 Dec: Upper B trains the triceps with the overhead extension; the pushdown is Upper A\'s');
+  assert.equal(p.total, DEC19_TOTAL); assert.deepEqual(p.sets, DEC19_SETS); assert.equal(p.quads, 11, '11 direct quad sets a week (squat 4 + leg extension 3 + 4)');
+  assert.deepEqual(p.min, DEC19_MIN);
   const old = html18();
   if (old) {   /* the 3-day and 5-day programs are exactly those of build 18 */
     const s18 = await serve(testSite(old)); const c18 = await browser.newContext();
     const o = await openApp(browser, s18.url, { context: c18, time: at('2026-11-29', '10:00') });
     const q = await ev(o.page, () => ({ five: JSON.stringify(PROGRAMS[5]), three: JSON.stringify(PROGRAMS[3]), ua: JSON.stringify(PROGRAMS[4].sessions[0]), ub: JSON.stringify(PROGRAMS[4].sessions[2]) }));
     assert.equal(p.five, q.five, '5-day program unchanged'); assert.equal(p.three, q.three, '3-day program unchanged');
-    assert.equal(JSON.stringify(await ev(page, () => PROGRAMS[4].sessions[0])), q.ua); assert.equal(JSON.stringify(await ev(page, () => PROGRAMS[4].sessions[2])), q.ub);
+    /* Upper A and Upper B: build 18's sessions with exactly the 19 Dec changes, nothing else */
+    assert.deepEqual(await ev(page, () => PROGRAMS[4].sessions[0]), dec19(q.ua)); assert.deepEqual(await ev(page, () => PROGRAMS[4].sessions[2]), dec19(q.ub));
     await c18.close(); await s18.close();
   }
   /* the workout itself */
   await goTo(page, at('2026-11-30'));
   const w = await ev(page, () => { startWorkout(1); return S.workout.items.map((i) => `${i.id}:${i.sets.length}`); });
-  assert.deepEqual(w, ['squat:4', 'legext:3', 'hipadd:3', 'lyingcurl:3', 'calf:4', 'crunch:3']);
+  assert.deepEqual(w, ['squat:4', 'legext:3', 'hipadd:3', 'seatcurl:3', 'calf:4', 'crunch:3']);
   await ev(page, () => { S.workout = null; render(); });
   assert.deepEqual(errors, []); await ctx.close();
 });
@@ -81,7 +83,7 @@ test('the added leg extension is never done twice: squat slot swapped (next bloc
   const a = await ev(page, () => { S.slotSwap.squat = 'legext'; const s = PROGRAMS[4].sessions[1]; startWorkout(1);
     const r = { ids: S.workout.items.map((i) => i.id), min: sessMinutes(S, s), sets: sessSets(s), quads: muscleSplit(s.items.filter((i) => !dupSlot(S, s, i)).map((i) => [slotExercise(S, i.ex).id, i.sets])).d.quads };
     S.workout = null; delete S.slotSwap.squat; render(); return r; });
-  assert.deepEqual(a.ids, ['legext', 'hipadd', 'lyingcurl', 'calf', 'crunch']); assert.equal(a.ids.filter((x) => x === 'legext').length, 1);
+  assert.deepEqual(a.ids, ['legext', 'hipadd', 'seatcurl', 'calf', 'crunch']); assert.equal(a.ids.filter((x) => x === 'legext').length, 1);
   assert.equal(a.min, 47); assert.equal(a.sets, 17); assert.equal(a.quads, 4);
   /* in the open workout: the squat swapped to the leg extension → the added slot steps aside; swapped back → it returns */
   await ev(page, () => { startWorkout(1); S.workout.cur = 0; render(); });
@@ -249,8 +251,8 @@ test('completion: PR once per exercise, headline order, vs last time, deload wit
   /* Lower A: +2 reps on two exercises, heavier on one → PR first; one PR row per exercise (the heavier one is the standing calf raise
      since the RDL moved to Lower B on 10 Dec) */
   await goTo(page, at(WEEKS[1][1]));
-  r = await log(page, 1, { w: 50, r: 8, ex: { calf: { w: 52.5, r: 8 }, hipadd: { w: 50, r: 10 }, lyingcurl: { w: 50, r: 10 } } });
-  assert.equal(r.head.main.k, 'prN'); assert.equal(r.head.main.n, 3); assert.deepEqual(r.prs.map((p) => p.id).sort(), ['calf', 'hipadd', 'lyingcurl']);
+  r = await log(page, 1, { w: 50, r: 8, ex: { calf: { w: 52.5, r: 8 }, hipadd: { w: 50, r: 10 }, seatcurl: { w: 50, r: 10 } } });
+  assert.equal(r.head.main.k, 'prN'); assert.equal(r.head.main.n, 3); assert.deepEqual(r.prs.map((p) => p.id).sort(), ['calf', 'hipadd', 'seatcurl']);
   assert.deepEqual(r.prs.find((p) => p.id === 'calf'), { id: 'calf', w: 52.5, r: 8 });
   const k = Object.fromEntries(r.cmp.map((c) => [c.id, c.k]));
   assert.equal(k.calf, 'upW'); assert.equal(k.hipadd, 'upR'); assert.equal(k.squat, 'same');

@@ -169,7 +169,17 @@ test('High Row: weights are labelled per arm where they are entered and reviewed
   assert.deepEqual(now.rec, [[40, 12], [40, 12], [40, 12]], 'the logged weight is stored as entered (one arm), never doubled');
   assert.deepEqual(now.sug, { w: 42.5, code: 'up', sets: [42.5, 42.5, 42.5] }, 'progression adds one 2.5 kg step to the one-arm weight');
   assert.deepEqual(now.sug, old.sug, 'same suggestion as before the change');
-  assert.equal(now.records, old.records, 'stored workout records identical to the previous build');
+  /* Stored records identical to the previous build. 19 Dec 2026 changed Upper B's prescription (lateral raise 5, rear-delt fly 3, preacher 4,
+     overhead extension 4 in place of the pushdown): while the previous build is still the older program, exactly those slots are set aside
+     and must have their new set counts; the record itself and every other exercise in it, High Row included, must be byte-identical. */
+  const recOf = (s) => Object.values(JSON.parse(s).recs)[0];
+  const [ro, rn] = [recOf(old.records), recOf(now.records)];
+  const CHANGED = ['mlatraise', 'cablerdf', 'mpreacher', 'vbarpush', 'ohtri'];
+  if (JSON.stringify(ro.items.map((i) => [i.id, i.presc])) !== JSON.stringify(rn.items.map((i) => [i.id, i.presc]))) {
+    assert.deepEqual(rn.items.filter((i) => CHANGED.includes(i.id)).map((i) => [i.id, i.presc, i.sets.length]), [['mlatraise', 5, 5], ['cablerdf', 3, 3], ['mpreacher', 4, 4], ['ohtri', 4, 4]], 'the 19 Dec slots, at their new set counts');
+    const keep = (r) => JSON.stringify({ ...r, items: r.items.filter((i) => !CHANGED.includes(i.id)) });
+    assert.equal(keep(rn), keep(ro), 'the record and every unchanged exercise (High Row included) identical to the previous build');
+  } else assert.equal(now.records, old.records, 'stored workout records identical to the previous build');
   const u = now.ui;
   assert.match(u.tline, /3×8–12 · per arm/);
   assert.equal(u.note, 1, 'one-line instruction on the exercise screen');

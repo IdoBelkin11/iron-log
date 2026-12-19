@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
 import { FakeNative, REPO, ev, findChrome, openApp, serve, testSite, tick } from './helpers.mjs';
+import { dec19 } from './program-dec19.mjs';
 
 const chrome = await findChrome();
 const skip = chrome ? false : 'no Chrome/Chromium found (set CHROME_PATH)';
@@ -31,7 +32,7 @@ const log = (page, si, o = {}) => ev(page, ({ si, o }) => {
 const block = (page) => ev(page, () => ({ week: S.week, blockId: S.blockId, earlyDeload: !!S.earlyDeload }));
 const parentHtml = () => { try { return execFileSync('git', ['-C', REPO, 'show', '3162ff8:public/index.html'], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return null; } };
 
-test('3-day, 5-day, Upper A and Upper B are exactly those of the previous build; only the 4-day squat has the new note and its own step', { skip }, async () => {
+test('3-day and 5-day are exactly those of the previous build, Upper A and Upper B too apart from the 19 Dec changes; only the 4-day squat has the new note and its own step', { skip }, async () => {
   const { page, ctx, errors } = await app();
   const now = await ev(page, () => ({ three: JSON.stringify(PROGRAMS[3]), five: JSON.stringify(PROGRAMS[5]), ua: JSON.stringify(PROGRAMS[4].sessions[0]), ub: JSON.stringify(PROGRAMS[4].sessions[2]),
     notes: { la: PROGRAMS[4].sessions[1].items[0].n, five: PROGRAMS[5].sessions[1].items[0].n, three: PROGRAMS[3].sessions[0].items[0].n }, text: NOTES.depthPar.en, old: NOTES.depth.en,
@@ -45,7 +46,7 @@ test('3-day, 5-day, Upper A and Upper B are exactly those of the previous build;
     const o = await openApp(browser, s0.url, { context: c0, time: at('2026-11-01', '10:00'), lang: 'en' });
     const was = await ev(o.page, () => ({ three: JSON.stringify(PROGRAMS[3]), five: JSON.stringify(PROGRAMS[5]), ua: JSON.stringify(PROGRAMS[4].sessions[0]), ub: JSON.stringify(PROGRAMS[4].sessions[2]) }));
     assert.equal(now.three, was.three, '3-day program unchanged'); assert.equal(now.five, was.five, '5-day program unchanged');
-    assert.equal(now.ua, was.ua, 'Upper A unchanged'); assert.equal(now.ub, was.ub, 'Upper B unchanged');
+    assert.deepEqual(JSON.parse(now.ua), dec19(was.ua), 'Upper A: only the 19 Dec changes'); assert.deepEqual(JSON.parse(now.ub), dec19(was.ub), 'Upper B: only the 19 Dec changes');
     await c0.close(); await s0.close();
   }
   assert.deepEqual(errors, []); await ctx.close();

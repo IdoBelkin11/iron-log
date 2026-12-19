@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
 import { FakeNative, REPO, click, ev, findChrome, openApp, serve, testSite, tick } from './helpers.mjs';
+import { dec19 } from './program-dec19.mjs';
 
 const chrome = await findChrome();
 const skip = chrome ? false : 'no Chrome/Chromium found (set CHROME_PATH)';
@@ -65,7 +66,7 @@ test('every direct triceps slot in every program shows it in the swap sheet; onc
   await ev(page, () => { startWorkout(0); S.workout.cur = S.workout.items.findIndex((i) => i.slot === 'vbarpush'); S.workoutOpen = true; render(); });
   await click(page, '[data-a="sheet"][data-v="swap"]'); await click(page, '[data-a="swap-pick"][data-v="mohtri"]');
   let it = await ev(page, () => { const x = S.workout.items[S.workout.cur]; return { id: x.id, slot: x.slot, sets: x.sets.length, reps: x.reps }; });
-  assert.deepEqual(it, { id: 'mohtri', slot: 'vbarpush', sets: 3, reps: '8–12' }, 'Upper A: the slot keeps its 3 × 8–12');
+  assert.deepEqual(it, { id: 'mohtri', slot: 'vbarpush', sets: 4, reps: '8–12' }, 'Upper A: the slot keeps its 4 × 8–12 (4 sets since 19 Dec)');
   await ev(page, () => { S.workout.items.forEach((x) => { if (!x.id) return; x.sets.forEach((s) => { s.w = x.id === 'mohtri' ? 35 : (s.w > 0 ? s.w : 20); s.r = x.id === 'mohtri' ? 12 : (s.r || 10); s.done = true; }); }); finishWorkout(); S.summary = null; S.workoutOpen = false; render(); });
   /* the 5-day Push skull-crusher slot: the same exercise, the same records and suggestion */
   await ev(page, () => { switchProgram(S, 5); });
@@ -75,9 +76,9 @@ test('every direct triceps slot in every program shows it in the swap sheet; onc
   await click(page, '[data-a="sheet"][data-v="swap"]'); await click(page, '[data-a="swap-pick"][data-v="mohtri"]');
   it = await ev(page, () => { const x = S.workout.items[S.workout.cur]; return { id: x.id, slot: x.slot, sets: x.sets.length, last: exposures(S.history, x.id).map((e) => e.it.sets.map((q) => `${q.w}x${q.r}`)), code: x.sug.code }; });
   assert.equal(it.id, 'mohtri'); assert.equal(it.slot, 'skull'); assert.equal(it.sets, 2, 'Push keeps its 2 sets');
-  assert.deepEqual(it.last, [['35x12', '35x12', '35x12']], 'the records from Upper A');
+  assert.deepEqual(it.last, [['35x12', '35x12', '35x12', '35x12']], 'the records from Upper A (its 4 sets since 19 Dec)');
   assert.equal(it.code, 'needStep', 'progression asks for the pin step before adding load (as every new machine does)');
-  assert.equal((await page.locator('.lastl .lv').first().textContent()).replace(/\s+/g, ' ').trim(), '35×12 35×12 35×12');
+  assert.equal((await page.locator('.lastl .lv').first().textContent()).replace(/\s+/g, ' ').trim(), '35×12 35×12 35×12 35×12');
   await ev(page, () => { S.machStep.mohtri = 5; S.workout = null; render(); startWorkout(PROGRAMS[5].sessions.findIndex((s) => s.id === 'Pu')); });
   /* (the person's standing slot choice is not changed by a one-workout swap) */
   assert.equal(await ev(page, () => S.workout.items.find((i) => i.slot === 'skull').id), 'skull');
@@ -97,8 +98,10 @@ test('no default workout, prescribed set or weekly volume changes', { skip }, as
     const o = await openApp(browser, s0.url, { context: c0, time: at('2026-10-31', '10:00') });
     const was = await ev(o.page, () => ({ split: [3, 4, 5].map((p) => plannedSplit(p)), totals: [3, 4, 5].map((p) => PROGRAMS[p].total), sets: [3, 4, 5].map((p) => PROGRAMS[p].sessions.reduce((a, s) => a + sessSets(s), 0)),
       p3: JSON.stringify(PROGRAMS[3]), p5: JSON.stringify(PROGRAMS[5]), ua: JSON.stringify(PROGRAMS[4].sessions[0]), ub: JSON.stringify(PROGRAMS[4].sessions[2]) }));
-    assert.deepEqual(now.split, was.split, 'weekly direct and indirect sets per muscle, every program'); assert.deepEqual(now.totals, was.totals); assert.deepEqual(now.sets, was.sets);
-    assert.equal(now.p3, was.p3); assert.equal(now.p5, was.p5); assert.equal(now.ua, was.ua); assert.equal(now.ub, was.ub);
+    /* 3-day and 5-day: unchanged; 4-day: only the 19 Dec changes (+8 sets; per-muscle deltas checked exactly in phase7) */
+    assert.deepEqual([now.split[0], now.split[2]], [was.split[0], was.split[2]], 'weekly direct and indirect sets per muscle, 3-day and 5-day');
+    assert.deepEqual(now.totals, [was.totals[0], was.totals[1] + 8, was.totals[2]]); assert.deepEqual(now.sets, [was.sets[0], was.sets[1] + 8, was.sets[2]]);
+    assert.equal(now.p3, was.p3); assert.equal(now.p5, was.p5); assert.deepEqual(JSON.parse(now.ua), dec19(was.ua)); assert.deepEqual(JSON.parse(now.ub), dec19(was.ub));
     await c0.close(); await s0.close();
   }
   assert.deepEqual(errors, []); await ctx.close();
