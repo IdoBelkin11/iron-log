@@ -720,10 +720,10 @@ button.row:active, a.row:active { background: rgba(255,255,255,.045); }
 .coach-stats span { font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.2; }
 
 /* entrance motion: once per new screen, sheet or toast (see motionClasses) */
-@keyframes rise { from { opacity: 0; transform: translateY(12px) scale(.985); } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 @keyframes fadein { from { opacity: 0; } }
 @keyframes sheetup { from { transform: translateY(100%); } }
-@keyframes wkup { from { transform: translateY(55%); } }
+@keyframes wkfade { from { opacity: 0; } }
 @keyframes segin { from { stroke-dasharray: 0 200; opacity: .3; } }
 @keyframes barin { from { transform: scaleX(0); } }
 @keyframes tabpop { 40% { transform: scale(1.18); } }
@@ -734,7 +734,7 @@ button.row:active, a.row:active { background: rgba(255,255,255,.045); }
 .enter .coach-ring circle.on { animation: segin .9s var(--out) both; animation-delay: calc(.25s + var(--i) * .12s); }
 .enter .wt-bar i { transform-origin: left; animation: barin .8s var(--out) both .2s; } [dir="rtl"] .enter .wt-bar i { transform-origin: right; }
 .enter .tab[aria-current="page"] svg { animation: tabpop .42s var(--spring); }
-.enter .wk { animation: wkup .42s cubic-bezier(.16, 1, .3, 1) both; }
+.enter .wk { animation: wkfade .24s ease-out both; }   /* a fade, not a slide: the controls never move, so a tap right after opening lands where it was aimed */
 .sheet-enter .scrim { animation: fadein .22s ease-out both; }
 .sheet-enter .sheet { animation: sheetup .48s cubic-bezier(.2, .95, .25, 1) both; }
 .toast-enter .toast div { animation: toastin .42s var(--spring) both; }

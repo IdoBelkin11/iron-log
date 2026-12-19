@@ -108,3 +108,20 @@ test('motion: the entrance class is set only for the render of a new screen or s
   assert.deepEqual(running, [], 'no animation runs with Reduce Motion');
   assert.deepEqual(r.errors, []); await r.ctx.close();
 });
+
+test('opening a workout never moves its controls: two quick taps on Reps + right after opening add 2 (CI run #25: a slide-in made them miss)', { skip }, async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, timezoneId: 'Asia/Jerusalem' });
+  const { page, errors } = await openApp(browser, cur.url, { context: ctx, native: new FakeNative(), lang: 'en', prog: 4 });
+  const cdp = await ctx.newCDPSession(page);
+  await ev(page, () => { startWorkout(0); S.workoutOpen = true; render(); }); await page.waitForTimeout(40);
+  const anim = await page.evaluate(() => document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.classList && a.effect.target.classList.contains('wk')).map((a) => a.animationName));
+  assert.deepEqual(anim, ['wkfade'], 'the workout screen fades in');
+  const b = await page.locator('[data-a="r+"]').first().boundingBox(); const xy = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  const r0 = await ev(page, () => S.workout.items[S.workout.cur].sets[0].r);
+  for (let n = 0; n < 2; n++) { for (const t of ['touchStart', 'touchEnd']) await cdp.send('Input.dispatchTouchEvent', { type: t, touchPoints: t === 'touchStart' ? [{ ...xy, id: 1 }] : [] }); await page.waitForTimeout(30); }
+  await page.waitForTimeout(100);
+  assert.equal(await ev(page, () => S.workout.items[S.workout.cur].sets[0].r) - r0, 2);
+  const b2 = await page.locator('[data-a="r+"]').first().boundingBox();
+  assert.deepEqual([Math.round(b2.x), Math.round(b2.y)], [Math.round(b.x), Math.round(b.y)], 'the button did not move');
+  assert.deepEqual(errors, []); await ctx.close();
+});
