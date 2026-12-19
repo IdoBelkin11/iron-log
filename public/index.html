@@ -692,32 +692,35 @@ button.row:active, a.row:active { background: rgba(255,255,255,.045); }
 .set.done .tick { box-shadow: 0 6px 16px -8px rgba(52, 199, 89, .9); }
 .set.cur .tick { background: var(--grad); box-shadow: 0 6px 16px -8px rgba(255, 85, 60, .95); }
 
-/* Today's coach card */
-.tcoach { position: relative; overflow: hidden; border-radius: 24px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 14px;
-  background: radial-gradient(140% 110% at 0% 0%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 56%), radial-gradient(110% 120% at 100% 100%, rgba(255, 61, 110, .16), transparent 62%), var(--surface);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 18px 44px -26px rgba(255, 107, 53, .55); }
-.tcoach.k-rest, .tcoach.k-done, .tcoach.k-week { background: radial-gradient(140% 110% at 0% 0%, rgba(52, 199, 89, .2), transparent 56%), radial-gradient(110% 120% at 100% 100%, rgba(100, 210, 255, .13), transparent 62%), var(--surface);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 18px 44px -26px rgba(52, 199, 89, .45); }
-.tcoach.k-sick, .tcoach.k-off, .tcoach.k-tomorrow { background: radial-gradient(140% 110% at 0% 0%, rgba(120, 140, 255, .16), transparent 56%), var(--surface); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
-.coach-top { display: flex; align-items: center; gap: 16px; }
-.coach-ring { position: relative; inline-size: 86px; block-size: 86px; flex: none; }
+/* Today's coach card: compact, so the next workout's Start button stays above the tab bar on a 6.3" iPhone */
+.tcoach { position: relative; overflow: hidden; border-radius: 22px; padding: 12px 14px 12px; display: flex; flex-direction: column; gap: 9px;
+  background: radial-gradient(140% 120% at 0% 0%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 58%), radial-gradient(110% 130% at 100% 100%, rgba(255, 61, 110, .16), transparent 62%), var(--surface);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 16px 40px -26px rgba(255, 107, 53, .55); }
+.tcoach.k-rest, .tcoach.k-done, .tcoach.k-week { background: radial-gradient(140% 120% at 0% 0%, rgba(52, 199, 89, .2), transparent 58%), radial-gradient(110% 130% at 100% 100%, rgba(100, 210, 255, .13), transparent 62%), var(--surface);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 16px 40px -26px rgba(52, 199, 89, .45); }
+.tcoach.k-sick, .tcoach.k-off, .tcoach.k-tomorrow { background: radial-gradient(140% 120% at 0% 0%, rgba(120, 140, 255, .16), transparent 58%), var(--surface); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+.coach-top { display: flex; align-items: center; gap: 13px; }
+.coach-ring { position: relative; inline-size: 60px; block-size: 60px; flex: none; }
 .coach-ring svg { inline-size: 100%; block-size: 100%; overflow: visible; }
-.coach-ring circle { fill: none; stroke: rgba(255,255,255,.09); stroke-width: 7.5; stroke-linecap: round; }
-.coach-ring circle.on { stroke: url(#coachg); filter: drop-shadow(0 0 4px rgba(255, 107, 53, .6)); }
-.k-rest .coach-ring circle.on, .k-done .coach-ring circle.on, .k-week .coach-ring circle.on { filter: drop-shadow(0 0 4px rgba(255, 140, 60, .5)); }
-.coach-n { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); font-weight: 650; font-variant-numeric: tabular-nums; }
-.coach-n b { font-size: 26px; color: var(--text); font-weight: 800; letter-spacing: -.02em; }
+.coach-ring circle { fill: none; stroke: rgba(255,255,255,.09); stroke-width: 7; stroke-linecap: round; }
+.coach-ring circle.on { stroke: url(#coachg); filter: drop-shadow(0 0 3px rgba(255, 107, 53, .6)); }
+.k-rest .coach-ring circle.on, .k-done .coach-ring circle.on, .k-week .coach-ring circle.on { filter: drop-shadow(0 0 3px rgba(255, 140, 60, .5)); }
+.coach-n { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted); font-weight: 650; font-variant-numeric: tabular-nums; }
+.coach-n b { font-size: 19px; color: var(--text); font-weight: 800; letter-spacing: -.02em; }
 .coach-txt { min-width: 0; display: flex; flex-direction: column; }
-.coach-eye { font-size: 12.5px; font-weight: 650; color: var(--muted); letter-spacing: .02em; }
-.coach-title { font-size: 25px; font-weight: 800; letter-spacing: -.025em; line-height: 1.08; margin-top: 2px; }
-.coach-sub { font-size: 14.5px; line-height: 1.35; color: color-mix(in srgb, var(--text) 80%, transparent); margin-top: 6px; }
-.coach-quote { margin: 0; font-size: 14px; line-height: 1.4; color: color-mix(in srgb, var(--text) 66%, transparent); padding-inline-start: 12px; border-inline-start: 2.5px solid; border-image: var(--grad) 1; text-wrap: pretty; }
+.coach-eye { font-size: 12px; font-weight: 650; color: var(--muted); letter-spacing: .02em; line-height: 1.2; }
+.coach-title { font-size: 20px; font-weight: 800; letter-spacing: -.025em; line-height: 1.12; margin-top: 1px; }
+.coach-sub { font-size: 13.5px; line-height: 1.3; color: color-mix(in srgb, var(--text) 80%, transparent); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.coach-quote { margin: 0; font-size: 13px; line-height: 1.35; color: color-mix(in srgb, var(--text) 64%, transparent); padding-inline-start: 10px; border-inline-start: 2.5px solid; border-image: var(--grad) 1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .k-rest .coach-quote, .k-done .coach-quote { border-image: linear-gradient(180deg, #34c759, #64d2ff) 1; }
-.coach-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.coach-stats > div { background: rgba(255,255,255,.05); border-radius: 15px; padding: 10px 11px 9px; display: flex; flex-direction: column; gap: 1px; min-width: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.04); }
-.coach-stats b { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1.1; }
-.coach-stats small { font-size: 13px; color: var(--muted); font-weight: 650; }
-.coach-stats span { font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.2; }
+.coach-stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.coach-stats > div { display: inline-flex; align-items: baseline; gap: 4px; background: rgba(255,255,255,.06); border-radius: 999px; padding: 4px 9px; min-width: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.04); }
+.coach-stats > div.hot { background: linear-gradient(135deg, rgba(255, 154, 61, .2), rgba(255, 61, 110, .16)); }
+.coach-stats b { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.coach-stats small { font-size: 11.5px; color: var(--muted); font-weight: 650; }
+.coach-stats span { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.coach-n, .coach-stats b { direction: ltr; unicode-bidi: isolate; }   /* "1/4" and "26/94" read left to right in Hebrew too */
 
 /* entrance motion: once per new screen, sheet or toast (see motionClasses) */
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
@@ -3425,7 +3428,7 @@ Object.assign(T.en, {
   tcGo: '{s} today', tcRest: 'Recovery day', tcDone: 'Done for today', tcWeek: 'Week complete', tcTomorrow: 'Next up tomorrow: {s}', tcSick: 'Rest and get well', tcOff: 'Day off', tcNext: 'Next up: {s}',
   tcBeat: 'Beat last time · {x} {v}', tcFirst: 'First time on this session: set your baselines.', tcReps: '{n} reps', tcDoneSub: '{s} sets · {m} min. Eat, drink, sleep: that’s when you grow.',
   tcWeekSub: 'Every session done. Recovery until Sunday.', tcTomorrowSub: 'Today’s work is on the board. Recharge.', tcMorning: 'Good morning', tcAfternoon: 'Good afternoon', tcEvening: 'Good evening', tcNight: 'Late night',
-  tcStreak: 'weeks in a row', tcSets: 'sets this week', tcTotal: 'workouts',
+  tcStreak: 'week streak', tcSets: 'sets this week', tcTotal: 'workouts',
   dsLink: 'Can’t train today?', dsTitleToday: 'Can’t train today?', dsTitleDay: 'Couldn’t train on {d}?', dsSub: 'Only a note on the calendar. Your next workout, progression and block stay the same.',
   dsOff: 'Unavailable', dsOffNote: 'Busy, away or no time', dsSick: 'Sick', dsSickNote: 'Resting until you feel better',
   dsReasonL: 'Reason (optional)', dsR_work: 'Work', dsR_personal: 'Personal', dsR_notime: 'No time', dsR_travel: 'Travel', dsNotePh: 'Or a short note', dsNoteL: 'Short note (optional)',
@@ -4058,7 +4061,7 @@ function todayCoach(plan) {
   return `<section class="tcoach k-${kind}" data-k="${motive ? 'motive' : 'today-coach'}" data-kind="${kind}">
     <div class="coach-top">${tcRing(st)}<div class="coach-txt"><div class="coach-eye">${esc(greet)}</div><h2 class="coach-title">${esc(title)}</h2>${sub ? `<div class="coach-sub">${esc(sub)}</div>` : ''}</div></div>
     ${quote ? `<p class="coach-quote">${esc(quote)}</p>` : ''}
-    <div class="coach-stats"><div><b>${B(tcStreak())}</b><span>${t('tcStreak')}</span></div><div><b>${B(setsWeek)}<small>/${B(P.total)}</small></b><span>${t('tcSets')}</span></div><div><b>${B(total)}</b><span>${t('tcTotal')}</span></div></div>
+    <div class="coach-stats"><div class="hot"><b>${B(tcStreak())}</b> <span>${t('tcStreak')}</span></div><div><b>${B(setsWeek)}<small>/${B(P.total)}</small></b> <span>${t('tcSets')}</span></div><div><b>${B(total)}</b> <span>${t('tcTotal')}</span></div></div>
   </section>`;
 }
 

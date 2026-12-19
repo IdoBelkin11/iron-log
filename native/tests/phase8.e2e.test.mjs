@@ -125,3 +125,19 @@ test('opening a workout never moves its controls: two quick taps on Reps + right
   assert.deepEqual([Math.round(b2.x), Math.round(b2.y)], [Math.round(b.x), Math.round(b.y)], 'the button did not move');
   assert.deepEqual(errors, []); await ctx.close();
 });
+
+test('Today: with the coach card the Start button stays above the tab bar on a 6.3" iPhone (402 × 874), new user and after a workout, both languages (CI run #26)', { skip }, async () => {
+  for (const lang of ['he', 'en']) for (const after of [false, true]) {
+    const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, timezoneId: 'Asia/Jerusalem' });
+    const { page, errors } = await openApp(browser, cur.url, { context: ctx, native: new FakeNative(), lang, prog: 4 });
+    await ev(page, () => { switchProgram(S, 4); persist(); render(); });
+    if (after) await log(page, 0);
+    await page.waitForTimeout(900);
+    const r = await page.evaluate(() => { const b = document.querySelector('.screen .hero .btn.primary'); const q = b.getBoundingClientRect(); const bar = document.querySelector('.tabbar').getBoundingClientRect();
+      return { center: q.top + q.height / 2, bottom: q.bottom, barTop: bar.top, coach: !!document.querySelector('.tcoach') }; });
+    assert.ok(r.coach, 'the coach card is on Today');
+    /* in the iPhone app the tab bar is 34 px taller (home indicator safe area) than in this browser */
+    assert.ok(r.bottom <= r.barTop - 34, `${lang}${after ? ' after a workout' : ''}: Start bottom ${Math.round(r.bottom)} must clear the app's tab bar at ${Math.round(r.barTop - 34)}`);
+    assert.deepEqual(errors, []); await ctx.close();
+  }
+});
