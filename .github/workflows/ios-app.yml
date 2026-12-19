@@ -47,7 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Fetch the web baseline commit
-        run: git fetch --depth=1 origin "$WEB_BASELINE" 2fd6114c2637bffa2d33a2bacf1eae624ae7e8a2   # + the previous iPhone build (zoom-rotation tests)
+        run: git fetch --depth=1 origin "$WEB_BASELINE" 2fd6114c2637bffa2d33a2bacf1eae624ae7e8a2 296a3bc4550458884c0a9a1af6490f5218134836 90df13354db232228e09868652c06ba8072c1625 3162ff826a0544e27a2c2f31c9d2d005d403c756 87047257ce849fc7b3722310d0d4fcf28dab9e1d   # + every earlier build the tests compare with: the previous iPhone build (zoom-rotation), 296a3bc (phase4/phase5), 90df133 (phase7), 3162ff8 and 8704725 (build-18 era)
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -32,7 +32,8 @@ public class IronLogPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "remindersRequest", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "remindersSync", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "remindersClear", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise)
     ]
 
     @objc override public func load() {
@@ -172,6 +173,22 @@ extension IronLogPlugin: NotificationHandlerProtocol {
                 return
             }
             UIApplication.shared.open(url) { call.resolve(["opened": $0]) }
+        }
+    }
+
+    /// One short tap of the Taptic Engine for a moment in the UI: "select" (a stepper), "light" (a check), "medium" (a set done),
+    /// "success" (a workout saved) or "warning". iOS skips it when System Haptics is off. Carries no data and changes nothing.
+    @objc func haptic(_ call: CAPPluginCall) {
+        let kind = call.getString("k") ?? "light"
+        DispatchQueue.main.async {
+            switch kind {
+            case "select": UISelectionFeedbackGenerator().selectionChanged()
+            case "success": UINotificationFeedbackGenerator().notificationOccurred(.success)
+            case "warning": UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            case "medium": UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            default: UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }
+            call.resolve()
         }
     }
 

@@ -133,6 +133,7 @@ export class FakeNative {
       case 'remindersRequest': if (this.notif.status === 'notDetermined') { this.notif.prompts++; this.notif.status = this.notif.answer; } out = this.remStatus(); break;
       case 'remindersClear': out = { removed: this.remClear() }; break;
       case 'openSettings': this.notif.settingsOpened++; out = { opened: true }; break;
+      case 'haptic': if (!['select', 'light', 'medium', 'success', 'warning'].includes(opts.k)) throw new Error('INVALID_HAPTIC'); (this.haptics = this.haptics || []).push(opts.k); out = {}; break;
       case 'remindersSync': {
         this.remParse(opts.items);
         if (!this.remStatus().granted) { const removed = this.remClear(); out = { scheduled: 0, removed, failed: 0, pending: [], status: this.notif.status }; break; }

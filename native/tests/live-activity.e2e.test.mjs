@@ -72,7 +72,15 @@ test('web app unchanged: same screens and same stored data as the live v9.4 page
   const dayRow = (h) => { const cards = (h.match(/data-k="weekly"/g) || []).length; const rows = (h.match(daysRe) || []).length;
     assert.equal(rows, cards, 'one day row per weekly card'); assert.ok(!/data-k="ds-today"|class="wt-day[^"]*\b(off|sick)\b/.test(h), 'no day is marked in this flow');
     return h.replace(daysRe, ''); };
-  for (let i = 0; i < now.shots.length; i++) assert.equal(eqAdded(dayRow(phase2(now.shots[i][1])), before.shots[i][1]), before.shots[i][1], `screen "${now.shots[i][0]}" differs from v9.4 (beyond the Phase Two step chip, the 2 new machines and the weekly day row)`);
+  /* 19 Dec 2026 (approved redesign): Today's motivation line became a coach card. Where v9.4 showed the line, the card must carry
+     the same kind and exactly the same line (its quote), and is turned back into v9.4's line; where v9.4 showed none, the card has
+     data-k="today-coach" (no "go train" message) and is taken out. Each screen has at most one card; everything else stays byte-identical. */
+  const coachRe = /<section class="tcoach k-(\w+)" data-k="motive" data-kind="\1">[\s\S]*?<p class="coach-quote">([^<]*)<\/p>[\s\S]*?<\/section>/g;
+  const coachOff = /<section class="tcoach k-\w+" data-k="today-coach" data-kind="\w+">[\s\S]*?<\/section>/g;
+  const coach = (h) => { const n = (h.match(/<section class="tcoach /g) || []).length; assert.ok(n <= 1, 'at most one coach card');
+    const out = h.replace(coachRe, (m, k, q) => `<p class="motive ${k}" data-k="motive" data-kind="${k}">${q}</p>`).replace(coachOff, '');
+    assert.equal((out.match(/<section class="tcoach /g) || []).length, 0, 'every coach card accounted for'); return out; };
+  for (let i = 0; i < now.shots.length; i++) assert.equal(eqAdded(dayRow(coach(phase2(now.shots[i][1]))), before.shots[i][1]), before.shots[i][1], `screen "${now.shots[i][0]}" differs from v9.4 (beyond the Phase Two step chip, the 2 new machines, the weekly day row and the coach card)`);
   assert.deepEqual(now.data, before.data, 'stored workout data differs from v9.4');
   assert.ok(JSON.parse(now.data['ironlog.v2.records'] || '{}') && Object.keys(now.data).length >= 3);
 });

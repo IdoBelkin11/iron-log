@@ -663,6 +663,81 @@ details.dnote summary { min-height: 32px; display: inline-flex; align-items: cen
 details.dnote summary::-webkit-details-marker { display: none; }
 details.dnote summary::after { content: "+"; margin-inline-start: 6px; }
 details.dnote[open] summary::after { content: "−"; }
+
+/* ===== 19 Dec 2026 design pass: Apple-style depth, press feedback and entrance motion (one font, as before). Only CSS and classes on
+   <body>: the app's markup is unchanged apart from Today's coach card. Reduce Motion turns every animation off (rule above). ===== */
+:root { --grad: linear-gradient(135deg, #ff9a3d 0%, #ff6b35 48%, #ff3d6e 100%); --spring: cubic-bezier(.3, 1.45, .5, 1); --out: cubic-bezier(.2, .8, .2, 1); }
+body { background: radial-gradient(120% 60% at 50% -10%, rgba(255, 107, 53, .07), transparent 60%) fixed, var(--bg); }
+/* depth: a hairline of light on top of every card, a soft shadow below */
+.card, .hero { box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 16px 36px -24px rgba(0,0,0,.95); }
+.hero { background: radial-gradient(130% 95% at 100% 0%, color-mix(in srgb, var(--accent) 17%, transparent), transparent 58%), var(--surface); border-color: rgba(255,255,255,.07); }
+.sheet { box-shadow: 0 -18px 50px -20px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.07); }
+.title { background: linear-gradient(180deg, #ffffff 35%, #c8c8cf); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* the main action: a warm gradient with a glow */
+.btn.primary { background: var(--grad); box-shadow: 0 12px 28px -14px rgba(255, 85, 60, .95), inset 0 1px 0 rgba(255,255,255,.3); }
+.btn.primary:disabled { box-shadow: none; }
+/* every tappable thing answers the finger: a quick press-in, a springy release */
+.btn, .iconbtn, .pchip, .opt, .wt-item, .wt-day, .tick, .seg button, .stepper button, .tab svg, .minibar, .linkbtn { transition: transform .32s var(--spring), background-color .2s, box-shadow .2s, opacity .2s; }
+.btn:active, .iconbtn:active, .pchip:active, .wt-item:active, .wt-day:active, .tick:active, .minibar:active { transform: scale(.955); transition-duration: .08s; }
+.opt:active, .seg button:active { transform: scale(.975); transition-duration: .08s; }
+.stepper button:active { transform: scale(.86); background: rgba(255,255,255,.1); transition-duration: .06s; }
+.tab:active svg { transform: scale(.86); transition-duration: .08s; }
+button.row:active, a.row:active { background: rgba(255,255,255,.045); }
+/* tab bar: deeper glass, the current tab glows */
+.tabbar { backdrop-filter: saturate(190%) blur(26px); -webkit-backdrop-filter: saturate(190%) blur(26px); background: color-mix(in srgb, var(--bg) 72%, transparent); }
+.tab[aria-current="page"] svg { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--accent) 60%, transparent)); }
+.set input { font-variant-numeric: tabular-nums; }
+/* progress fills */
+.wt-bar i { background: linear-gradient(90deg, #2fbf5a, #6ee08a); box-shadow: 0 0 10px rgba(52, 199, 89, .45); }
+.set.done .tick { box-shadow: 0 6px 16px -8px rgba(52, 199, 89, .9); }
+.set.cur .tick { background: var(--grad); box-shadow: 0 6px 16px -8px rgba(255, 85, 60, .95); }
+
+/* Today's coach card */
+.tcoach { position: relative; overflow: hidden; border-radius: 24px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 14px;
+  background: radial-gradient(140% 110% at 0% 0%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 56%), radial-gradient(110% 120% at 100% 100%, rgba(255, 61, 110, .16), transparent 62%), var(--surface);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 18px 44px -26px rgba(255, 107, 53, .55); }
+.tcoach.k-rest, .tcoach.k-done, .tcoach.k-week { background: radial-gradient(140% 110% at 0% 0%, rgba(52, 199, 89, .2), transparent 56%), radial-gradient(110% 120% at 100% 100%, rgba(100, 210, 255, .13), transparent 62%), var(--surface);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 18px 44px -26px rgba(52, 199, 89, .45); }
+.tcoach.k-sick, .tcoach.k-off, .tcoach.k-tomorrow { background: radial-gradient(140% 110% at 0% 0%, rgba(120, 140, 255, .16), transparent 56%), var(--surface); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+.coach-top { display: flex; align-items: center; gap: 16px; }
+.coach-ring { position: relative; inline-size: 86px; block-size: 86px; flex: none; }
+.coach-ring svg { inline-size: 100%; block-size: 100%; overflow: visible; }
+.coach-ring circle { fill: none; stroke: rgba(255,255,255,.09); stroke-width: 7.5; stroke-linecap: round; }
+.coach-ring circle.on { stroke: url(#coachg); filter: drop-shadow(0 0 4px rgba(255, 107, 53, .6)); }
+.k-rest .coach-ring circle.on, .k-done .coach-ring circle.on, .k-week .coach-ring circle.on { filter: drop-shadow(0 0 4px rgba(255, 140, 60, .5)); }
+.coach-n { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); font-weight: 650; font-variant-numeric: tabular-nums; }
+.coach-n b { font-size: 26px; color: var(--text); font-weight: 800; letter-spacing: -.02em; }
+.coach-txt { min-width: 0; display: flex; flex-direction: column; }
+.coach-eye { font-size: 12.5px; font-weight: 650; color: var(--muted); letter-spacing: .02em; }
+.coach-title { font-size: 25px; font-weight: 800; letter-spacing: -.025em; line-height: 1.08; margin-top: 2px; }
+.coach-sub { font-size: 14.5px; line-height: 1.35; color: color-mix(in srgb, var(--text) 80%, transparent); margin-top: 6px; }
+.coach-quote { margin: 0; font-size: 14px; line-height: 1.4; color: color-mix(in srgb, var(--text) 66%, transparent); padding-inline-start: 12px; border-inline-start: 2.5px solid; border-image: var(--grad) 1; text-wrap: pretty; }
+.k-rest .coach-quote, .k-done .coach-quote { border-image: linear-gradient(180deg, #34c759, #64d2ff) 1; }
+.coach-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.coach-stats > div { background: rgba(255,255,255,.05); border-radius: 15px; padding: 10px 11px 9px; display: flex; flex-direction: column; gap: 1px; min-width: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.04); }
+.coach-stats b { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1.1; }
+.coach-stats small { font-size: 13px; color: var(--muted); font-weight: 650; }
+.coach-stats span { font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.2; }
+
+/* entrance motion: once per new screen, sheet or toast (see motionClasses) */
+@keyframes rise { from { opacity: 0; transform: translateY(12px) scale(.985); } }
+@keyframes fadein { from { opacity: 0; } }
+@keyframes sheetup { from { transform: translateY(100%); } }
+@keyframes wkup { from { transform: translateY(55%); } }
+@keyframes segin { from { stroke-dasharray: 0 200; opacity: .3; } }
+@keyframes barin { from { transform: scaleX(0); } }
+@keyframes tabpop { 40% { transform: scale(1.18); } }
+@keyframes toastin { from { opacity: 0; transform: translateY(14px) scale(.94); } }
+.enter .screen > * { animation: rise .55s var(--out) both; }
+.enter .screen > :nth-child(2) { animation-delay: .045s; } .enter .screen > :nth-child(3) { animation-delay: .09s; } .enter .screen > :nth-child(4) { animation-delay: .135s; }
+.enter .screen > :nth-child(5) { animation-delay: .18s; } .enter .screen > :nth-child(n+6) { animation-delay: .22s; }
+.enter .coach-ring circle.on { animation: segin .9s var(--out) both; animation-delay: calc(.25s + var(--i) * .12s); }
+.enter .wt-bar i { transform-origin: left; animation: barin .8s var(--out) both .2s; } [dir="rtl"] .enter .wt-bar i { transform-origin: right; }
+.enter .tab[aria-current="page"] svg { animation: tabpop .42s var(--spring); }
+.enter .wk { animation: wkup .42s cubic-bezier(.16, 1, .3, 1) both; }
+.sheet-enter .scrim { animation: fadein .22s ease-out both; }
+.sheet-enter .sheet { animation: sheetup .48s cubic-bezier(.2, .95, .25, 1) both; }
+.toast-enter .toast div { animation: toastin .42s var(--spring) both; }
 </style>
 </head>
 <body>
@@ -3347,6 +3422,10 @@ Object.assign(T.en, {
   gWho_chest: 'chest', gWho_back: 'back', gWho_shoulders: 'shoulders', gWho_arms: 'arms', gWho_legs: 'legs', gWho_core: 'core', gAnd: ' and ',
   wtMarked: 'Checked for today', wtMarkedDay: 'Checked for {d}', wtChangeDay: 'Change day', wtDayQ: 'Which day did you do {x}?', wtDaySub: 'Only the day is kept, not the time. It sets when these muscles count as recovered.',
  wtProgress: '{n} of {p} workouts done', d3About: 'About this demonstration',
+  tcGo: '{s} today', tcRest: 'Recovery day', tcDone: 'Done for today', tcWeek: 'Week complete', tcTomorrow: 'Next up tomorrow: {s}', tcSick: 'Rest and get well', tcOff: 'Day off', tcNext: 'Next up: {s}',
+  tcBeat: 'Beat last time · {x} {v}', tcFirst: 'First time on this session: set your baselines.', tcReps: '{n} reps', tcDoneSub: '{s} sets · {m} min. Eat, drink, sleep: that’s when you grow.',
+  tcWeekSub: 'Every session done. Recovery until Sunday.', tcTomorrowSub: 'Today’s work is on the board. Recharge.', tcMorning: 'Good morning', tcAfternoon: 'Good afternoon', tcEvening: 'Good evening', tcNight: 'Late night',
+  tcStreak: 'weeks in a row', tcSets: 'sets this week', tcTotal: 'workouts',
   dsLink: 'Can’t train today?', dsTitleToday: 'Can’t train today?', dsTitleDay: 'Couldn’t train on {d}?', dsSub: 'Only a note on the calendar. Your next workout, progression and block stay the same.',
   dsOff: 'Unavailable', dsOffNote: 'Busy, away or no time', dsSick: 'Sick', dsSickNote: 'Resting until you feel better',
   dsReasonL: 'Reason (optional)', dsR_work: 'Work', dsR_personal: 'Personal', dsR_notime: 'No time', dsR_travel: 'Travel', dsNotePh: 'Or a short note', dsNoteL: 'Short note (optional)',
@@ -3377,6 +3456,10 @@ Object.assign(T.he, {
   gWho_chest: 'החזה', gWho_back: 'הגב', gWho_shoulders: 'הכתפיים', gWho_arms: 'הידיים', gWho_legs: 'הרגליים', gWho_core: 'הבטן', gAnd: ' ו',
   wtMarked: 'סומן כבוצע היום', wtMarkedDay: 'סומן כבוצע ב{d}', wtChangeDay: 'שינוי יום', wtDayQ: 'באיזה יום עשית {x}?', wtDaySub: 'נשמר רק היום, בלי שעה. לפיו נקבע מתי השרירים האלה נחשבים מוכנים שוב.',
  wtProgress: '{n} מתוך {p} אימונים בוצעו', d3About: 'על ההדגמה',
+  tcGo: 'היום: {s}', tcRest: 'יום התאוששות', tcDone: 'סיימת להיום', tcWeek: 'השבוע הושלם', tcTomorrow: 'מחר: {s}', tcSick: 'לנוח ולהחלים', tcOff: 'יום חופש', tcNext: 'הבא בתור: {s}',
+  tcBeat: 'לשבור את הפעם הקודמת · {x} {v}', tcFirst: 'פעם ראשונה באימון הזה: קובעים נקודת פתיחה.', tcReps: '{n} חזרות', tcDoneSub: '{s} סטים · {m} דק׳. עכשיו לאכול, לשתות ולישון: ככה גדלים.',
+  tcWeekSub: 'כל האימונים בוצעו. מנוחה עד ראשון.', tcTomorrowSub: 'העבודה של היום כבר רשומה. להטעין כוחות.', tcMorning: 'בוקר טוב', tcAfternoon: 'צהריים טובים', tcEvening: 'ערב טוב', tcNight: 'לילה טוב',
+  tcStreak: 'שבועות ברצף', tcSets: 'סטים השבוע', tcTotal: 'אימונים',
   dsLink: 'לא יכול להתאמן היום?', dsTitleToday: 'לא יכול להתאמן היום?', dsTitleDay: 'לא יכולת להתאמן ב{d}?', dsSub: 'רק סימון ביומן. האימון הבא, ההתקדמות והבלוק נשארים כמו שהם.',
   dsOff: 'לא זמין', dsOffNote: 'עסוק, לא בבית או אין זמן', dsSick: 'חולה', dsSickNote: 'נחים עד שמרגישים טוב יותר',
   dsReasonL: 'סיבה (לא חובה)', dsR_work: 'עבודה', dsR_personal: 'אישי', dsR_notime: 'אין זמן', dsR_travel: 'נסיעה', dsNotePh: 'או הערה קצרה', dsNoteL: 'הערה קצרה (לא חובה)',
@@ -3522,7 +3605,7 @@ function finishWorkout() {
   const beforeRecs = repRecords(S.history).length; const prevRec = planned ? S.history.find((r) => plannedRecords(w.prog).has(r)) : null;   /* the previous PLANNED workout: extras and repeats never take part in the early-deload check */
   const bestBefore = {}; items.forEach((it) => (bestBefore[it.id] = bestE1(it.id)));
   items.forEach((it) => { if (it.intro && !(S.comfort[it.id] && S.comfort[it.id].since)) S.comfort[it.id] = { st: 'intro', since: rec.date - 1 }; });
-  S.history.unshift(rec);
+  S.history.unshift(rec); haptic('success');
   if (setCount(rec) > 0) dsWorkoutOn(wtDayKey(recStart(rec)));   /* a workout on a day marked unavailable or sick: the workout wins, the status goes */
   rec.regressed = regressions(S, rec) >= 2;
   const saved = Store.put(rec) !== false;   /* the draft is cleared on the next render, and only once this record is safe */
@@ -3928,6 +4011,56 @@ function motiveLine(plan) {
   if (plan.tomorrow || plan.weekDone || dsOn(wtDayKey(Date.now()))) return '';   /* a day marked unavailable or sick: no "go train" line */
   return plan.rest ? line('rest', pickLine('rest', 0)) : line('go', pickLine('go', plan.si));
 }
+/* ===== Today's coach card (19 Dec 2026): replaces the single motivation line with a small card built from the person's own data:
+   the week's progress ring, a headline for what today is, one concrete target ("beat last time" from the newest record of the next
+   session's first exercise that has history), the curated line as a quote, and three numbers (weeks in a row at the target, sets
+   logged this week against the plan, workouts in total). Read-only: nothing here changes the plan, the rotation or any record.
+   data-k="motive" with the same kinds (go / rest / done) as the old line; other states (week complete, next tomorrow, a day marked
+   unavailable or sick) use data-k="today-coach" and carry no "go train" message. ===== */
+function tcStreak() {
+  let k = wtKey(Date.now()); let n = 0; const full = (key) => { const st = wtStatus(key, S.prog); return st.n > 0 && st.done >= st.n; };
+  if (full(k)) n++;
+  for (let g = 0; g < 520; g++) { k = wtKey(wtStart(k) - 3 * 86400000); if (full(k)) n++; else break; }
+  return n;
+}
+function tcRing(st) {
+  const n = Math.max(1, st.n), r = 26, C = 2 * Math.PI * r, seg = C / n, gap = n > 1 ? 5.5 : 0;
+  const arcs = Array.from({ length: n }, (_, i) => `<circle class="${i < st.done ? 'on' : ''}" cx="32" cy="32" r="${r}" style="--i:${i};stroke-dasharray:${(seg - gap).toFixed(2)} ${(C - seg + gap).toFixed(2)};stroke-dashoffset:${(-i * seg).toFixed(2)}"/>`).join('');
+  return `<div class="coach-ring" role="img" aria-label="${esc(t('wtProgress', { n: st.done, p: st.n }))}"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="coachg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb24a"/><stop offset=".55" stop-color="#ff6b35"/><stop offset="1" stop-color="#ff3d6e"/></linearGradient></defs><g transform="rotate(-90 32 32)">${arcs}</g></svg><span class="coach-n" aria-hidden="true"><b>${B(st.done)}</b>/${B(st.n)}</span></div>`;
+}
+function tcBeat(sess) {
+  for (const item of (sess && sess.items) || []) {
+    const id = slotExercise(S, item.ex).id; if (!id) continue; const e = exposures(S.history, id)[0]; if (!e) continue;
+    const top = e.it.sets.filter((q) => q && (q.w > 0 || q.r > 0)).sort((a, b) => (b.w - a.w) || (b.r - a.r))[0]; if (!top) continue;
+    const v = top.w > 0 && X[id].inc !== 'none' ? `${fmtW(top.w, id)} × ${top.r}` : t('tcReps', { n: top.r });
+    return t('tcBeat', { x: nm(X[id]), v });
+  }
+  return t('tcFirst');
+}
+function todayCoach(plan) {
+  if (S.workout) return '';
+  const P = PROGRAMS[S.prog]; const now = Date.now(); const n = savedToday(); const ds = dsOn(wtDayKey(now));
+  const sname = (si) => (P.sessions[si] ? nm(P.sessions[si]) : '');
+  let kind, title, sub = '', quote = '';
+  if (n > 0) {
+    const d = dayNo(now); const recs = S.history.filter((r) => r && !r.demo && finiteIn(r.date, 0, Infinity) && setCount(r) > 0 && dayNo(r.date) === d);
+    kind = 'done'; title = t('tcDone'); sub = t('tcDoneSub', { s: recs.reduce((a, r) => a + setCount(r), 0), m: recs.reduce((a, r) => a + (r.minutes || 0), 0) }); quote = pickLine('done', n);
+  } else if (ds) { kind = ds.s; title = t(ds.s === 'sick' ? 'tcSick' : 'tcOff'); sub = sname(plan.si) ? t('tcNext', { s: sname(plan.si) }) : '';
+  } else if (plan.weekDone) { kind = 'week'; title = t('tcWeek'); sub = t('tcWeekSub');
+  } else if (plan.tomorrow) { kind = 'tomorrow'; title = t('tcTomorrow', { s: sname(plan.si) }); sub = t('tcTomorrowSub');
+  } else if (plan.rest) { kind = 'rest'; title = t('tcRest'); sub = sname(plan.si) ? t('tcNext', { s: sname(plan.si) }) : ''; quote = pickLine('rest', 0);
+  } else { kind = 'go'; title = t('tcGo', { s: sname(plan.si) }); sub = tcBeat(P.sessions[plan.si]); quote = pickLine('go', plan.si); }
+  const h = new Date(now).getHours(); const greet = t(h >= 5 && h < 12 ? 'tcMorning' : h >= 12 && h < 17 ? 'tcAfternoon' : h >= 17 && h < 23 ? 'tcEvening' : 'tcNight');
+  const key = wtKey(now); const st = wtStatus(key, S.prog);
+  const setsWeek = S.history.filter((r) => r && !r.demo && finiteIn(r.date, 0, Infinity) && wtKey(recStart(r)) === key).reduce((a, r) => a + setCount(r), 0);
+  const total = S.history.filter((r) => r && !r.demo && finiteIn(r.date, 0, Infinity) && setCount(r) > 0).length;
+  const motive = kind === 'go' || kind === 'rest' || kind === 'done';
+  return `<section class="tcoach k-${kind}" data-k="${motive ? 'motive' : 'today-coach'}" data-kind="${kind}">
+    <div class="coach-top">${tcRing(st)}<div class="coach-txt"><div class="coach-eye">${esc(greet)}</div><h2 class="coach-title">${esc(title)}</h2>${sub ? `<div class="coach-sub">${esc(sub)}</div>` : ''}</div></div>
+    ${quote ? `<p class="coach-quote">${esc(quote)}</p>` : ''}
+    <div class="coach-stats"><div><b>${B(tcStreak())}</b><span>${t('tcStreak')}</span></div><div><b>${B(setsWeek)}<small>/${B(P.total)}</small></b><span>${t('tcSets')}</span></div><div><b>${B(total)}</b><span>${t('tcTotal')}</span></div></div>
+  </section>`;
+}
 
 /* ===== Workout reminders at 18:00, 19:00 and 20:00 (web push). What leaves the phone: the push subscription (Apple's address and keys for this phone), a random
    device id, a random secret (the server keeps only its SHA-256), the app language and 7 dates with yes/no. Never: workouts, sets,
@@ -4324,7 +4457,7 @@ function vToday() {
     ${S.workout ? `<button class="resume" data-a="open-workout"><span class="pulse"></span><div class="grow"><div class="eyebrow">${t('inProgress')}</div><b>${esc(nm(sessionInfo(S.workout.prog, S.workout.si)))}</b><div class="sub">${B(t('setsDoneOf', totals(S.workout)))}</div></div><span class="btn primary small">${t('resume')}</span></button>` : ''}
     ${migBanner()}${storageBanner()}${notes.map((n) => `<div class="banner">${n}</div>`).join('')}
     ${nextDayCheck()}
-    ${motiveLine(plan)}${dsTodayLine()}
+    ${todayCoach(plan)}${dsTodayLine()}
     ${plan.weekDone && !S.workout ? weekDoneHero(plan) : plan.rest && !S.workout ? restHero(plan) : `<section class="next hero" aria-labelledby="nx" data-si="${si}">
       <div class="hero-top"><span class="eyebrow">${plan.tomorrow && !S.workout ? t('nextTomorrow') : t('nextWorkout')}</span><span class="chip acc">${weekChipTxt(S.week)}</span></div>
       <h2 class="next-name" id="nx">${esc(nm(sess))}</h2>
@@ -5048,6 +5181,7 @@ function renderNow() {
   const focusLib = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.a === 'lib-q';
   const view = { today: vToday, program: vProgram, library: vLibrary, progress: vProgress, history: vHistory, settings: vSettings }[S.tab]();
   const nav = () => TABS.map((k) => `<button class="tab" data-a="tab" data-v="${k}" aria-current="${S.tab === k ? 'page' : 'false'}">${IC[k]}<span>${t(k)}</span></button>`).join('');
+  motionClasses();
   document.getElementById('app').innerHTML = `<nav class="rail" aria-label="Iron Log"><div class="brand"><span class="logo">IL</span>Iron Log</div>${nav()}<div style="flex:1"></div><button class="tab" data-a="tab" data-v="settings" aria-current="${S.tab === 'settings' ? 'page' : 'false'}">${IC.settings}<span>${t('settings')}</span></button></nav><main class="main ${S.workout && !S.workoutOpen ? 'hasmini' : ''}">${view}</main><nav class="tabbar" aria-label="Iron Log">${nav()}</nav>
     ${S.workout && !S.workoutOpen ? `<button class="minibar" data-a="open-workout"><span class="pulse"></span><span class="grow"><span class="eyebrow">${t('inProgress')} · <span id="minielapsed">${B(hmss((Date.now() - S.workout.startedAt) / 1000))}</span></span><b>${esc(nm(sessionInfo(S.workout.prog, S.workout.si)))}</b></span>${S.workout.rest ? `<span class="chip acc" id="minirest">${B(mmss(Math.abs((S.workout.rest.end - Date.now()) / 1000)))}</span>` : ''}<span class="btn primary small">${t('resume')}</span></button>` : ''}`;
   document.getElementById('layer').innerHTML = (needOnboard() ? vOnboard() : '') + (S.summary ? vSummary() : S.workout && S.workoutOpen ? vWorkout() : '') + vSheet() + (S.toast ? `<div class="toast${S.toast.quiet ? ' quiet' : ''}" role="status"><div>${S.toast.msg}${S.toast.act ? `<button class="toast-act" data-a="${S.toast.act}">${S.toast.actL || t('undo')}</button>` : ''}</div></div>` : '');
@@ -5058,7 +5192,26 @@ function renderNow() {
   if (body) { body.scrollTop = S.resetWkScroll ? 0 : wkTop; S.resetWkScroll = false; if (S.scrollToCur) revealCurrentSet(body); }
   S.scrollToCur = false; fixRanges(document.body);
   if (focusLib) { const q = document.querySelector('[data-a=lib-q]'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
-  persist(); mount3D(); pushSoon(); liveSoon(); nativeBackupSoon(); nremSoon();
+  persist(); mount3D(); pushSoon(); liveSoon(); nativeBackupSoon(); nremSoon(); motionAfter();
+}
+/* ===== Motion (19 Dec 2026). Entrance animations play once when the screen, the sheet or the toast changes, never on the re-renders
+   that follow every tap: the trigger is a class on <body>, outside the app's markup, set for the one render that shows something new.
+   One-off effects (a set's check popping, a number stepping) use the Web Animations API, so no class is left in the markup.
+   Everything is off with Reduce Motion. */
+const motion = { scr: null, sheet: null, toast: null, pop: null, bump: null };
+function motionClasses() {
+  const b = document.body.classList; const scr = needOnboard() ? 'onb' : S.summary ? 'sum' : S.workout && S.workoutOpen ? 'wk' : 'tab:' + S.tab + (S.detail ? ':d' : '') + (S.tab === 'program' ? ':' + S.prog : '');
+  const sheet = S.sheet ? String(S.sheet.kind || 'sheet') + ':' + String(S.sheet.v || '') : ''; const toast = S.toast ? JSON.stringify(S.toast).slice(0, 200) : '';
+  b.toggle('enter', motion.scr !== null && scr !== motion.scr); b.toggle('sheet-enter', !!sheet && sheet !== motion.sheet); b.toggle('toast-enter', !!toast && toast !== motion.toast);
+  motion.scr = scr; motion.sheet = sheet; motion.toast = toast;
+}
+function motionAfter() {
+  const pop = motion.pop, bump = motion.bump; motion.pop = motion.bump = null;
+  if (reduceMotion) return;
+  try {
+    const p = pop && document.querySelector(pop); if (p && p.animate) p.animate([{ transform: 'scale(.72)' }, { transform: 'scale(1.14)', offset: .55 }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.3, 1.4, .5, 1)' });
+    const u = bump && document.querySelector(bump); if (u && u.animate) u.animate([{ transform: 'translateY(3px)', opacity: .55 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
+  } catch (e) { /* animation is decoration only */ }
 }
 /* Keep the set to log next fully visible above the rest timer. */
 function revealCurrentSet(body) {
@@ -5129,6 +5282,9 @@ document.addEventListener('click', (ev) => {
   if (a === 'scrim') { if (ev.target === el) { S.sheet = null; render(); } return; }
   if (a === 'restore-file' || a === 'lib-q') return;
   const w = S.workout; const it = w ? w.items[w.cur] : null;
+  if (HAPTIC[a]) haptic(HAPTIC[a]);
+  else if ((a === 'tick' || a === 'dtick') && it && i != null && it.sets[i]) { const was = a === 'tick' ? it.sets[i].done : it.sets[i].drop && it.sets[i].drop.done; if (!was) { haptic('medium'); motion.pop = `[data-a="${a}"][data-i="${i}"]`; } }
+  if (/^(w|r|dw|dr)[+-]$/.test(a) && i != null) motion.bump = `[data-a="${a[0] === 'd' ? a.slice(0, 2) : a[0]}-in"][data-i="${i}"]`;
   switch (a) {
     case 'tab': S.wtOff = 0; S.demoFull = false; if (v === 'settings' && S.tab !== 'settings') S.prevTab = S.tab; S.tab = v; S.detail = null; if (v !== 'library') S.libId = null; S.toast = null; S.restoredNote = false; window.scrollTo(0, 0); break;
     case 'push-toggle': { if (S.pushBusy) return; if (NATIVE) { const n = NREM.get(); if (n && n.on) nremDisable(); else nremEnable(); return; } const r = pushLS.get(); if (r && r.on) pushDisable(); else pushEnable(); return; }
@@ -5329,6 +5485,11 @@ function tickClock() { const w = S.workout; if (!w) return; const v = B(hmss((Da
    copy of the export is kept in the app's files in case WebKit storage is ever cleared. ===== */
 const NATIVE = (() => { try { const c = window.Capacitor; return !!(c && typeof c.isNativePlatform === 'function' && c.isNativePlatform() && typeof c.nativePromise === 'function'); } catch (e) { return false; } })();
 const nativeCall = (method, opts) => (NATIVE ? window.Capacitor.nativePromise('IronLog', method, opts || {}) : Promise.resolve(null));
+/* Taptic feedback on the iPhone (19 Dec 2026): a weight or reps step ticks, a check taps, a set done is a firmer tap, a saved workout
+   is a success. iOS skips it when System Haptics is off; on the website nothing is sent. */
+const haptic = (k) => { if (NATIVE) nativeCall('haptic', { k }).catch(() => {}); };
+const HAPTIC = { 'w+': 'select', 'w-': 'select', 'r+': 'select', 'r-': 'select', 'dw+': 'select', 'dw-': 'select', 'dr+': 'select', 'dr-': 'select', 'rest-adj': 'select',
+  'wt-tick': 'light', 'ds-save': 'light', 'ds-kind': 'select', 'swap-pick': 'light', 'slot-use': 'light', 'rir': 'select' };
 const LIVE_MAX = 8 * 3600000;   /* Apple ends a Live Activity after 8 hours: an older open workout gets none */
 Object.assign(T.en, {
   liveRest: 'Rest', liveWorkout: 'Workout', livePaused: 'Paused', liveDone: 'Workout complete', liveSet: 'Set {a} of {b}', liveSetsDone: 'All sets done',
@@ -5583,7 +5744,7 @@ setInterval(() => {
   const mr = document.getElementById('minirest'); if (mr) mr.innerHTML = B(mmss(Math.abs(left)));
   const bar = document.getElementById('restbar'); if (!bar) return; const C = 2 * Math.PI * 22; const fg = document.getElementById('ringfg');
   document.getElementById('resttime').innerHTML = B(mmss(Math.abs(left))); if (fg) fg.setAttribute('stroke-dashoffset', C * (1 - Math.max(0, Math.min(1, left / r.total))));
-  if (left <= 0 && !restAlerted) { restAlerted = true; bar.classList.add('over'); document.getElementById('restlabel').textContent = t('restDone'); if (fg) fg.setAttribute('stroke', 'var(--ok)'); try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch (e) { /* none */ } }
+  if (left <= 0 && !restAlerted) { restAlerted = true; bar.classList.add('over'); document.getElementById('restlabel').textContent = t('restDone'); if (fg) fg.setAttribute('stroke', 'var(--ok)'); haptic('warning'); try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch (e) { /* none */ } }
   if (left > 0 && restAlerted) { restAlerted = false; render(); }
 }, 250);
 loadSaved();
