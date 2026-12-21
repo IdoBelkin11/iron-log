@@ -720,7 +720,10 @@ button.row:active, a.row:active { background: rgba(255,255,255,.045); }
 .coach-stats b { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .coach-stats small { font-size: 11.5px; color: var(--muted); font-weight: 650; }
 .coach-stats span { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
-.coach-n, .coach-stats b { direction: ltr; unicode-bidi: isolate; }   /* "1/4" and "26/94" read left to right in Hebrew too */
+.coach-n, .coach-stats b { direction: ltr; unicode-bidi: isolate; }
+.coach-acts { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .coach-acts .btn.small { min-height: 38px; } .coach-acts .linkbtn { font-size: 14px; min-height: 38px; }
+.tcoach.k-ramp, .tcoach.k-rampask { background: radial-gradient(140% 120% at 0% 0%, rgba(100, 210, 255, .2), transparent 58%), radial-gradient(110% 130% at 100% 100%, rgba(52, 199, 89, .13), transparent 62%), var(--surface); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+.ramp-plan { margin: 6px 0 12px; } .sumlight { align-self: center; font-size: 14px; }   /* "1/4" and "26/94" read left to right in Hebrew too */
 
 /* entrance motion: once per new screen, sheet or toast (see motionClasses) */
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
@@ -1208,6 +1211,9 @@ const pairRestSec = (st, slotId) => Math.max(30, Math.round(restSec(st, slotId) 
 function parseRir(s) { if (s === '1 (last 0)') return { lo: 1, hi: 1, last: 0 }; const [a, b] = range(s); return { lo: a, hi: b, last: null }; }
 function lastZeroAllowed(slotId, doneId, rirOv) { return parseRir(rirOv || X[slotId].rir).last === 0 && !!X[doneId || slotId].zero; }
 function rirTarget(slotId, week, isLast, reentry, doneId, rirOv) {
+  if (reentry && typeof reentry === 'object') {   /* gradual return after illness: step 1 → 3–4, step 2 → 2–3, step 3 → the usual + 1 */
+    if (reentry.ramp === 0) return { lo: 3, hi: 4 }; if (reentry.ramp === 1) return { lo: 2, hi: 3 }; reentry = true;
+  }
   if (week === 5) return { lo: 3, hi: 4 };
   const b = parseRir(rirOv || X[slotId].rir); let lo = b.lo, hi = b.hi;
   if (week === 1) { lo++; hi++; }
@@ -1253,8 +1259,8 @@ function gained(a, b) { const ta = topW(a.it), tb = topW(b.it); return ta > tb |
    a stall reset, a re-entry session) is never compared with the exposure before it, so it can't count as "no gain"; the chain
    continues past it. The first exposure after a reduction IS compared with the reduced one, so normal progress after a reduction
    clears the stall. Incomplete exposures (fewer prescribed sets done) are not comparable and are skipped. */
-const PLANNED = ['block1', 'block1NeedStep', 'drop5', 'stallReset', 'reentry10', 'reentry21', 'intro', 'postIntro'];
-const isPlanned = (e) => !!(e.it.planned || e.w.reentry);
+const PLANNED = ['block1', 'block1NeedStep', 'drop5', 'stallReset', 'reentry10', 'reentry21', 'intro', 'postIntro', 'ramp'];
+const isPlanned = (e) => !!(e.it.planned || e.w.reentry || e.w.ramp || e.w.light);
 const complete = (e) => mainSets(e.it).length >= (e.it.presc || 0);
 function stalled(hist, id) {
   const ex = exposures(hist, id).filter(complete); let n = 0;
@@ -1270,11 +1276,12 @@ const roundNear = (w, step) => (step ? Math.round(w / step) * step : Math.round(
 
 /* Suggested load for the next exposure. ctx: { week, blockId, reentryDays, pending }. Returns { w, code, steps }. */
 function suggest(st, id, slotId, reps, presc, ctx) {
-  const [lo, hi] = range(reps); const ex = exposures(st.history, id); const step = incKg(st, id);
+  const [lo, hi] = range(reps); const ex = exposures(st.history, id).filter((e) => !lightRec(e.w)); const step = incKg(st, id);   /* a session that was light on purpose (gradual return, return after a break, marked light) is never the base */
   if (isIntro(st, id)) return { w: null, code: 'intro' };
   if (!ex.length) return { w: null, code: 'first' };
   if (ex[0].it.intro) return { w: null, code: 'postIntro' };
   const last = ex[0].it; const top = topW(last);
+  if (ctx.ramp) return { w: roundDown(top * ctx.ramp, step), code: 'ramp' };   /* gradual return: a share of the last normal session's top set */
   if (ctx.pending === 'reset' && ex[0].w.blockId !== ctx.blockId) return { w: roundDown(top * 0.9, step), code: 'stallReset' };
   if (ctx.week === 5) return { w: top, code: 'deload' };
   if (ctx.reentryDays >= 21) return { w: roundDown(top * 0.9, step), code: 'reentry21' };
@@ -1300,7 +1307,7 @@ function suggest(st, id, slotId, reps, presc, ctx) {
 }
 /* Pre-filled reps: last time's reps at the same load; the bottom of the range after a load change or with no history. */
 function prefillReps(st, id, reps, code, i) {
-  const [lo] = range(reps); const ex = exposures(st.history, id);
+  const [lo] = range(reps); const ex = exposures(st.history, id).filter((e) => !lightRec(e.w));
   if (['same', 'missed', 'reentry10', 'needStep', 'bwUp'].includes(code) && ex.length) { const s = mainSets(ex[0].it)[i]; if (s) return code === 'bwUp' ? s.r + 1 : s.r; }
   return lo;
 }
@@ -1344,10 +1351,10 @@ const slotAltFor = (st, id) => X[id].alts.find((a) => available(st, a)) || X[id]
    (set by set, so a partial workout is compared like for like) are lower than last time. Deload, re-entry and planned-reduction
    exposures never count. The offer needs 2+ regressed exercises in each of two sessions in a row. */
 function regressions(st, rec) {
-  if (rec.deload || rec.reentry) return 0; let n = 0;
+  if (rec.deload || rec.reentry || rec.ramp || rec.light) return 0; let n = 0;
   for (const it of rec.items) {
     if (it.planned) continue;
-    const prev = exposures(st.history.filter((w) => w !== rec && !w.reentry), it.id)[0]; if (!prev) continue;
+    const prev = exposures(st.history.filter((w) => w !== rec && !lightRec(w)), it.id)[0]; if (!prev) continue;
     const a = mainSets(it), b = mainSets(prev.it); const t = topW(it); if (t !== topW(prev.it)) continue;
     let ra = 0, rb = 0; for (let i = 0; i < Math.min(a.length, b.length); i++) { if (a[i].w === t && b[i].w === t) { ra += a[i].r; rb += b[i].r; } }
     if (rb > 0 && ra < rb) n++;
@@ -1380,14 +1387,14 @@ function repRecords(hist) {
     const b = best[it.id] || (best[it.id] = []);
     const beatsReps = b.some((x) => x.w === s.w && s.r > x.r);
     const beatsLoad = b.some((x) => s.r >= x.r && s.w > x.w) && !b.some((x) => x.w >= s.w && x.r >= s.r);
-    if (b.length && (beatsReps || beatsLoad) && !w.deload) recs.push({ id: it.id, w: s.w, r: s.r, date: w.date, demo: w.demo });
+    if (b.length && (beatsReps || beatsLoad) && !w.deload && !w.ramp && !w.light) recs.push({ id: it.id, w: s.w, r: s.r, date: w.date, demo: w.demo });
     const same = b.find((x) => x.w === s.w); if (same) same.r = Math.max(same.r, s.r); else b.push({ w: s.w, r: s.r });
   }
   return recs;
 }
 /* Progress verdict (UP §12): last 6 weeks, exercises with ≥ 3 exposures; improving if the best set went up, stalled per the stall rule, else holding. */
 function verdict(hist, now) {
-  const recent = hist.filter((w) => now - w.date <= 42 * DAY); const ids = new Set(); recent.forEach((w) => w.items.forEach((i) => ids.add(i.id)));
+  const recent = hist.filter((w) => now - w.date <= 42 * DAY && !w.ramp && !w.light); const ids = new Set(); recent.forEach((w) => w.items.forEach((i) => ids.add(i.id)));
   const out = { improving: [], holding: [], stalled: [] };
   for (const id of ids) {
     const ex = exposures(recent, id); if (ex.length < 3) continue;
@@ -3340,7 +3347,7 @@ function rangeFrom(key, now, earliest) { const r = RANGES.find((x) => x[0] === k
 function e1rmSeries(hist, id, from) {
   const pts = [];
   for (const w of [...hist].sort((a, b) => a.date - b.date)) {
-    if (w.date < from) continue; const it = w.items.find((i) => i.id === id); if (!it) continue;
+    if (w.date < from || w.ramp || w.light) continue; const it = w.items.find((i) => i.id === id); if (!it) continue;
     const b = Math.max(0, ...mainSets(it).filter((s) => s.r >= 1 && s.r <= 10 && s.w > 0).map((s) => e1rm(s.w, s.r)));
     if (b > 0) pts.push({ v: b, d: w.date, deload: !!w.deload });
   }
@@ -3429,6 +3436,13 @@ Object.assign(T.en, {
   tcBeat: 'Beat last time · {x} {v}', tcFirst: 'First time on this session: set your baselines.', tcReps: '{n} reps', tcDoneSub: '{s} sets · {m} min. Eat, drink, sleep: that’s when you grow.',
   tcWeekSub: 'Every session done. Recovery until Sunday.', tcTomorrowSub: 'Today’s work is on the board. Recharge.', tcMorning: 'Good morning', tcAfternoon: 'Good afternoon', tcEvening: 'Good evening', tcNight: 'Late night',
   tcStreak: 'week streak', tcSets: 'sets this week', tcTotal: 'workouts',
+  rampOnTitle: 'Gradual return · step {i} of {of}', rampOnSub0: 'About 60% of your last loads, one set less, RIR 3–4. Records and your level are safe.', rampOnSub1: 'About 75% of your last loads, all sets, RIR 2–3.', rampOnSub2: 'About 90% of your last loads, RIR 1 higher than usual. Then you’re back to normal.',
+  rampAskTitle: 'Back after being sick?', rampAskSub: 'Start gently at 60%. Records and your level stay safe.', rampStart: 'Start gradual return', rampNo: 'Not needed', rampSkip: 'I feel great: skip the rest', rampLink: 'Back after being sick?',
+  rampTitle: 'Gradual return', rampIntro: 'Lighter sessions first, then back to your normal loads. They count as workouts, but never as records, comparisons or progress, and never lower your level.',
+  rampDaysL: 'How many days were you sick?', rampD1: '1–3 days', rampD2: '4–7 days', rampD3: '8 days or more', rampPlanN: '{n} lighter sessions:', rampPlanNote: 'The block stays at week {w} until you’re back to full strength.',
+  rampStarted: 'Gradual return on: about 60% next workout', rampEnded: 'Back to your normal loads', rampBanner: 'Gradual return · step {i} of {of}: about {p}% of your last loads, no drop sets.',
+  cmpRamp: 'Gradual-return session: lighter on purpose, so no records and no comparison. Your level is kept.', cmpLight: 'Marked as a light session: no records or comparison, and it won’t lower your level.',
+  lightMark: 'Light day? Don’t count it toward my level', lightUndo: 'Counted as light · Undo', rampChip: 'Return', lightChip: 'Light', sug_ramp: 'Gradual return: reduced load',
   dsLink: 'Can’t train today?', dsTitleToday: 'Can’t train today?', dsTitleDay: 'Couldn’t train on {d}?', dsSub: 'Only a note on the calendar. Your next workout, progression and block stay the same.',
   dsOff: 'Unavailable', dsOffNote: 'Busy, away or no time', dsSick: 'Sick', dsSickNote: 'Resting until you feel better',
   dsReasonL: 'Reason (optional)', dsR_work: 'Work', dsR_personal: 'Personal', dsR_notime: 'No time', dsR_travel: 'Travel', dsNotePh: 'Or a short note', dsNoteL: 'Short note (optional)',
@@ -3463,6 +3477,13 @@ Object.assign(T.he, {
   tcBeat: 'לשבור את הפעם הקודמת · {x} {v}', tcFirst: 'פעם ראשונה באימון הזה: קובעים נקודת פתיחה.', tcReps: '{n} חזרות', tcDoneSub: '{s} סטים · {m} דק׳. עכשיו לאכול, לשתות ולישון: ככה גדלים.',
   tcWeekSub: 'כל האימונים בוצעו. מנוחה עד ראשון.', tcTomorrowSub: 'העבודה של היום כבר רשומה. להטעין כוחות.', tcMorning: 'בוקר טוב', tcAfternoon: 'צהריים טובים', tcEvening: 'ערב טוב', tcNight: 'לילה טוב',
   tcStreak: 'שבועות ברצף', tcSets: 'סטים השבוע', tcTotal: 'אימונים',
+  rampOnTitle: 'חזרה הדרגתית · שלב {i} מתוך {of}', rampOnSub0: 'כ־60% מהמשקלים האחרונים, סט אחד פחות, RIR 3–4. השיאים והרמה שלך שמורים.', rampOnSub1: 'כ־75% מהמשקלים האחרונים, כל הסטים, RIR 2–3.', rampOnSub2: 'כ־90% מהמשקלים האחרונים, RIR אחד מעל הרגיל. אחר כך חוזרים לשגרה.',
+  rampAskTitle: 'חזרת אחרי מחלה?', rampAskSub: 'מתחילים בעדינות, ב־60%. השיאים והרמה שלך שמורים.', rampStart: 'להתחיל חזרה הדרגתית', rampNo: 'לא צריך', rampSkip: 'אני מרגיש מצוין: לדלג על השאר', rampLink: 'חוזר אחרי מחלה?',
+  rampTitle: 'חזרה הדרגתית', rampIntro: 'קודם אימונים קלים יותר, ואז חזרה למשקלים הרגילים. הם נספרים כאימונים, אבל לא כשיאים, לא בהשוואות ולא בהתקדמות, ולא מורידים לך את הרמה.',
+  rampDaysL: 'כמה ימים היית חולה?', rampD1: '1–3 ימים', rampD2: '4–7 ימים', rampD3: '8 ימים ומעלה', rampPlanN: '{n} אימונים קלים יותר:', rampPlanNote: 'הבלוק נשאר בשבוע {w} עד שתחזור לכוח מלא.',
+  rampStarted: 'חזרה הדרגתית הופעלה: כ־60% באימון הבא', rampEnded: 'חזרת למשקלים הרגילים', rampBanner: 'חזרה הדרגתית · שלב {i} מתוך {of}: כ־{p}% מהמשקלים האחרונים, בלי דרופ סטים.',
+  cmpRamp: 'אימון חזרה הדרגתית: קל יותר בכוונה, ולכן בלי שיאים ובלי השוואה. הרמה שלך נשמרת.', cmpLight: 'סומן כאימון קל: בלי שיאים ובלי השוואה, והוא לא מוריד לך את הרמה.',
+  lightMark: 'יום חלש? לא לספור לרמה שלי', lightUndo: 'נספר כאימון קל · ביטול', rampChip: 'חזרה', lightChip: 'קל', sug_ramp: 'חזרה הדרגתית: משקל מופחת',
   dsLink: 'לא יכול להתאמן היום?', dsTitleToday: 'לא יכול להתאמן היום?', dsTitleDay: 'לא יכולת להתאמן ב{d}?', dsSub: 'רק סימון ביומן. האימון הבא, ההתקדמות והבלוק נשארים כמו שהם.',
   dsOff: 'לא זמין', dsOffNote: 'עסוק, לא בבית או אין זמן', dsSick: 'חולה', dsSickNote: 'נחים עד שמרגישים טוב יותר',
   dsReasonL: 'סיבה (לא חובה)', dsR_work: 'עבודה', dsR_personal: 'אישי', dsR_notime: 'אין זמן', dsR_travel: 'נסיעה', dsNotePh: 'או הערה קצרה', dsNoteL: 'הערה קצרה (לא חובה)',
@@ -3475,13 +3496,13 @@ Object.assign(T.he, {
   wkDoneNext: 'האימון הבא: {x} · {d}', wkDoneExtra: 'להתאמן בכל זאת: {x}', wkDoneExtraNote: 'לא חובה. האימון נשמר בהיסטוריה ונספר בהתקדמות ובסדר האימונים, אבל לא ביעד 4/4 ולא בבלוק.',
   wkDoneRest: 'מנוחה עד שהשבוע החדש מתחיל.', recRest: 'מומלץ לנוח עד {d}.', recRestWhy: 'מומלץ לנוח עד {d}: שרירי {g} עדיין בהתאוששות.', recTomorrow: 'מחר',
 });
-const STATE_KEYS = ['prog', 'queue', 'week', 'blockId', 'passLeft', 'earlyDeload', 'unit', 'machStep', 'incKg', 'incLb', 'rest', 'equip', 'pending', 'slotSwap', 'resetDue', 'keep', 'comfort', 'dropped', 'libView', 'lang', 'logRir', 'spacing', 'progLift', 'warmups', 'bodyWeight', 'onboarded', 'progRange', 'migNote', 'notes', 'phase', 'histView', 'plateBar', 'weekly', 'blockWk', 'progAt', 'stepEx', 'dayStatus'];
+const STATE_KEYS = ['prog', 'queue', 'week', 'blockId', 'passLeft', 'earlyDeload', 'unit', 'machStep', 'incKg', 'incLb', 'rest', 'equip', 'pending', 'slotSwap', 'resetDue', 'keep', 'comfort', 'dropped', 'libView', 'lang', 'logRir', 'spacing', 'progLift', 'warmups', 'bodyWeight', 'onboarded', 'progRange', 'migNote', 'notes', 'phase', 'histView', 'plateBar', 'weekly', 'blockWk', 'progAt', 'stepEx', 'dayStatus', 'ramp', 'rampSkip'];
 const cloneJ = (o) => JSON.parse(JSON.stringify(o));
 function syncFromStore() { S.history = cloneJ(Store.live()); S.trash = Store.trash(30).map((r) => ({ w: cloneJ(r), deletedAt: r.deletedAt })); }
 function persist() { const d = {}; STATE_KEYS.forEach((k) => { if (S[k] !== undefined) d[k] = S[k]; }); Store.setState(d); Store.setDraft(S.workout || null); }
 function applyStored() {
   const st = Store.state; if (st) STATE_KEYS.forEach((k) => { if (st[k] !== undefined) S[k] = cloneJ(st[k]); });
-  S.comfort = S.comfort || {}; S.dropped = S.dropped || {}; S.equip = S.equip || {}; S.weekly = wtClean(S.weekly); dsLoad();
+  S.comfort = S.comfort || {}; S.dropped = S.dropped || {}; S.equip = S.equip || {}; S.weekly = wtClean(S.weekly); dsLoad(); rampLoad();
   const d = Store.draft; if (d && d.items && !S.workout) { S.workout = cloneJ(d); S.workoutOpen = false; S.restoredNote = true; }
   syncFromStore();
 }
@@ -3513,7 +3534,7 @@ function spacingWarning() {
     if ([1, 2, 3].every((k) => days.has(today - k * DAY))) return t('spacing5'); }
   return null;
 }
-function reentryBanner() { const d = reentryDays(); if (!isFinite(d) || d <= 10) return null; return d >= 21 ? t('reentry21', { n: B(Math.floor(d)) }) : t('reentry10', { n: B(Math.floor(d)) }); }
+function reentryBanner() { const d = reentryDays(); if (S.ramp || !isFinite(d) || d <= 10) return null; return d >= 21 ? t('reentry21', { n: B(Math.floor(d)) }) : t('reentry10', { n: B(Math.floor(d)) }); }
 const inProgram = (id) => PROGRAMS[S.prog].sessions.some((s) => s.items.some((i) => i.ex === id));
 /* Library role, relative to the current program: in the program, an alternative for one of its slots, or neither. */
 const progIds = () => PROGRAMS[S.prog].sessions.flatMap((s) => s.items.map((i) => i.ex));
@@ -3531,12 +3552,13 @@ const musName = (k) => { const m = MUSCLES.find((x) => x[0] === k); return m ? (
 /* ---------- workout logic (UI side) ---------- */
 function startWorkout(pick) {
   const n = PROGRAMS[S.prog].sessions.length; const si = Number.isInteger(pick) && pick >= 0 && pick < n ? pick : nextPlan().si; const sess = sessionInfo(S.prog, si);
-  const rd = reentryDays(); const reentry = isFinite(rd) && rd > 10; /* no history = first workout, not a re-entry */ const deload = S.week === 5;
+  const rp = rampNow(); const rd = reentryDays(); const reentry = !rp && isFinite(rd) && rd > 10; /* no history = first workout, not a re-entry; a gradual return replaces it */ const deload = S.week === 5;
   S.workout = { id: Store.newId(), prog: S.prog, si, startedAt: Date.now(), cur: 0, rest: null, week: S.week, blockId: S.blockId, deload, reentry, rd: isFinite(rd) ? rd : 0, items: [] };
+  if (rp) S.workout.ramp = rp;
   sess.items.forEach((it) => {
     const sl = slotExercise(S, it.ex); if (sl.why === 'dropped') return; /* dropped slots stay out of the session until restored */
     if (dupSlot(S, sess, it)) return;   /* the added leg extension when the squat slot already does it */
-    const presc = deload ? deloadSets(it.sets) : it.sets;
+    const presc = deload ? deloadSets(it.sets) : rp && rp.i === 0 && it.sets > 2 ? it.sets - 1 : it.sets;   /* gradual return, step 1: one set less (at least 2) */
     const item = { slot: it.ex, ex: it.ex, id: sl.id, why: sl.why, reps0: it.reps, rir0: it.rir || null, swapAs: it.swapAs || null, gated: it.gated, avail: it.avail, presc, pair: it.pair, setup: it.setup || null, drop: it.drop, straps: it.straps, n: it.n || null, sets: [] };
     if (it.dedupe) item.dedupe = true;
     if (sl.id) fillSets(item, false); else Object.assign(item, slotRule(Object.assign({}, item, { rir: item.rir0 }), null));
@@ -3547,13 +3569,13 @@ function startWorkout(pick) {
 /* The suggestion for one item of the open workout (fillSets, and again after its weight step changes). */
 function sugOf(item) {
   const w = S.workout; const pend = S.resetDue[item.slot] === S.blockId ? 'reset' : null;
-  return suggest(S, item.id, item.rule, item.reps, item.presc, { week: w.week, blockId: w.blockId, reentryDays: w.rd, pending: pend, rirOv: item.rirOv });
+  return suggest(S, item.id, item.rule, item.reps, item.presc, { week: w.week, blockId: w.blockId, reentryDays: w.rd, pending: pend, rirOv: item.rirOv, ramp: w.ramp ? w.ramp.pct : null });
 }
 function fillSets(item) {
   const w = S.workout; const id = item.id;
   Object.assign(item, slotRule({ ex: item.slot, reps: item.reps0 || item.reps, rir: item.rir0, swapAs: item.swapAs }, id)); item.intro = isIntro(S, id);
   item.sug = sugOf(item);
-  const dropOn = dropActive(item, w.week, w.reentry, item.id) && !w.deload;
+  const dropOn = dropActive(item, w.week, w.reentry || !!w.ramp, item.id) && !w.deload;
   const introW = item.sug.code === 'intro' ? (introLog(S, id)[0] ? topW(introLog(S, id)[0].it) : 0) : null; /* introduction: start from last time's light load (the person adjusts) */
   item.sets = Array.from({ length: item.presc }, (_, i) => ({ w: introW ?? item.sug.w ?? 0, r: prefillReps(S, id, item.reps, item.sug.code, i), rir: null, done: false,
     drop: dropOn && i === item.presc - 1 ? { w: null, r: Math.max(6, range(item.reps)[0] - 4), done: false } : null }));
@@ -3594,7 +3616,7 @@ function afterSet(idx) {
 let restAlerted = false;
 function startRest(sec, next) { S.workout.rest = { end: Date.now() + sec * 1000, total: sec, next: next || null }; restAlerted = false; }
 function totals(w) { let d = 0, n = 0; w.items.forEach((it) => it.sets.forEach((s) => { n++; if (s.done) d++; })); return { d, n }; }
-function bestE1(id) { let b = 0; for (const w of S.history) { if (w.deload) continue; for (const it of w.items) if (it.id === id) for (const s of mainSets(it)) if (s.r <= 10 && s.w > 0) b = Math.max(b, e1rm(s.w, s.r)); } return b; }
+function bestE1(id) { let b = 0; for (const w of S.history) { if (w.deload || w.ramp || w.light) continue; for (const it of w.items) if (it.id === id) for (const s of mainSets(it)) if (s.r <= 10 && s.w > 0) b = Math.max(b, e1rm(s.w, s.r)); } return b; }
 function finishWorkout() {
   const w = S.workout; const sess = sessionInfo(w.prog, w.si);
   const items = w.items.filter((it) => it.id && it.sets.some((s) => s.done)).map((it) => ({ id: it.id, slot: it.slot, presc: it.presc, reps: it.reps, planned: PLANNED.includes(it.sug && it.sug.code), ...(it.intro ? { intro: true, comfort: it.comfort || null } : {}),
@@ -3605,27 +3627,29 @@ function finishWorkout() {
   const planned = ws.done < ws.n && !!sx0 && !ws.items.some((x) => x.id === sx0.id && (x.manual || x.logged));
   const rec = { id: w.id || Store.newId(), date: end, unit: S.unit, prog: w.prog, si: w.si, name: { he: sess.he, en: sess.en }, week: w.week, blockId: w.blockId, deload: w.deload, reentry: w.reentry, demo: false,
     minutes: Math.max(1, Math.round(durSec / 60)), durSec, startedAt: w.startedAt, items, v: 1 };
+  if (w.ramp) rec.ramp = { i: w.ramp.i, of: w.ramp.of, pct: w.ramp.pct };   /* only on a gradual-return session: other records are stored exactly as before */
   const beforeRecs = repRecords(S.history).length; const prevRec = planned ? S.history.find((r) => plannedRecords(w.prog).has(r)) : null;   /* the previous PLANNED workout: extras and repeats never take part in the early-deload check */
   const bestBefore = {}; items.forEach((it) => (bestBefore[it.id] = bestE1(it.id)));
   items.forEach((it) => { if (it.intro && !(S.comfort[it.id] && S.comfort[it.id].since)) S.comfort[it.id] = { st: 'intro', since: rec.date - 1 }; });
   S.history.unshift(rec); haptic('success');
-  if (setCount(rec) > 0) dsWorkoutOn(wtDayKey(recStart(rec)));   /* a workout on a day marked unavailable or sick: the workout wins, the status goes */
+  if (setCount(rec) > 0) dsWorkoutOn(wtDayKey(recStart(rec)));
+  if (rec.ramp && setCount(rec) > 0 && S.ramp) { S.ramp.done = rec.ramp.i + 1; if (S.ramp.done >= S.ramp.of) S.ramp = undefined; }   /* the next step, or back to normal */   /* a workout on a day marked unavailable or sick: the workout wins, the status goes */
   rec.regressed = regressions(S, rec) >= 2;
   const saved = Store.put(rec) !== false;   /* the draft is cleared on the next render, and only once this record is safe */
   const recs = repRecords(S.history).slice(beforeRecs).filter((r) => r.date === rec.date);
-  const e1 = []; if (!rec.deload) items.forEach((it) => { const b = Math.max(0, ...it.sets.filter((s) => s.r <= 10 && s.w > 0).map((s) => e1rm(s.w, s.r))); if (bestBefore[it.id] > 0 && b > bestBefore[it.id] + 0.01) e1.push({ id: it.id, v: b }); });
+  const e1 = []; if (!rec.deload && !rec.ramp) items.forEach((it) => { const b = Math.max(0, ...it.sets.filter((s) => s.r <= 10 && s.w > 0).map((s) => e1rm(s.w, s.r))); if (bestBefore[it.id] > 0 && b > bestBefore[it.id] + 0.01) e1.push({ id: it.id, v: b }); });
   const block0 = S.blockId; const weekNow = planned && wtStatus(wkey, w.prog).done >= ws.n;
   if (rec.deload && S.earlyDeload && S.prog === 4 && w.prog === 4 && earlyDeloadPassDone(S, S.history)) endEarlyDeload(S, wkey);   /* 4-day: one pass, then a new block */
-  if (weekNow && w.prog === S.prog) completeBlockWeek(S, wkey);   /* this workout completed the week: 4/4 */
+  if (weekNow && w.prog === S.prog && !rampWeek(wkey)) completeBlockWeek(S, wkey);   /* this workout completed the week: 4/4 (a week with a gradual-return session leaves the block frozen) */
   legacyPass(S);
   const offerDeload = planned && rec.regressed && prevRec && prevRec.regressed && S.week !== 5 && !rec.deload;
   const vol = items.reduce((a, it) => a + it.sets.reduce((b, s) => b + s.w * s.r, 0), 0);
   const np = nextPlan();
   /* Phase Two: facts only. PRs (one per exercise), the comparison with last time, and the headline, all from the saved record. */
-  const prs = recordPRs(rec); const cmp = rec.deload || rec.reentry ? null : compareLast(rec);
+  const prs = recordPRs(rec); const cmp = rec.deload || rec.reentry || rec.ramp ? null : compareLast(rec);
   const head = summaryHead({ prs, cmp, week: weekNow ? { d: ws.n, n: ws.n } : null, block: S.blockId > block0 ? block0 : null, count: S.history.filter((x) => !x.demo).length });
   S.summary = { saved, id: rec.id, win: strHash(rec.id) % motiveList('win').length, cheer: strHash(rec.id + '·') % motiveList('cheer').length, name: rec.name, minutes: rec.minutes, durSec: rec.durSec, sets: items.reduce((a, i) => a + i.sets.length, 0), vol, recs, e1, offerDeload, next: sessionInfo(S.prog, np.si), nextDay: np.rest ? np.freeDay : np.day, today: np.today, weekDone: np.weekDone || null,
-    prs, cmp, head, light: rec.deload ? 'deload' : rec.reentry ? 'reentry' : null, celebrate: !!(prs.length || weekNow || S.blockId > block0) };
+    prs, cmp, head, hd: { week: weekNow ? { d: ws.n, n: ws.n } : null, block: S.blockId > block0 ? block0 : null }, light: rec.deload ? 'deload' : rec.ramp ? 'ramp' : rec.reentry ? 'reentry' : null, celebrate: !!(prs.length || weekNow || S.blockId > block0) };
   S.workout = null; S.workoutOpen = false; S.sheet = null; syncFromStore();
   if (saved && S.summary.celebrate) setTimeout(confetti, 60);   /* confetti only for a PR, a completed week or a completed block */
 }
@@ -3656,7 +3680,7 @@ function livePRs(w, it) {
 }
 /* The saved workout's records: one per exercise (its heaviest record set, then the most reps). */
 function recordPRs(rec) {
-  if (rec.deload) return []; const out = [];
+  if (rec.deload || rec.ramp || rec.light) return []; const out = [];
   for (const it of rec.items) { if (it.intro) continue; const prior = priorSets(it.id, rec.id); const ix = bestIdx(it.id, it.sets, it.presc || it.sets.length, prior); if (!ix.length) continue;
     const best = ix.map((k) => it.sets[k]).sort((a, b) => b.w - a.w || b.r - a.r)[0]; out.push({ id: it.id, w: best.w, r: best.r }); }
   return out;
@@ -3665,7 +3689,7 @@ function recordPRs(rec) {
    on the sets present both times (so a shorter session is compared like for like). A planned reduction (block start, reset, −5%) is
    shown as planned, not as a drop. k: first | upW | upR | same | downW | downR | planned. */
 function compareLast(rec) {
-  const hist = S.history.filter((x) => x.id !== rec.id); const out = [];
+  const hist = S.history.filter((x) => x.id !== rec.id && !lightRec(x)); const out = [];   /* compared with the last normal session, never with a light one */
   for (const it of rec.items) {
     const prev = exposures(hist, it.id)[0]; if (!prev) { out.push({ id: it.id, k: 'first' }); continue; }
     const A = mainSets(it), P = mainSets(prev.it); if (!A.length || !P.length) continue; const bw = X[it.id].inc === 'none';
@@ -3914,6 +3938,37 @@ function dsTodayLine() {
   if (S.workout) return ''; const d = wtDayKey(Date.now()); const v = dsOn(d); if (!v) return ''; const l = dsLabel(v);
   return `<div class="dsline ${v.s}" data-k="ds-today"><span>${t(v.s === 'sick' ? 'dsTodaySick' : 'dsTodayOff')}${l ? ' · ' + esc(l) : ''}</span> <button class="linkbtn" data-a="ds-open" data-v="${d}">${t('dsEdit')}</button></div>`;
 }
+/* ===== Gradual return after illness (approved 21 Dec 2026). After days marked sick (or a long gap), the person can start a gradual
+   return: 1–3 sick days → 1 session, 4–7 → 2, 8+ → 3. Step 1: about 60% of the last normal session's top set, one set less (at least
+   2), RIR 3–4; step 2: about 75%, all sets, RIR 2–3; step 3: about 90%, RIR 1 above the usual. Never drop sets. S.ramp = { of, done,
+   days, at } while it runs; each saved session (rec.ramp = { i, of, pct }) moves it on, and the last one ends it. Those sessions count
+   as workouts (History, rotation, the weekly tracker) but never as records, never in comparisons, charts or the stall and regression
+   checks, and never as the base for the next suggestion, which comes from the last normal session (the same now holds for a return
+   after a break and for a session marked light). A week with a gradual-return session leaves the block where it is (frozen): the
+   next full week is the block week that was due. The person starts it, can skip the rest at any time, or say it isn't needed. ===== */
+const RAMP_PCT = [0.6, 0.75, 0.9];
+const rampCount = (days) => (days >= 8 ? 3 : days >= 4 ? 2 : 1);
+const lightRec = (r) => !!(r && (r.ramp || r.light || r.reentry));
+const rirMode = (w) => (w && w.ramp ? { ramp: w.ramp.i } : w && w.reentry);
+function rampLoad() {
+  const r = S.ramp; S.ramp = r && typeof r === 'object' && Number.isInteger(r.of) && r.of >= 1 && r.of <= 3 && Number.isInteger(r.done) && r.done >= 0 && r.done < r.of
+    ? { of: r.of, done: r.done, days: Number.isInteger(r.days) && r.days > 0 && r.days < 400 ? r.days : null, at: finiteIn(r.at, 0, Infinity) ? r.at : Date.now() } : undefined;
+  if (S.rampSkip !== undefined && typeof S.rampSkip !== 'string') S.rampSkip = undefined;
+}
+function rampNow() { const r = S.ramp; if (!r) return null; return { i: r.done, of: r.of, pct: RAMP_PCT[r.done] }; }
+const rampWeek = (key) => S.history.some((r) => r && r.ramp && !r.demo && finiteIn(r.date, 0, Infinity) && wtKey(recStart(r)) === key);
+/* the offer on Today: days marked sick in the last 14 days with no workout since (2 or more), or more than 10 days without a workout */
+function rampOffer() {
+  if (S.ramp || S.workout || savedToday() > 0) return null;
+  const now = Date.now(); const tn = dayNo(now); const lastW = S.history.find((r) => r && !r.demo && finiteIn(r.date, 0, Infinity) && setCount(r) > 0);
+  const lastWDay = lastW ? dayNo(recStart(lastW)) : -Infinity;
+  const sick = Object.keys(S.dayStatus || {}).filter((k) => S.dayStatus[k].s === 'sick' && tn - dayNoKey(k) <= 14 && dayNoKey(k) <= tn && dayNoKey(k) > lastWDay).sort();
+  if (sick.length >= 2) { const key = 'sick:' + sick[sick.length - 1]; return S.rampSkip === key ? null : { days: sick.length, key }; }
+  const gap = lastW ? (now - lastW.date) / DAY : 0;
+  if (gap > 10) { const key = 'gap:' + wtDayKey(lastW.date); return S.rampSkip === key ? null : { days: Math.floor(gap), key }; }
+  return null;
+}
+function rampPlanText(n) { return RAMP_PCT.slice(0, n).map((p) => `${Math.round(p * 100)}%`).join(' → '); }
 /* Sun–Sat row and summary line of the weekly card: a workout (✓ + session), Off, Sick, – (past day, nothing), blank (still to come) */
 function wtDays(key, st, ro) {
   const today = wtDayKey(Date.now()); const tn = dayNo(Date.now()); let nOff = 0, nSick = 0; const cells = [];
@@ -3927,7 +3982,8 @@ function wtDays(key, st, ro) {
     cells.push(!ro && dsCanMark(day) ? `<button class="${cls}" data-a="ds-open" data-v="${day}" aria-label="${esc(lab)}"${day === today ? ' aria-current="date"' : ''}>${inner}</button>`
       : `<span class="${cls}" role="img" aria-label="${esc(lab)}"${day === today ? ' aria-current="date"' : ''}>${inner}</span>`); }
   const sum = [t('wtSum', { n: `<bdi dir="ltr">${st.done}</bdi>`, p: `<bdi dir="ltr">${st.n}</bdi>` }), nSick ? t('wtSumSick', { n: `<bdi dir="ltr">${nSick}</bdi>` }) : '', nOff ? t('wtSumOff', { n: `<bdi dir="ltr">${nOff}</bdi>` }) : ''].filter(Boolean).join(' · ');
-  const link = !ro && !dsGet(today) && dsCanMark(today) ? `<button class="linkbtn ds-link" data-a="ds-open" data-v="${today}">${t('dsLink')}</button>` : '';
+  const link = (!ro && !dsGet(today) && dsCanMark(today) ? `<button class="linkbtn ds-link" data-a="ds-open" data-v="${today}">${t('dsLink')}</button>` : '')
+    + (!ro && !S.ramp && !S.workout && savedToday() === 0 && reentryDays() >= 3 && isFinite(reentryDays()) ? `<button class="linkbtn ds-link" data-a="ramp-open" data-v="0">${t('rampLink')}</button>` : '');
   return `<div class="wt-days" data-k="wt-days" role="group" aria-label="${t('wtDaysL')}">${cells.join('')}</div><div class="wt-foot" data-k="wt-foot"><span class="wt-sum">${sum}</span>${link}</div>`;
 }
 function weekTracker() {
@@ -4044,11 +4100,15 @@ function todayCoach(plan) {
   if (S.workout) return '';
   const P = PROGRAMS[S.prog]; const now = Date.now(); const n = savedToday(); const ds = dsOn(wtDayKey(now));
   const sname = (si) => (P.sessions[si] ? nm(P.sessions[si]) : '');
-  let kind, title, sub = '', quote = '';
+  let kind, title, sub = '', quote = '', acts = '', offer = null;
   if (n > 0) {
     const d = dayNo(now); const recs = S.history.filter((r) => r && !r.demo && finiteIn(r.date, 0, Infinity) && setCount(r) > 0 && dayNo(r.date) === d);
     kind = 'done'; title = t('tcDone'); sub = t('tcDoneSub', { s: recs.reduce((a, r) => a + setCount(r), 0), m: recs.reduce((a, r) => a + (r.minutes || 0), 0) }); quote = pickLine('done', n);
   } else if (ds) { kind = ds.s; title = t(ds.s === 'sick' ? 'tcSick' : 'tcOff'); sub = sname(plan.si) ? t('tcNext', { s: sname(plan.si) }) : '';
+  } else if (rampNow()) { const r = rampNow(); kind = 'ramp'; title = t('rampOnTitle', { i: r.i + 1, of: r.of }); sub = t('rampOnSub' + r.i);
+    acts = `<button class="linkbtn" data-a="ramp-skip">${t('rampSkip')}</button>`;
+  } else if ((offer = rampOffer())) { kind = 'rampask'; title = t('rampAskTitle'); sub = t('rampAskSub');
+    acts = `<button class="btn small primary" data-a="ramp-open" data-v="${offer.days}">${t('rampStart')}</button><button class="linkbtn" data-a="ramp-dismiss" data-v="${esc(offer.key)}">${t('rampNo')}</button>`;
   } else if (plan.weekDone) { kind = 'week'; title = t('tcWeek'); sub = t('tcWeekSub');
   } else if (plan.tomorrow) { kind = 'tomorrow'; title = t('tcTomorrow', { s: sname(plan.si) }); sub = t('tcTomorrowSub');
   } else if (plan.rest) { kind = 'rest'; title = t('tcRest'); sub = sname(plan.si) ? t('tcNext', { s: sname(plan.si) }) : ''; quote = pickLine('rest', 0);
@@ -4060,7 +4120,7 @@ function todayCoach(plan) {
   const motive = kind === 'go' || kind === 'rest' || kind === 'done';
   return `<section class="tcoach k-${kind}" data-k="${motive ? 'motive' : 'today-coach'}" data-kind="${kind}">
     <div class="coach-top">${tcRing(st)}<div class="coach-txt"><div class="coach-eye">${esc(greet)}</div><h2 class="coach-title">${esc(title)}</h2>${sub ? `<div class="coach-sub">${esc(sub)}</div>` : ''}</div></div>
-    ${quote ? `<p class="coach-quote">${esc(quote)}</p>` : ''}
+    ${quote ? `<p class="coach-quote">${esc(quote)}</p>` : ''}${acts ? `<div class="coach-acts" data-k="ramp-acts">${acts}</div>` : ''}
     <div class="coach-stats"><div class="hot"><b>${B(tcStreak())}</b> <span>${t('tcStreak')}</span></div><div><b>${B(setsWeek)}<small>/${B(P.total)}</small></b> <span>${t('tcSets')}</span></div><div><b>${B(total)}</b> <span>${t('tcTotal')}</span></div></div>
   </section>`;
 }
@@ -4755,7 +4815,7 @@ function histRow(w) {
   const p = dParts(w.date); const n = w.items.reduce((a, i) => a + i.sets.length, 0);
   return `<button class="hrow" data-a="hist" data-id="${w.id}"><div class="hdate"><b>${B(p.day)}</b><span>${esc(p.mon)}</span></div>
     <div class="grow"><b>${esc(nm(w.name))}</b><div class="sub">${relDay(w.date)} · ${fmtDur(recDurSec(w))} · ${t('setsN', { n: B(n) })}</div></div>
-    ${w.deload ? `<span class="chip sm">${t('deloadChip')}</span>` : ''}${w.edited ? `<span class="chip sm">${t('edited')}</span>` : ''}${w.demo ? `<span class="chip warn sm">${t('demoChip')}</span>` : ''}${chev}</button>`;
+    ${w.deload ? `<span class="chip sm">${t('deloadChip')}</span>` : ''}${w.ramp ? `<span class="chip sm" data-k="rampchip">${t('rampChip')}</span>` : w.light ? `<span class="chip sm" data-k="lightchip">${t('lightChip')}</span>` : ''}${w.edited ? `<span class="chip sm">${t('edited')}</span>` : ''}${w.demo ? `<span class="chip warn sm">${t('demoChip')}</span>` : ''}${chev}</button>`;
 }
 function vHistory() {
   if (S.detail) return vHistDetail();
@@ -4840,7 +4900,7 @@ function plateOut() {
 function vWorkout() {
   const w = S.workout; const sess = sessionInfo(w.prog, w.si); const it = w.items[w.cur]; const { d, n } = totals(w);
   const side = w.items.map((x, i) => `<button data-a="ex" data-i="${i}" aria-current="${i === w.cur}"><span>${x.pair ? `<span class="pairtag">${pairName(w.items, x.pair)} ${B(pairPos(w.items, x) + '/2')}</span>` : ''}${esc(nm(X[x.id || x.slot]))}</span><span class="num ${x.sets.length && !undone(x) ? 'ok' : ''}">${x.sets.filter((s) => s.done).length}/${x.sets.length}</span></button>`).join('');
-  const banners = [w.deload ? t('deloadBanner') : null, w.reentry ? (w.rd >= 21 ? t('reentry21', { n: B(Math.floor(w.rd)) }) : t('reentry10', { n: B(Math.floor(w.rd)) })) : null].filter(Boolean);
+  const banners = [w.ramp ? t('rampBanner', { i: B(w.ramp.i + 1), of: B(w.ramp.of), p: B(Math.round(w.ramp.pct * 100)) }) : null, w.deload ? t('deloadBanner') : null, w.reentry ? (w.rd >= 21 ? t('reentry21', { n: B(Math.floor(w.rd)) }) : t('reentry10', { n: B(Math.floor(w.rd)) })) : null].filter(Boolean);
   return `<div class="wk" role="dialog" aria-label="${esc(nm(sess))}">
     <div class="wk-top"><div class="wk-bar"><button class="iconbtn" data-a="close-workout" aria-label="${t('minimise')}">${IC.down}</button>
       <div class="wk-title"><b>${esc(nm(sess))}</b><div class="sub">${B(d + '/' + n)} ${t('sets')}</div></div>
@@ -4901,7 +4961,7 @@ function exerciseCard(w, it) {
   return `<section class="ex-head">${chips ? `<div class="eyebrow exrow">${chips}</div>` : ''}<h2 class="exname">${esc(nm(e))}</h2>
       <div class="tline" role="list"><span role="listitem" aria-label="${t('setsReps')}"><b>${B(it.sets.length + '×' + it.reps)}</b>${perLeg}</span>
         <span role="listitem">${t('rest')} <b>${B(mmss(restS))}</b>${e.perLeg ? ' · ' + t('betweenLegsShort') : ''}</span>
-        <span role="listitem" aria-label="${t('rirTarget')}">RIR <b>${it.intro ? t('introRirShort') : B(rirLine(rule, it.sets.length, w.week, w.reentry, it.id, it.rirOv))}</b></span></div>
+        <span role="listitem" aria-label="${t('rirTarget')}">RIR <b>${it.intro ? t('introRirShort') : B(rirLine(rule, it.sets.length, w.week, rirMode(w), it.id, it.rirOv))}</b></span></div>
       <div class="exactions"><button class="btn small" data-a="cue" aria-expanded="${S.cueOpen}">${IC.info}${t('howShort')}</button><button class="btn small" data-a="sheet" data-v="swap">${IC.swap}${t('swapShort')}</button>${e.cls === 'bb' && e.inc !== 'none' ? `<button class="btn small" data-a="plates" data-v="${it.id}">${t('platesShort')}</button>` : ''}${step === null ? `<button class="btn small" data-a="step-sheet" data-v="${it.id}">${t('setStep')}</button>` : ''}</div>
       ${S.cueOpen ? `<div class="cuebox">${demoPanel(it.id)}${exerciseInfo(it.id)}</div>` : ''}</section>
     <div class="hint cmp"><div class="sugg"><span class="k">${t('suggested')}</span><b>${it.sug.code === 'intro' ? t('introLoad') : it.sug.w == null ? '—' : fmtW(it.sug.w, it.id)}</b></div>
@@ -4926,7 +4986,7 @@ function stallCard(it) {
   return `<div class="card warnbox"><b>${t('stallTitle')}</b><div class="note">${t('stallBody')}</div><div class="btnrow"><button class="btn small" data-a="stall" data-v="reset">${t('stallReset')}</button><button class="btn small" data-a="stall" data-v="swap">${esc(t('stallSwap', { x: nm(X[slotAltFor(S, it.slot)]) }))}</button><button class="btn small" data-a="stall" data-v="keep">${t('stallKeep')}</button></div></div>`;
 }
 function setRow(it, s, i, ci, pr) {
-  const e = X[it.id]; const w = S.workout; const isLast = i === it.sets.length - 1; const tgt = rirTarget(it.rule || it.slot, w.week, isLast && i < it.presc, w.reentry, it.id, it.rirOv);
+  const e = X[it.id]; const w = S.workout; const isLast = i === it.sets.length - 1; const tgt = rirTarget(it.rule || it.slot, w.week, isLast && i < it.presc, rirMode(w), it.id, it.rirOv);
   const cls = s.done ? 'done' : i === ci ? 'cur' : 'up'; const bw = e.inc === 'none';
   const wInput = bw ? `<div class="stepper ro"><input value="${isHe() ? 'משקל גוף' : 'BW'}" readonly aria-label="${t('weight')}"></div>`
     : `<div class="stepper"><button data-a="w-" data-i="${i}" aria-label="${t('weight')} −">−</button><input inputmode="decimal" value="${nf(dispW(s.w))}" data-a="w-in" data-i="${i}" aria-label="${t('weight')}${e.perArm ? ' ' + t('perArm') : ''} ${i + 1}" dir="ltr"><button data-a="w+" data-i="${i}" aria-label="${t('weight')} +">+</button></div>`;
@@ -4970,9 +5030,10 @@ function vSummary() {
     ${dayEnd(s)}
     <div class="stats"><div class="stat"><b data-k="dur">${fmtDur(s.durSec != null ? s.durSec : s.minutes * 60)}</b><span>${t('duration')}</span></div><div class="stat"><b>${B(s.sets)}</b><span>${t('sets')}</span></div><div class="stat"><b>${B(nf(Math.round(toU(s.vol))))}</b><span>${t('totalVol')} (${unitL()})</span></div></div>
     ${s.deloadStarted ? `<div class="banner" data-k="deloadstarted">${t('deloadStarted')}</div>` : ''}${s.offerDeload ? `<div class="card warnbox"><b>${t('earlyDeload')}</b><div class="btnrow"><button class="btn primary" data-a="early-deload">${t('startDeload')}</button><button class="btn" data-a="dismiss-deload">${t('notNow')}</button></div></div>` : ''}
-    ${s.light ? `<div class="note lightnote" data-k="lightnote">${t(s.light === 'deload' ? 'cmpDeload' : 'cmpReentry')}</div>`
+    ${s.light ? `<div class="note lightnote" data-k="lightnote">${t(s.light === 'deload' ? 'cmpDeload' : s.light === 'ramp' ? 'cmpRamp' : s.light === 'light' ? 'cmpLight' : 'cmpReentry')}</div>`
       : s.cmp && s.cmp.some((c) => c.k !== 'first') ? `<div class="section-label">${t('vsLast')}</div><div class="group" data-k="vslast">${s.cmp.map((c) => `<div class="pr"><span class="grow">${esc(nm(X[c.id]))}</span>${cmpChip(c)}</div>`).join('')}</div>` : ''}<div class="section-label">${t('records')}</div>
     <div class="group">${(s.prs || []).map((p) => `<div class="pr"><span class="grow">${esc(nm(X[p.id]))}</span><span class="chip ok">${t('prShort')} ${B(prVal(p))}</span></div>`).join('') || `<div class="pr sub">${t('noRecords')}</div>`}</div>
+    ${s.saved && !['deload', 'ramp', 'reentry'].includes(s.light) ? `<button class="linkbtn sumlight" data-a="sum-light" data-k="sumlight" aria-pressed="${s.light === 'light'}">${t(s.light === 'light' ? 'lightUndo' : 'lightMark')}</button>` : ''}
     <div class="card"><div class="eyebrow">${t('nextInQueue')}</div><b class="big2">${esc(nm(s.next))}</b><div class="sub">${B(sessSets(s.next))} ${t('sets')} · ${t('estMin', { n: B(s.next.min) })}</div></div>
     <button class="btn big primary" data-a="summary-done">${s.saved ? t('contBtn') : t('done')}</button></div></div>`;
 }
@@ -4982,7 +5043,13 @@ function vSheet() {
   const sh = S.sheet; if (!sh) return ''; let body = '';
   const opt = (label, a, v, pressed, extra = '', dis = false) => `<button class="opt" data-a="${a}" data-v="${v}" aria-pressed="${!!pressed}" ${dis ? 'disabled' : ''}><div class="grow">${label}</div>${extra}</button>`;
   const close = `<button class="btn big" data-a="sheet-close">${t('close')}</button>`;
-  if (sh.kind === 'daystat') {
+  if (sh.kind === 'ramp') {
+    if (S.workout) { S.sheet = null; return ''; } const n = rampCount(sh.days);
+    body = `<h2>${t('rampTitle')}</h2><div class="sub">${t('rampIntro')}</div><div class="section-label sm">${t('rampDaysL')}</div>
+      ${opt(`<b>${t('rampD1')}</b>`, 'ramp-days', 2, sh.days <= 3)}${opt(`<b>${t('rampD2')}</b>`, 'ramp-days', 5, sh.days >= 4 && sh.days <= 7)}${opt(`<b>${t('rampD3')}</b>`, 'ramp-days', 9, sh.days >= 8)}
+      <div class="card ramp-plan" data-k="ramp-plan"><b>${t('rampPlanN', { n: B(n) })}</b> <bdi dir="ltr">${rampPlanText(n)}</bdi><div class="sub">${t('rampPlanNote', { w: B(S.week) })}</div></div>
+      <button class="btn big primary" data-a="ramp-start">${t('rampStart')}</button><button class="btn big" data-a="sheet-close">${t('cancel')}</button>`;
+  } else if (sh.kind === 'daystat') {
     if (!dsCanMark(sh.d)) { S.sheet = null; return ''; }
     const cur = dsGet(sh.d); const isToday = sh.d === wtDayKey(Date.now());
     const dayL = new Date(wtStart(sh.d)).toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'short' });
@@ -5299,13 +5366,23 @@ document.addEventListener('click', (ev) => {
       S.weekly = wtClean(S.weekly); S.weekly[key] = S.weekly[key] || {}; S.weekly[key][p] = S.weekly[key][p] || {};
       if (S.weekly[key][p][v]) { delete S.weekly[key][p][v]; break; }
       S.weekly[key][p][v] = { d: wtDayKey(Date.now()), at: Date.now() }; S.wtLast = v; dsWorkoutOn(wtDayKey(Date.now()));
-      if (+p === S.prog && weekFull(Date.now(), S.prog)) completeBlockWeek(S, key);   /* the check completed the week: 4/4 */
+      if (+p === S.prog && weekFull(Date.now(), S.prog) && !rampWeek(key)) completeBlockWeek(S, key);   /* the check completed the week: 4/4 (not in a gradual-return week) */
       if (new Date().getDay() > 0) { toast(t('wtMarked'), 'wt-day'); S.toast.actL = t('wtChangeDay'); } else toast(t('wtMarked'));
       break; }
     case 'wt-day': { const key = wtKey(Date.now()); const p = String(S.prog); if (!(S.weekly[key] && S.weekly[key][p] && S.weekly[key][p][S.wtLast])) return; S.toast = null; S.sheet = { kind: 'wtday', id: S.wtLast }; break; }
     case 'wt-setday': { const key = wtKey(Date.now()); const p = String(S.prog); const id = S.sheet && S.sheet.id; const cur = id && S.weekly[key] && S.weekly[key][p] && S.weekly[key][p][id];
       if (!cur || wtKey(wtStart(v)) !== key || wtStart(v) > Date.now()) return; cur.d = v; dsWorkoutOn(v); S.sheet = null;
       toast(t('wtMarkedDay', { d: new Date(wtStart(v)).toLocaleDateString(loc(), { weekday: 'long' }) })); break; }
+    case 'ramp-open': { if (S.workout || S.ramp) return; const g = reentryDays(); const d = +v > 0 ? +v : isFinite(g) ? Math.max(1, Math.min(30, Math.floor(g))) : 5;
+      S.sheet = { kind: 'ramp', days: d }; break; }
+    case 'ramp-days': if (!S.sheet || S.sheet.kind !== 'ramp' || !(+v > 0)) return; S.sheet.days = +v; break;
+    case 'ramp-start': { const sh = S.sheet; if (!sh || sh.kind !== 'ramp' || S.workout) return; S.ramp = { of: rampCount(sh.days), done: 0, days: sh.days, at: Date.now() }; S.rampSkip = undefined; S.sheet = null; toast(t('rampStarted')); break; }
+    case 'ramp-skip': if (!S.ramp) return; S.ramp = undefined; toast(t('rampEnded')); break;
+    case 'ramp-dismiss': if (typeof v !== 'string' || !v) return; S.rampSkip = v; break;
+    case 'sum-light': { const sm = S.summary; if (!sm || !sm.saved) return; const rec = S.history.find((r) => r.id === sm.id); if (!rec || rec.deload || rec.ramp || rec.reentry) return;
+      if (rec.light) delete rec.light; else { rec.light = true; rec.regressed = false; } Store.put(rec);
+      sm.prs = recordPRs(rec); sm.cmp = rec.light ? null : compareLast(rec); sm.light = rec.light ? 'light' : null; if (rec.light) sm.offerDeload = false;
+      sm.head = summaryHead({ prs: sm.prs, cmp: sm.cmp, week: sm.hd ? sm.hd.week : null, block: sm.hd ? sm.hd.block : null, count: S.history.filter((x) => !x.demo).length }); break; }
     case 'ds-open': { if ((S.wtOff || 0) < 0 || !dsCanMark(v)) return; const c = dsGet(v); S.toast = null;
       S.sheet = { kind: 'daystat', d: v, s: c ? c.s : null, r: (c && c.r) || null, text: (c && c.note) || '' }; break; }
     case 'ds-kind': if (!S.sheet || S.sheet.kind !== 'daystat' || (v !== 'off' && v !== 'sick')) return; S.sheet.s = v; break;

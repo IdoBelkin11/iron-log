@@ -80,7 +80,13 @@ test('web app unchanged: same screens and same stored data as the live v9.4 page
   const coach = (h) => { const n = (h.match(/<section class="tcoach /g) || []).length; assert.ok(n <= 1, 'at most one coach card');
     const out = h.replace(coachRe, (m, k, q) => `<p class="motive ${k}" data-k="motive" data-kind="${k}">${q}</p>`).replace(coachOff, '');
     assert.equal((out.match(/<section class="tcoach /g) || []).length, 0, 'every coach card accounted for'); return out; };
-  for (let i = 0; i < now.shots.length; i++) assert.equal(eqAdded(dayRow(coach(phase2(now.shots[i][1]))), before.shots[i][1]), before.shots[i][1], `screen "${now.shots[i][0]}" differs from v9.4 (beyond the Phase Two step chip, the 2 new machines, the weekly day row and the coach card)`);
+  /* 21 Dec 2026 (approved): a saved, normal workout's summary has a "Light day?" link (mark the session light). Each summary screen
+     has it exactly once and unpressed in this flow; only that link is taken out. */
+  const lightRe = /<button class="linkbtn sumlight" data-a="sum-light" data-k="sumlight" aria-pressed="false">[^<]*<\/button>\n {4}/g;
+  const lightLink = (h) => { const n = (h.match(/data-a="sum-light"/g) || []).length; const sum = /data-a="summary-done"/.test(h);
+    assert.equal(n, sum && /data-k="celebrate"|class="summary-hero/.test(h) && !/data-k="lightnote"/.test(h) ? 1 : 0, 'one "Light day?" link on a normal summary, none elsewhere');
+    return h.replace(lightRe, ''); };
+  for (let i = 0; i < now.shots.length; i++) assert.equal(eqAdded(dayRow(coach(lightLink(phase2(now.shots[i][1])))), before.shots[i][1]), before.shots[i][1], `screen "${now.shots[i][0]}" differs from v9.4 (beyond the Phase Two step chip, the 2 new machines, the weekly day row, the coach card and the summary's light-day link)`);
   assert.deepEqual(now.data, before.data, 'stored workout data differs from v9.4');
   assert.ok(JSON.parse(now.data['ironlog.v2.records'] || '{}') && Object.keys(now.data).length >= 3);
 });
