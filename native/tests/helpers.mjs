@@ -125,7 +125,9 @@ export class FakeNative {
         const p = JSON.parse(opts.json); if (p.format !== 'iron-log-export') throw new Error('INVALID_BACKUP');
         const old = this.backup && JSON.parse(this.backup.json);
         if (p.workouts.length === 0 && old && old.workouts.length > 0) { out = { saved: false, reason: 'wouldEmpty' }; break; }
-        this.backup = { json: opts.json, workouts: p.workouts.length, savedAt: this.now() }; out = { saved: true, workouts: p.workouts.length }; break;
+        this.backup = { json: opts.json, workouts: p.workouts.length, savedAt: this.now() }; out = { saved: true, workouts: p.workouts.length };
+        if (opts.week != null) { const k = JSON.parse(opts.week); out.weekSaved = k.format === 'iron-log-week'; if (out.weekSaved) this.weekFile = opts.week; }   /* like WeekFile.write */
+        break;
       }
       case 'readBackup': out = this.backup ? { ...this.backup } : {}; break;
       case 'shareFile': this.shared = { name: opts.name, text: opts.text }; out = { completed: true }; break;

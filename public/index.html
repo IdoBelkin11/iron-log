@@ -3673,9 +3673,10 @@ function bestIdx(id, sets, presc, prior) {
   sets.forEach((q, k) => { if (k >= presc || (q.done === false)) return; if (isBest(pool, q, bw)) out.push(k); pool.push({ w: q.w, r: q.r }); });
   return out;
 }
-/* Live, in the open workout: the ticked main sets of the current exercise that are records (never in a deload or an introduction). */
+/* Live, in the open workout: the ticked main sets of the current exercise that are records (never in a deload, a gradual-return session or an introduction,
+   the same as the saved records). */
 function livePRs(w, it) {
-  if (!w || w.deload || !it || !it.id || it.intro) return new Set(); const prior = priorSets(it.id, null); if (!prior.length) return new Set();
+  if (!w || w.deload || w.ramp || !it || !it.id || it.intro) return new Set(); const prior = priorSets(it.id, null); if (!prior.length) return new Set();
   return new Set(bestIdx(it.id, it.sets, it.presc, prior));
 }
 /* The saved workout's records: one per exercise (its heaviest record set, then the most reps). */
@@ -5680,7 +5681,28 @@ function liveSoon(force) {
 function liveRow() {
   return `<div class="row" data-k="live"><span class="grow"><span class="rowt">${t('liveTitle')}</span><div class="note">${esc(S.liveEnabled === false ? t('liveOff') : t('liveOn'))}</div></span></div>`;
 }
-/* A copy of the export in the app's own files (never sent anywhere), a few seconds after the data last changed. */
+/* The weekly file for a weekly summary (approved 22 Dec 2026): Documents/iron-log-week.json in the iPhone app, visible in Files, so an
+   iOS Shortcut can email it. This week and the week before (Sunday to Saturday, local time), each complete: a workout saved after the
+   Saturday-morning email is still in the next one. Readable on its own: exercise names, local times, a legend. The app sends nothing. */
+function weeklyPayload() {
+  const now = Date.now(); const p2 = (n) => String(n).padStart(2, '0');
+  const local = (ts) => { const d = new Date(ts); return wtDayKey(ts) + 'T' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+  const setOut = (q) => ({ kg: q.w, reps: q.r, rir: q.rir ?? null, ...(q.drop ? { drop: { kg: q.drop.w, reps: q.drop.r } } : {}) });
+  const exOut = (it) => { const e = X[it.id] || {}; const note = noteOf(it.id);
+    return { id: it.id, name: e.en || it.id, nameHe: e.he || it.id, plannedSets: it.presc ?? null, plannedReps: it.reps ?? null, ...(e.perArm ? { perArm: true } : {}), ...(e.inc === 'none' ? { bodyweight: true } : {}),
+      ...(it.intro ? { intro: true } : {}), ...(it.warm ? { warmupSets: it.warm } : {}), ...(note ? { note } : {}), sets: it.sets.map(setOut) }; };
+  const woOut = (r) => ({ id: r.id, name: r.name ? r.name.en : null, nameHe: r.name ? r.name.he : null, start: local(recStart(r)), end: local(r.date), minutes: r.minutes ?? null, program: r.prog, blockWeek: r.week ?? null,
+    type: r.deload ? 'deload' : r.ramp ? 'gradual-return' : r.light ? 'light' : r.reentry ? 'after-break' : 'normal', ...(r.ramp ? { returnPercent: Math.round(r.ramp.pct * 100) } : {}),
+    sets: setCount(r), volumeKg: Math.round(r.items.reduce((a, it) => a + it.sets.reduce((b, q) => b + q.w * q.r, 0), 0)), exercises: r.items.map(exOut) });
+  const weekOut = (key) => { const last = new Date(wtStart(key)); last.setDate(last.getDate() + 6); const st = wtStatus(key, S.prog);
+    return { from: key, to: wtDayKey(last.getTime()), planned: st.n, completed: st.done, workouts: S.history.filter((r) => !r.demo && !r.deleted && wtKey(recStart(r)) === key).sort((a, b) => a.date - b.date).map(woOut) }; };
+  const cur = wtKey(now); const prev = new Date(wtStart(cur)); prev.setDate(prev.getDate() - 7);
+  return { format: 'iron-log-week', version: 1, updatedAt: local(now), app: 'Iron Log',
+    legend: { kg: 'load in kg; one arm only when perArm is true', rir: 'reps in reserve as logged; 4 means 4 or more, null means not logged', volumeKg: 'sum of kg x reps, without drop sets', completed: 'planned sessions done this week, out of planned' },
+    week: weekOut(cur), previousWeek: weekOut(wtKey(prev.getTime())) };
+}
+/* A copy of the export in the app's own files (never sent anywhere), a few seconds after the data last changed.
+   The weekly file goes with it; a problem with the weekly file never stops the backup. */
 let backupSig = '', backupTimer = 0;
 function nativeBackupSoon() {
   if (!NATIVE || !S.storeReady) return;
@@ -5688,10 +5710,11 @@ function nativeBackupSoon() {
 }
 function nativeBackup() {
   if (!S.history.length) return;   /* an empty app never replaces a saved copy */
-  let p, sig; try { p = exportPayload(); sig = JSON.stringify({ ...p, exportedAt: 0 }); } catch (e) { return; }
+  let p, sig; try { p = exportPayload(); sig = wtKey(Date.now()) + JSON.stringify({ ...p, exportedAt: 0 }); } catch (e) { return; }   /* the week is part of it: a new week rewrites the weekly file */
   if (sig === backupSig) return;
   backupSig = sig;
-  nativeCall('saveBackup', { json: JSON.stringify(p) }).catch(() => { if (backupSig === sig) backupSig = ''; });
+  let week = null; try { week = JSON.stringify(weeklyPayload()); } catch (e) { /* the backup is saved without it */ }
+  nativeCall('saveBackup', { json: JSON.stringify(p), ...(week ? { week } : {}) }).catch(() => { if (backupSig === sig) backupSig = ''; });
 }
 /* At launch: is there a saved copy this app could restore from (only offered while the app has no history)? */
 function nativeBoot() {

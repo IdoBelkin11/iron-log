@@ -71,7 +71,8 @@ public class IronLogPlugin: CAPPlugin, CAPBridgedPlugin {
     // MARK: Data safety
 
     /// Keeps a copy of the latest export (the same JSON as "Export data") in the app's own files, outside WebKit storage.
-    /// options: `{ json: string }`. Never replaces a backup that has workouts with one that has none.
+    /// options: `{ json: string, week?: string }`. Never replaces a backup that has workouts with one that has none.
+    /// `week` is the weekly file (Documents/iron-log-week.json); a problem with it never fails the backup.
     @objc func saveBackup(_ call: CAPPluginCall) {
         guard let json = call.getString("json"), let data = json.data(using: .utf8), data.count <= 50_000_000 else {
             call.reject("Missing backup", "INVALID_BACKUP")
@@ -82,7 +83,10 @@ public class IronLogPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         do {
-            let result = try BackupFile.write(data, workouts: count)
+            var result = try BackupFile.write(data, workouts: count)
+            if let week = call.getString("week") {
+                result["weekSaved"] = WeekFile.write(week)
+            }
             call.resolve(result)
         } catch {
             call.reject("Could not save the backup", "WRITE_FAILED", error)
@@ -537,6 +541,26 @@ final class LiveActivityController {
         var list = dismissedWorkouts().filter { $0 != workoutId }
         list.append(workoutId)
         UserDefaults.standard.set(Array(list.suffix(10)), forKey: dismissedKey)
+    }
+}
+
+// MARK: - Weekly file
+
+/// `Documents/iron-log-week.json`: shown in Files under On My iPhone → Iron Log, so a Shortcut can attach it to an email.
+/// The app itself sends nothing.
+enum WeekFile {
+    static func write(_ json: String) -> Bool {
+        guard let data = json.data(using: .utf8), data.count <= 5_000_000,
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              obj["format"] as? String == "iron-log-week" else { return false }
+        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("iron-log-week.json")
+        do {
+            // Readable while the phone is locked, once it has been unlocked after a restart.
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            return true
+        } catch {
+            return false
+        }
     }
 }
 

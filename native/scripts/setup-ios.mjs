@@ -138,9 +138,9 @@ for (const f of ['Shared/WorkoutActivityAttributes.swift', `${EXT}/WorkoutActivi
 const out = build(proj);
 if (!CHECK && out !== text) writeFileSync(PBX, out);
 
-/* ---------- Info.plist: Live Activities; standard encryption only (HTTPS), so TestFlight asks no export question ---------- */
+/* ---------- Info.plist: Live Activities; Documents shown in Files (the weekly file); standard encryption only (HTTPS), so TestFlight asks no export question ---------- */
 let plist = readFileSync(PLIST, 'utf8');
-for (const [key, val] of [['NSSupportsLiveActivities', '<true/>'], ['ITSAppUsesNonExemptEncryption', '<false/>']]) {
+for (const [key, val] of [['NSSupportsLiveActivities', '<true/>'], ['ITSAppUsesNonExemptEncryption', '<false/>'], ['UIFileSharingEnabled', '<true/>'], ['LSSupportsOpeningDocumentsInPlace', '<true/>']]) {
   if (new RegExp(`<key>${key}</key>\\s*${val.replace('/', '\\/')}`).test(plist)) continue;
   if (CHECK) { problems.push(`${key} missing in Info.plist`); continue; }
   plist = plist.replace(/(<plist version="1.0">\s*<dict>)/, `$1\n\t<key>${key}</key>\n\t${val}`); writeFileSync(PLIST, plist);
